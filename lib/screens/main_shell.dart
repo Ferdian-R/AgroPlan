@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
-import '../theme/app_spacing.dart';
-import '../theme/app_text_styles.dart';
+import '../widgets/floating_nav_bar.dart';
 import 'home/home_screen.dart';
 import 'lahan/daftar_lahan_screen.dart';
 import 'lahan/daftar_siklus_screen.dart';
@@ -35,106 +34,52 @@ class _MainShellState extends State<MainShell> {
     ),
   ];
 
+  // Definisi item navigasi
+  static const List<FloatingNavItem> _navItems = [
+    FloatingNavItem(
+      icon: Icons.home_outlined,
+      activeIcon: Icons.home,
+      label: 'Beranda',
+    ),
+    FloatingNavItem(
+      icon: Icons.yard_outlined,
+      activeIcon: Icons.yard,
+      label: 'Lahan',
+    ),
+    FloatingNavItem(
+      icon: Icons.calendar_today_outlined,
+      activeIcon: Icons.calendar_today,
+      label: 'Tanam',
+    ),
+    FloatingNavItem(
+      icon: Icons.notifications_none_outlined,
+      activeIcon: Icons.notifications,
+      label: 'Notifikasi',
+    ),
+    FloatingNavItem(
+      icon: Icons.person_outline,
+      activeIcon: Icons.person,
+      label: 'Profil',
+    ),
+  ];
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: AppColors.homeBackground,
       body: IndexedStack(
         index: _currentIndex,
         children: _screens,
       ),
-      bottomNavigationBar: Container(
-        height: AppSpacing.bottomNavHeight + MediaQuery.of(context).padding.bottom,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.06),
-              blurRadius: 10,
-              offset: const Offset(0, -3),
-            ),
-          ],
-        ),
-        child: BottomNavigationBar(
-          currentIndex: _currentIndex,
-          onTap: (index) {
-            setState(() {
-              _currentIndex = index;
-            });
-          },
-          type: BottomNavigationBarType.fixed,
-          backgroundColor: Colors.white,
-          elevation: 0,
-          selectedItemColor: AppColors.primaryNav,
-          unselectedItemColor: AppColors.iconMuted,
-          selectedLabelStyle: AppTextStyles.bottomNavLabel.copyWith(
-            fontWeight: FontWeight.w600,
-            color: AppColors.primaryNav,
-          ),
-          unselectedLabelStyle: AppTextStyles.bottomNavLabel.copyWith(
-            color: AppColors.iconMuted,
-          ),
-          items: [
-            const BottomNavigationBarItem(
-              icon: Icon(Icons.home_outlined),
-              activeIcon: Icon(Icons.home),
-              label: 'Beranda',
-            ),
-            const BottomNavigationBarItem(
-              icon: Icon(Icons.yard_outlined),
-              activeIcon: Icon(Icons.yard),
-              label: 'Lahan',
-            ),
-            const BottomNavigationBarItem(
-              icon: Icon(Icons.calendar_today_outlined),
-              activeIcon: Icon(Icons.calendar_today),
-              label: 'Tanam',
-            ),
-            BottomNavigationBarItem(
-              icon: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  const Icon(Icons.notifications_none_outlined),
-                  Positioned(
-                    top: -1,
-                    right: -1,
-                    child: Container(
-                      width: 8,
-                      height: 8,
-                      decoration: const BoxDecoration(
-                        color: AppColors.badgeRed,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              activeIcon: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  const Icon(Icons.notifications),
-                  Positioned(
-                    top: -1,
-                    right: -1,
-                    child: Container(
-                      width: 8,
-                      height: 8,
-                      decoration: const BoxDecoration(
-                        color: AppColors.badgeRed,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              label: 'Notifikasi',
-            ),
-            const BottomNavigationBarItem(
-              icon: Icon(Icons.person_outline),
-              activeIcon: Icon(Icons.person),
-              label: 'Profil',
-            ),
-          ],
-        ),
+      // Sembunyikan bottom nav bawaan; gunakan floating nav via bottomNavigationBar
+      bottomNavigationBar: FloatingNavBar(
+        currentIndex: _currentIndex,
+        items: _navItems,
+        onTap: (index) {
+          setState(() {
+            _currentIndex = index;
+          });
+        },
       ),
     );
   }

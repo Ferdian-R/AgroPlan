@@ -238,7 +238,7 @@ class _TambahSiklusScreenState extends State<TambahSiklusScreen> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        'Satu lahan dapat memiliki lebih dari satu siklus tanam aktif (untuk sistem tumpang sari atau aneka komoditas). Setiap siklus akan mendapatkan jadwal perawatan otomatisnya masing-masing.',
+                        'Satu lahan dapat memiliki lebih dari satu siklus tanam aktif. Setiap siklus akan mendapatkan jadwal perawatan otomatisnya masing-masing.',
                         style: AppTextStyles.cardSubtitle.copyWith(
                           fontSize: 12.5,
                           color: AppColors.textPrimary,
