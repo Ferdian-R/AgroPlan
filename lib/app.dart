@@ -21,21 +21,37 @@ import 'screens/perawatan/riwayat_panen_screen.dart';
 import 'screens/perawatan/tambah_panen_screen.dart';
 import 'screens/lahan/tambah_lahan_screen.dart';
 import 'screens/lahan/daftar_lahan_screen.dart';
+import 'screens/lahan/daftar_siklus_screen.dart';
 import 'screens/laporan/riwayat_laporan_screen.dart';
 import 'screens/laporan/tambah_laporan_screen.dart';
+import 'screens/notifikasi/pusat_notifikasi_screen.dart';
 import 'screens/panduan/panduan_tanam_screen.dart';
 import 'screens/splash/splash_screen.dart';
+import 'services/notification_service.dart';
 import 'theme/app_theme.dart';
 
 /// Root Widget aplikasi AgroPlan.
 /// Mengonfigurasi Provider, Tema, dan Rute Navigasi.
-class AgroPlanApp extends StatelessWidget {
+class AgroPlanApp extends StatefulWidget {
   final String initialRoute;
 
   const AgroPlanApp({
     super.key,
     this.initialRoute = '/splash',
   });
+
+  @override
+  State<AgroPlanApp> createState() => _AgroPlanAppState();
+}
+
+class _AgroPlanAppState extends State<AgroPlanApp> {
+  final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
+
+  @override
+  void initState() {
+    super.initState();
+    NotificationService.navigatorKey = _navigatorKey;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -76,10 +92,11 @@ class AgroPlanApp extends StatelessWidget {
       ],
       child: MaterialApp(
         title: 'AgroPlan',
+        navigatorKey: _navigatorKey,
         debugShowCheckedModeBanner: false,
         theme: AppTheme.lightTheme,
         // Alur pengguna dimulai dari layar Splash Screen pada root '/'
-        initialRoute: initialRoute,
+        initialRoute: widget.initialRoute,
         routes: {
           '/': (context) => const SplashScreen(),
           '/splash': (context) => const SplashScreen(),
@@ -93,6 +110,8 @@ class AgroPlanApp extends StatelessWidget {
           '/tambah-panen': (context) => const TambahPanenScreen(),
           '/tambah-lahan': (context) => const TambahLahanScreen(),
           '/daftar-lahan': (context) => const DaftarLahanScreen(),
+          '/daftar-siklus': (context) => const DaftarSiklusScreen(),
+          '/notifikasi': (context) => const PusatNotifikasiScreen(),
           '/laporan-kondisi': (context) => const RiwayatLaporanScreen(),
           '/tambah-laporan': (context) => const TambahLaporanScreen(),
           '/panduan-tanam': (context) => const PanduanTanamScreen(),

@@ -162,13 +162,20 @@ class _TambahSiklusScreenState extends State<TambahSiklusScreen> {
     setState(() => _isLoading = false);
 
     if (success) {
+      final isHariIni = siklusBaru.isJadwalTanamHariIni;
+      final infoPengingat = isHariIni
+          ? 'Notifikasi pengingat tanam untuk hari ini telah dikirim ke perangkat Anda.'
+          : (siklusBaru.isRencanaTanamMendatang
+              ? 'Pengingat notifikasi otomatis dijadwalkan untuk tanggal ${siklusBaru.formattedTanggalTanam} (07:00) dan H-1 (19:00).'
+              : 'Jadwal perawatan otomatis telah dibuat sesuai panduan budidaya.');
+
       // ──────────────── 4. FEEDBACK: Dialog Sukses ────────────────
       await JadwalSuccessDialog.show(
         context,
         imagePath: 'assets/images/success_lahan.png',
         title: 'Siklus tanam\nberhasil dimulai!',
         subtitle:
-            'Siklus baru untuk komoditas $_selectedKomoditas di ${_selectedLahan!.namaLahan} telah aktif. Jadwal perawatan otomatis telah dibuat sesuai panduan budidaya.',
+            'Siklus baru untuk komoditas $_selectedKomoditas di ${_selectedLahan!.namaLahan} telah aktif. $infoPengingat',
       );
 
       // ──────────────── 5. NAVIGATION / RESULT ────────────────
@@ -469,6 +476,10 @@ class _TambahSiklusScreenState extends State<TambahSiklusScreen> {
                   ),
                 ),
               ),
+              if (_selectedTanggal != null) ...[
+                const SizedBox(height: AppSpacing.p8),
+                _buildInfoPengingatTanam(_selectedTanggal!),
+              ],
               const SizedBox(height: AppSpacing.p20),
 
               // ═══════ FIELD 4: CATATAN (OPSIONAL) ═══════
@@ -516,6 +527,54 @@ class _TambahSiklusScreenState extends State<TambahSiklusScreen> {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildInfoPengingatTanam(DateTime tanggal) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final selected = DateTime(tanggal.year, tanggal.month, tanggal.day);
+
+    final String pesan;
+    if (selected == today) {
+      pesan =
+          'Pengingat otomatis: Notifikasi rencana tanam hari ini akan langsung dikirim saat siklus disimpan.';
+    } else if (selected.isAfter(today)) {
+      pesan =
+          'Pengingat otomatis (FR-06): Notifikasi akan dikirim pada ${_formatTanggal(selected)} pukul 07:00 dan H-1 pukul 19:00.';
+    } else {
+      pesan =
+          'Tanggal rencana tanam sudah lewat; siklus akan langsung dihitung sebagai HST berjalan.';
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: AppColors.chipGreenBg,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(
+            Icons.notifications_active_outlined,
+            size: 16,
+            color: AppColors.primary,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              pesan,
+              style: AppTextStyles.cardSubtitle.copyWith(
+                fontSize: 12,
+                color: AppColors.primary,
+                fontWeight: FontWeight.w500,
+                height: 1.35,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -33,16 +33,40 @@ class SiklusTanam {
   /// Apakah siklus tanam saat ini sedang berlangsung/aktif
   bool get isBerjalan => statusSiklus.toLowerCase() == 'berjalan';
 
+  /// Tanggal rencana tanam tanpa komponen jam/menit/detik
+  DateTime get tanggalTanamDateOnly => DateTime(
+        tanggalRencanaTanam.year,
+        tanggalRencanaTanam.month,
+        tanggalRencanaTanam.day,
+      );
+
+  /// Apakah tanggal rencana tanam jatuh tepat pada hari ini
+  bool get isJadwalTanamHariIni {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    return tanggalTanamDateOnly == today;
+  }
+
+  /// Apakah tanggal rencana tanam masih di masa mendatang (setelah hari ini)
+  bool get isRencanaTanamMendatang {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    return tanggalTanamDateOnly.isAfter(today);
+  }
+
+  /// Selisih hari menuju tanggal rencana tanam (0 jika hari ini atau sudah lewat)
+  int get hariMenujuTanam {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final diff = tanggalTanamDateOnly.difference(today).inDays;
+    return diff > 0 ? diff : 0;
+  }
+
   /// Hari Setelah Tanam (HST) dihitung dari tanggal rencana/mulai tanam
   int get hst {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    final tanam = DateTime(
-      tanggalRencanaTanam.year,
-      tanggalRencanaTanam.month,
-      tanggalRencanaTanam.day,
-    );
-    final diff = today.difference(tanam).inDays;
+    final diff = today.difference(tanggalTanamDateOnly).inDays;
     return diff >= 0 ? diff : 0;
   }
 

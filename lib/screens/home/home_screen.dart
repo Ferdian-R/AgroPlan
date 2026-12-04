@@ -4,10 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../models/lahan.dart';
 import '../../providers/lahan_provider.dart';
+import '../../providers/perawatan_provider.dart';
+import '../../providers/siklus_provider.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_text_styles.dart';
 import '../placeholder_screen.dart';
+import '../notifikasi/pusat_notifikasi_screen.dart';
 import '../perawatan/estimasi_panen_screen.dart';
 import '../perawatan/jadwal_list_screen.dart';
 import '../perawatan/riwayat_panen_screen.dart';
@@ -54,6 +57,13 @@ class _HomeScreenState extends State<HomeScreen> {
 
   /// Membuka Pusat Notifikasi & Uji Notifikasi Status Bar / Control Panel HP
   void _bukaPusatNotifikasi(BuildContext context) {
+    final siklusAktif = context
+        .read<SiklusProvider>()
+        .siklusList
+        .where((s) => s.isBerjalan && (s.isJadwalTanamHariIni || s.isRencanaTanamMendatang))
+        .toList()
+      ..sort((a, b) => a.tanggalRencanaTanam.compareTo(b.tanggalRencanaTanam));
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -98,7 +108,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           style: AppTextStyles.sectionTitle.copyWith(fontSize: 17),
                         ),
                         Text(
-                          'Pengingat jatuh tempo & control panel HP',
+                          'Pengingat rencana tanam & perawatan',
                           style: AppTextStyles.cardSubtitle.copyWith(fontSize: 12),
                         ),
                       ],
@@ -106,28 +116,84 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: 18),
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: AppColors.primaryNav.withValues(alpha: 0.05),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
+              const SizedBox(height: 16),
+              if (siklusAktif.isNotEmpty) ...[
+                Text(
+                  'Pengingat Rencana Tanam (${siklusAktif.length})',
+                  style: AppTextStyles.cardTitle.copyWith(fontSize: 13.5),
                 ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.info_outline_rounded, color: AppColors.primary, size: 22),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        'Notifikasi akan langsung muncul di bar atas (Status Bar) dan Pusat Kontrol / Laci Notifikasi HP Anda.',
-                        style: AppTextStyles.cardSubtitle.copyWith(fontSize: 12.5, color: AppColors.textPrimary),
+                const SizedBox(height: 8),
+                ...siklusAktif.take(2).map(
+                  (s) => Container(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: s.isJadwalTanamHariIni
+                          ? Colors.orange.withValues(alpha: 0.1)
+                          : AppColors.chipGreenBg,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: (s.isJadwalTanamHariIni ? Colors.orange : AppColors.primary)
+                            .withValues(alpha: 0.3),
                       ),
                     ),
-                  ],
+                    child: Row(
+                      children: [
+                        Icon(
+                          s.isJadwalTanamHariIni
+                              ? Icons.notifications_active
+                              : Icons.event_available_outlined,
+                          color: s.isJadwalTanamHariIni
+                              ? Colors.orange.shade800
+                              : AppColors.primary,
+                          size: 20,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '${s.komoditas} • ${s.namaLahan}',
+                                style: AppTextStyles.cardTitle.copyWith(fontSize: 13),
+                              ),
+                              Text(
+                                s.isJadwalTanamHariIni
+                                    ? 'Jadwal tanam HARI INI (${s.formattedTanggalTanam})'
+                                    : 'Terjadwal ${s.formattedTanggalTanam} (H-${s.hariMenujuTanam})',
+                                style: AppTextStyles.cardSubtitle.copyWith(fontSize: 11.5),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 16),
+                const SizedBox(height: 8),
+              ] else ...[
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: AppColors.primaryNav.withValues(alpha: 0.05),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.info_outline_rounded, color: AppColors.primary, size: 22),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'Notifikasi rencana tanam & jatuh tempo akan muncul otomatis di Status Bar dan Laci Notifikasi HP Anda.',
+                          style: AppTextStyles.cardSubtitle.copyWith(fontSize: 12.5, color: AppColors.textPrimary),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+              ],
               ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primary,
@@ -135,18 +201,51 @@ class _HomeScreenState extends State<HomeScreen> {
                   minimumSize: const Size.fromHeight(48),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
-                icon: const Icon(Icons.send_rounded, size: 18),
+                icon: const Icon(Icons.notifications_outlined, size: 18),
                 label: const Text(
-                  'Kirim Notifikasi Uji Coba ke HP',
+                  'Lihat Semua Pengingat Tanam & Perawatan',
                   style: TextStyle(fontWeight: FontWeight.bold),
                 ),
-                onPressed: () async {
-                  await NotificationService.showNotification(
-                    id: 101,
-                    title: '🌾 AgroPlan: Jadwal Pemupukan',
-                    body: 'Hari ini saatnya pemupukan urea susulan di Lahan Sawah Blok A. Cek detail jadwal!',
-                    payload: '/jadwal-perawatan',
+                onPressed: () {
+                  Navigator.pop(ctx);
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const PusatNotifikasiScreen()),
                   );
+                },
+              ),
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.primary,
+                  side: const BorderSide(color: AppColors.primary),
+                  minimumSize: const Size.fromHeight(48),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+                icon: const Icon(Icons.send_rounded, size: 18),
+                label: Text(
+                  siklusAktif.isNotEmpty
+                      ? 'Kirim Pengingat Tanam "${siklusAktif.first.komoditas}" ke HP'
+                      : 'Kirim Notifikasi Uji Coba ke HP',
+                ),
+                onPressed: () async {
+                  if (siklusAktif.isNotEmpty) {
+                    final target = siklusAktif.first;
+                    await NotificationService.kirimNotifikasiRencanaTanam(
+                      idSiklus: target.idSiklus,
+                      komoditas: target.komoditas,
+                      namaLahan: target.namaLahan,
+                      tanggalFormatted: target.formattedTanggalTanam,
+                    );
+                  } else {
+                    await NotificationService.showNotification(
+                      id: 101,
+                      title: '🌱 Pengingat Tanam AgroPlan',
+                      body: 'Pengingat rencana tanam siap aktif ketika Anda menjadwalkan siklus tanam baru!',
+                      payload: '/daftar-siklus',
+                      isTanamChannel: true,
+                    );
+                  }
                   if (ctx.mounted) {
                     Navigator.pop(ctx);
                     ScaffoldMessenger.of(context).showSnackBar(
@@ -163,8 +262,8 @@ class _HomeScreenState extends State<HomeScreen> {
               OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppColors.primary,
-                  side: const BorderSide(color: AppColors.primary),
-                  minimumSize: const Size.fromHeight(48),
+                  side: BorderSide(color: AppColors.primary.withValues(alpha: 0.45)),
+                  minimumSize: const Size.fromHeight(46),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
                 icon: const Icon(Icons.calendar_month_outlined, size: 18),
@@ -232,6 +331,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 title: const Text('Hapus Lahan', style: TextStyle(color: AppColors.error)),
                 onTap: () async {
                   Navigator.pop(ctx);
+                  await context.read<SiklusProvider>().batalkanPengingatUntukLahan(lahan.idLahan);
+                  if (!context.mounted) return;
                   final success =
                       await context.read<LahanProvider>().hapusLahan(lahan.idLahan);
                   if (context.mounted && success) {
@@ -369,42 +470,55 @@ class _HomeScreenState extends State<HomeScreen> {
               ],
             ),
           ),
-          // Notifikasi dengan titik merah
-          Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: AppColors.homeBackground,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.divider.withValues(alpha: 0.6)),
-                ),
-                child: IconButton(
-                  icon: const Icon(
-                    Icons.notifications_none_rounded,
-                    color: AppColors.textPrimary,
-                    size: 20,
+          // Notifikasi dengan titik merah jika ada pengingat tanam atau perawatan aktif
+          Builder(
+            builder: (context) {
+              final siklusList = context.watch<SiklusProvider>().siklusList;
+              final hasPengingatTanam = siklusList.any(
+                (s) => s.isBerjalan && (s.isJadwalTanamHariIni || s.isRencanaTanamMendatang),
+              );
+              final hasPerawatanJatuhTempo =
+                  context.watch<PerawatanProvider>().jadwalJatuhTempo.isNotEmpty;
+              final showBadge = hasPengingatTanam || hasPerawatanJatuhTempo;
+
+              return Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: AppColors.homeBackground,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: AppColors.divider.withValues(alpha: 0.6)),
+                    ),
+                    child: IconButton(
+                      icon: const Icon(
+                        Icons.notifications_none_rounded,
+                        color: AppColors.textPrimary,
+                        size: 20,
+                      ),
+                      onPressed: () {
+                        _bukaPusatNotifikasi(context);
+                      },
+                    ),
                   ),
-                  onPressed: () {
-                    _bukaPusatNotifikasi(context);
-                  },
-                ),
-              ),
-              Positioned(
-                top: 8,
-                right: 8,
-                child: Container(
-                  width: 8,
-                  height: 8,
-                  decoration: const BoxDecoration(
-                    color: AppColors.badgeRed,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-              ),
-            ],
+                  if (showBadge)
+                    Positioned(
+                      top: 8,
+                      right: 8,
+                      child: Container(
+                        width: 8,
+                        height: 8,
+                        decoration: const BoxDecoration(
+                          color: AppColors.badgeRed,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    ),
+                ],
+              );
+            },
           ),
           const SizedBox(width: 8),
           // Avatar Profil

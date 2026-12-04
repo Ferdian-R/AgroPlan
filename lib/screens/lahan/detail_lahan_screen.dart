@@ -85,6 +85,8 @@ class DetailLahanScreen extends StatelessWidget {
     );
 
     if (konfirmasi == true && context.mounted) {
+      await context.read<SiklusProvider>().batalkanPengingatUntukLahan(currentLahan.idLahan);
+      if (!context.mounted) return;
       final success = await context.read<LahanProvider>().hapusLahan(currentLahan.idLahan);
       if (context.mounted && success) {
         Navigator.pop(context); // Kembali ke daftar lahan
@@ -127,7 +129,7 @@ class DetailLahanScreen extends StatelessWidget {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Tanggal tanam ${siklus.komoditas} diubah ke ${picked.day}/${picked.month}/${picked.year}. Jadwal yang belum selesai telah disesuaikan otomatis (FR-13).',
+              'Tanggal tanam ${siklus.komoditas} diubah ke ${picked.day}/${picked.month}/${picked.year}. Pengingat tanam & jadwal perawatan telah disesuaikan otomatis.',
             ),
             backgroundColor: AppColors.primary,
             behavior: SnackBarBehavior.floating,
@@ -526,7 +528,9 @@ class DetailLahanScreen extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        'Mulai: ${siklusAktif.formattedTanggalTanam}',
+                        siklusAktif.isRencanaTanamMendatang
+                            ? 'Rencana Tanam: ${siklusAktif.formattedTanggalTanam}'
+                            : 'Mulai: ${siklusAktif.formattedTanggalTanam}',
                         style: AppTextStyles.cardSubtitle.copyWith(fontSize: 12),
                       ),
                     ],
@@ -536,11 +540,17 @@ class DetailLahanScreen extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: AppColors.primary,
+                  color: siklusAktif.isJadwalTanamHariIni
+                      ? Colors.orange.shade800
+                      : AppColors.primary,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
-                  '${siklusAktif.hst} HST',
+                  siklusAktif.isJadwalTanamHariIni
+                      ? 'Tanam Hari Ini'
+                      : (siklusAktif.isRencanaTanamMendatang
+                          ? 'H-${siklusAktif.hariMenujuTanam} Tanam'
+                          : '${siklusAktif.hst} HST'),
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: 12,
@@ -550,6 +560,45 @@ class DetailLahanScreen extends StatelessWidget {
               ),
             ],
           ),
+          if (siklusAktif.isJadwalTanamHariIni ||
+              siklusAktif.isRencanaTanamMendatang) ...[
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: siklusAktif.isJadwalTanamHariIni
+                    ? Colors.orange.withValues(alpha: 0.14)
+                    : AppColors.chipGreenBg,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.notifications_active_outlined,
+                    size: 14,
+                    color: siklusAktif.isJadwalTanamHariIni
+                        ? Colors.orange.shade800
+                        : AppColors.primary,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      siklusAktif.isJadwalTanamHariIni
+                          ? 'Pengingat tanam aktif hari ini!'
+                          : 'Pengingat tanam terjadwal pada ${siklusAktif.formattedTanggalTanam} (07:00)',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        color: siklusAktif.isJadwalTanamHariIni
+                            ? Colors.orange.shade900
+                            : AppColors.primary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
           if (siklusAktif.catatan != null && siklusAktif.catatan!.isNotEmpty) ...[
             const SizedBox(height: 10),
             Text(

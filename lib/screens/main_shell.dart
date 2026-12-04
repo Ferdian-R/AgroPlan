@@ -4,6 +4,7 @@ import '../widgets/floating_nav_bar.dart';
 import 'home/home_screen.dart';
 import 'lahan/daftar_lahan_screen.dart';
 import 'lahan/daftar_siklus_screen.dart';
+import 'notifikasi/pusat_notifikasi_screen.dart';
 import 'placeholder_screen.dart';
 
 /// Shell navigasi utama aplikasi AgroPlan yang membungkus 5 tab utama.
@@ -22,11 +23,7 @@ class _MainShellState extends State<MainShell> {
     HomeScreen(),
     DaftarLahanScreen(),
     DaftarSiklusScreen(),
-    PlaceholderScreen(
-      title: 'Pusat Notifikasi',
-      subtitle: 'Notifikasi pengingat rencana tanam, peringatan risiko, dan jatuh tempo perawatan.',
-      icon: Icons.notifications_active_outlined,
-    ),
+    PusatNotifikasiScreen(),
     PlaceholderScreen(
       title: 'Profil Petani',
       subtitle: 'Informasi akun pengguna dan pengaturan aplikasi AgroPlan.',

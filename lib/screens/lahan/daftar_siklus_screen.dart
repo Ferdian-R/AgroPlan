@@ -212,11 +212,17 @@ class DaftarSiklusScreen extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                         decoration: BoxDecoration(
-                          color: AppColors.primary,
+                          color: siklus.isJadwalTanamHariIni
+                              ? Colors.orange.shade800
+                              : AppColors.primary,
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Text(
-                          '${siklus.hst} HST',
+                          siklus.isJadwalTanamHariIni
+                              ? 'Tanam Hari Ini'
+                              : (siklus.isRencanaTanamMendatang
+                                  ? 'H-${siklus.hariMenujuTanam} Tanam'
+                                  : '${siklus.hst} HST'),
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 12,
@@ -253,7 +259,9 @@ class DaftarSiklusScreen extends StatelessWidget {
                     ),
                     const SizedBox(width: 6),
                     Text(
-                      'Mulai Tanam: ${siklus.formattedTanggalTanam}',
+                      siklus.isRencanaTanamMendatang
+                          ? 'Rencana Tanam: ${siklus.formattedTanggalTanam}'
+                          : 'Mulai Tanam: ${siklus.formattedTanggalTanam}',
                       style: AppTextStyles.cardSubtitle.copyWith(fontSize: 12),
                     ),
                     const Spacer(),
@@ -264,6 +272,46 @@ class DaftarSiklusScreen extends StatelessWidget {
                     ),
                   ],
                 ),
+                if (siklus.isBerjalan &&
+                    (siklus.isJadwalTanamHariIni ||
+                        siklus.isRencanaTanamMendatang)) ...[
+                  const SizedBox(height: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: siklus.isJadwalTanamHariIni
+                          ? Colors.orange.withValues(alpha: 0.12)
+                          : AppColors.chipGreenBg,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.notifications_active_outlined,
+                          size: 14,
+                          color: siklus.isJadwalTanamHariIni
+                              ? Colors.orange.shade800
+                              : AppColors.primary,
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            siklus.isJadwalTanamHariIni
+                                ? 'Pengingat aktif: Jadwal rencana tanam hari ini!'
+                                : 'Pengingat terjadwal pada ${siklus.formattedTanggalTanam} (07:00)',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              color: siklus.isJadwalTanamHariIni
+                                  ? Colors.orange.shade900
+                                  : AppColors.primary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
                 if (siklus.isBerjalan) ...[
                   const SizedBox(height: 12),
                   SizedBox(
