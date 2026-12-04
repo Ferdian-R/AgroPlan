@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:agroplan/data/referensi_komoditas.dart';
-import 'package:agroplan/models/jadwal_perawatan.dart';
-import 'package:agroplan/models/lahan.dart';
-import 'package:agroplan/providers/perawatan_provider.dart';
+import 'package:agroplan/domain/models/jadwal_perawatan.dart';
+import 'package:agroplan/domain/models/lahan.dart';
+import 'package:agroplan/ui/perawatan/view_models/perawatan_provider.dart';
 import 'package:agroplan/utils/validators.dart';
 
 void main() {

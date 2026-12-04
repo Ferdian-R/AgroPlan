@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:agroplan/models/laporan_kondisi.dart';
-import 'package:agroplan/data/laporan_repository.dart';
-import 'package:agroplan/providers/laporan_provider.dart';
+import 'package:agroplan/domain/models/laporan_kondisi.dart';
+import 'package:agroplan/data/repositories/laporan_repository.dart';
+import 'package:agroplan/ui/laporan/view_models/laporan_provider.dart';
 import 'package:agroplan/utils/validators.dart';
 
 void main() {

@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:agroplan/models/riwayat_panen.dart';
-import 'package:agroplan/data/siklus_repository.dart';
-import 'package:agroplan/providers/siklus_provider.dart';
-import 'package:agroplan/data/panen_repository.dart';
-import 'package:agroplan/providers/panen_provider.dart';
+import 'package:agroplan/domain/models/riwayat_panen.dart';
+import 'package:agroplan/data/repositories/siklus_repository.dart';
+import 'package:agroplan/ui/lahan/view_models/siklus_provider.dart';
+import 'package:agroplan/data/repositories/panen_repository.dart';
+import 'package:agroplan/ui/perawatan/view_models/panen_provider.dart';
 
 void main() {
   group('Modul 3: FR-17 & FR-18 (Pencatatan & Riwayat Panen)', () {
@@ -60,7 +60,7 @@ void main() {
       // Simpan panen dengan integrasi siklusProvider
       final success = await panenProvider.catatPanen(
         panen: panenBaru,
-        siklusProvider: siklusProvider,
+        selesaikanSiklus: siklusProvider.selesaikanSiklus,
       );
 
       expect(success, isTrue);

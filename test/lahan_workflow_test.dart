@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
-import 'package:agroplan/data/lahan_repository.dart';
-import 'package:agroplan/data/siklus_repository.dart';
-import 'package:agroplan/models/lahan.dart';
-import 'package:agroplan/models/siklus_tanam.dart';
-import 'package:agroplan/providers/lahan_provider.dart';
-import 'package:agroplan/providers/perawatan_provider.dart';
-import 'package:agroplan/providers/siklus_provider.dart';
-import 'package:agroplan/screens/notifikasi/pusat_notifikasi_screen.dart';
-import 'package:agroplan/services/notification_service.dart';
+import 'package:agroplan/data/repositories/lahan_repository.dart';
+import 'package:agroplan/data/repositories/siklus_repository.dart';
+import 'package:agroplan/domain/models/lahan.dart';
+import 'package:agroplan/domain/models/siklus_tanam.dart';
+import 'package:agroplan/ui/lahan/view_models/lahan_provider.dart';
+import 'package:agroplan/ui/perawatan/view_models/perawatan_provider.dart';
+import 'package:agroplan/ui/lahan/view_models/siklus_provider.dart';
+import 'package:agroplan/ui/notifikasi/widgets/pusat_notifikasi_screen.dart';
+import 'package:agroplan/data/services/notification_service.dart';
 import 'package:agroplan/utils/validators.dart';
 
 void main() {
@@ -157,7 +157,7 @@ void main() {
       final success = await siklusProvider.tambahSiklus(
         siklus: siklusBaru,
         lahan: dummyLahan,
-        perawatanProvider: perawatanProvider,
+        buatJadwal: perawatanProvider.generateJadwalOtomatis,
       );
 
       expect(success, isTrue);
@@ -226,7 +226,7 @@ void main() {
       await siklusProvider.tambahSiklus(
         siklus: siklusBaru,
         lahan: dummyLahan,
-        perawatanProvider: perawatanProvider,
+        buatJadwal: perawatanProvider.generateJadwalOtomatis,
       );
 
       // Ambil satu jadwal dan selesaikan
@@ -239,7 +239,7 @@ void main() {
         idSiklus: 201,
         idLahan: 60,
         tanggalBaru: tglTanamBaru,
-        perawatanProvider: perawatanProvider,
+        sesuaikanJadwal: perawatanProvider.sesuaikanTanggalTanam,
       );
 
       expect(updateSuccess, isTrue);

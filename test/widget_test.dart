@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:agroplan/app.dart';
-import 'package:agroplan/screens/splash/splash_screen.dart';
+import 'package:agroplan/ui/splash/widgets/splash_screen.dart';
 
 void main() {
   testWidgets('AgroPlan smoke test - menampilkan layar Splash Screen', (WidgetTester tester) async {

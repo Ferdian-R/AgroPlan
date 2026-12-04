@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'app.dart';
-import 'services/notification_service.dart';
+import 'package:agroplan/app.dart';
+import 'package:agroplan/data/services/notification_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
