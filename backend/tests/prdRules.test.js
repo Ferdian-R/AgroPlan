@@ -24,6 +24,16 @@ test('Seed 001_referensi.sql berisi 6 komoditas resmi & 36 template jadwal sesua
   assert.ok(sql.includes(",135,'S4'"), 'Padi mulai periksa kesiapan panen harus 135 HST');
   assert.ok(sql.includes("'Pemasangan ajir','Segera setelah tanam',1,'S17'"), 'Tomat pemasangan ajir harus 1 HST');
   assert.ok(sql.includes('Pemupukan susulan lanjutan (60 HST)'), 'Tomat harus punya pemupukan lanjutan 40, 50, 60 HST');
+
+  // Pastikan setiap rentang_hst aman untuk VARCHAR(50) pada skema yang sudah ada
+  for (const line of templateInserts) {
+    const match = line.match(/,'([^']+)',\d+,'[^']+' WHERE NOT EXISTS/);
+    assert.ok(match, `Format baris template harus valid: ${line}`);
+    assert.ok(
+      match[1].length <= 50,
+      `rentang_hst terlalu panjang (${match[1].length} > 50): ${match[1]}`
+    );
+  }
 });
 
 test('Query perubahan tanggal tanam hanya menghitung ulang jadwal Belum (tidak mereset Ditunda/Selesai)', () => {

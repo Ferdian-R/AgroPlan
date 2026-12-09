@@ -44,7 +44,7 @@ CREATE TABLE IF NOT EXISTS template_jadwal (
   id_template INT AUTO_INCREMENT PRIMARY KEY,
   id_komoditas INT NOT NULL,
   nama_kegiatan VARCHAR(100) NOT NULL,
-  rentang_hst VARCHAR(50) NOT NULL,
+  rentang_hst VARCHAR(100) NOT NULL,
   hst_pengingat INT NOT NULL, -- Hari Setelah Tanam
   sumber VARCHAR(50) NOT NULL,
   FOREIGN KEY (id_komoditas) REFERENCES referensi_komoditas(id_komoditas) ON DELETE CASCADE
@@ -90,7 +90,7 @@ CREATE TABLE IF NOT EXISTS jadwal_perawatan (
   tanggal_pelaksanaan DATE NOT NULL,
   status_pelaksanaan ENUM('Belum', 'Selesai', 'Ditunda') DEFAULT 'Belum',
   tanggal_ditunda DATE NULL,
-  waktu_sumber VARCHAR(50) NULL,
+  waktu_sumber VARCHAR(100) NULL,
   hst_pengingat INT NULL,
   catatan TEXT NULL,
   tanggal_dibuat TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
