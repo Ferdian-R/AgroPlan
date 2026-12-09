@@ -21,7 +21,9 @@ import 'package:agroplan/ui/perawatan/widgets/estimasi_panen_screen.dart';
 /// - Delete: Tap icon hapus → Konfirmasi dialog → Terhapus.
 /// - Estimasi Panen: Navigasi ke layar estimasi panen (FR-16).
 class JadwalListScreen extends StatefulWidget {
-  const JadwalListScreen({super.key});
+  final int? highlightedJadwalId;
+
+  const JadwalListScreen({super.key, this.highlightedJadwalId});
 
   @override
   State<JadwalListScreen> createState() => _JadwalListScreenState();
@@ -39,28 +41,14 @@ class _JadwalListScreenState extends State<JadwalListScreen> {
     });
   }
 
-  /// FR-19: Kirim notifikasi pengingat jadwal jatuh tempo ke status bar / control panel HP
+  /// FR-19: Kirim push notification pengingat jadwal melalui backend FCM
   Future<void> _kirimNotifikasiPengingat() async {
-    final targetJadwal = await context.read<PerawatanProvider>().kirimPengingatManual();
-    if (!mounted) return;
-    if (targetJadwal == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Notifikasi telah dikirim ke status bar / control panel HP Anda.'),
-          backgroundColor: AppColors.primary,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-      return;
-    }
-
+    final res = await context.read<PerawatanProvider>().kirimPengingatManual();
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(
-          'Pengingat "${targetJadwal.namaKegiatan}" terkirim ke status bar / control panel HP!',
-        ),
-        backgroundColor: AppColors.primary,
+        content: Text(res.message),
+        backgroundColor: res.success ? AppColors.primary : AppColors.error,
         behavior: SnackBarBehavior.floating,
       ),
     );

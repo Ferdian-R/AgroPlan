@@ -12,7 +12,9 @@ import 'package:agroplan/ui/lahan/widgets/tambah_siklus_screen.dart';
 /// Layar Daftar Seluruh Siklus Tanam (Modul 1: FR-05).
 /// Menampilkan siklus aktif dan riwayat siklus tanam di semua lahan.
 class DaftarSiklusScreen extends StatelessWidget {
-  const DaftarSiklusScreen({super.key});
+  final int? highlightedSiklusId;
+
+  const DaftarSiklusScreen({super.key, this.highlightedSiklusId});
 
   @override
   Widget build(BuildContext context) {

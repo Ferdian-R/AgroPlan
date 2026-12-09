@@ -5,7 +5,8 @@ import 'package:agroplan/data/repositories/perawatan_repository.dart';
 import 'package:agroplan/domain/models/jadwal_perawatan.dart';
 import 'package:agroplan/domain/models/lahan.dart';
 import 'package:agroplan/domain/models/siklus_tanam.dart';
-import 'package:agroplan/data/services/notification_service.dart';
+import 'package:agroplan/data/services/fcm_service.dart';
+import 'package:agroplan/domain/models/push_notification_message.dart';
 
 /// Provider pengelola state Jadwal Perawatan & Estimasi Panen (Modul 3).
 ///
@@ -136,25 +137,24 @@ class PerawatanProvider extends ChangeNotifier {
     }
   }
 
-  /// Mengirim pengingat manual yang sama seperti perilaku layar sebelumnya.
-  Future<JadwalPerawatan?> kirimPengingatManual() async {
+  /// Mengirim push notification uji coba jadwal perawatan melalui backend FCM.
+  Future<({bool success, String message})> kirimPengingatManual() async {
     final belum = jadwalDenganStatus(StatusPelaksanaan.belum);
     if (belum.isEmpty) {
-      await NotificationService.showNotification(
-        id: 999,
-        title: '🌾 AgroPlan: Perawatan Tanaman',
+      return FcmService.kirimNotifikasiUjiViaBackend(
+        type: PushNotificationType.maintenance,
+        title: 'AgroPlan: Perawatan Tanaman',
         body: 'Semua jadwal perawatan telah terlaksana dengan baik!',
-        payload: '/jadwal-perawatan',
       );
-      return null;
     }
     final target = belum.first;
-    await NotificationService.kirimNotifikasiJadwalJatuhTempo(
+    return FcmService.kirimNotifikasiUjiViaBackend(
+      type: PushNotificationType.maintenance,
+      idLahan: target.idLahan,
       idJadwal: target.id,
-      namaKegiatan: target.namaKegiatan,
-      namaLahan: target.namaLahan,
+      title: 'Pengingat Perawatan: ${target.namaKegiatan}',
+      body: 'Jadwal ${target.namaKegiatan} di ${target.namaLahan} jatuh tempo.',
     );
-    return target;
   }
 
   // ─────────── FR-14: Filter & Query ───────────

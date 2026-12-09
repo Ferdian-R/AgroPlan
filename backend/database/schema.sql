@@ -1,2 +1,2 @@
--- Skema baru: database/migrations/001_initial.sql; referensi: database/seeds/001_referensi.sql.
+-- Skema baru: database/migrations/001_initial.sql & 002_fcm_notifications.sql; referensi: database/seeds/001_referensi.sql.
 -- Jalankan hanya pada database yang dipilih secara eksplisit.

@@ -53,4 +53,11 @@ class ApiConfig {
   static String get jadwal => '$baseUrl/jadwal';
   static String get estimasi => '$baseUrl/jadwal/estimasi';
   static String get panen => '$baseUrl/panen';
+
+  // Push Notification FCM Endpoints
+  static String get notifikasiRegisterDevice => '$baseUrl/notifikasi/register-device';
+  static String get notifikasiUnregisterDevice => '$baseUrl/notifikasi/unregister-device';
+  static String get notifikasiRiwayat => '$baseUrl/notifikasi/riwayat';
+  static String get notifikasiStatus => '$baseUrl/notifikasi/status';
+  static String get notifikasiSendTest => '$baseUrl/notifikasi/send-test';
 }

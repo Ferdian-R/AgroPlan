@@ -166,9 +166,9 @@ class _TambahSiklusScreenState extends State<TambahSiklusScreen> {
     if (success) {
       final isHariIni = siklusBaru.isJadwalTanamHariIni;
       final infoPengingat = isHariIni
-          ? 'Notifikasi pengingat tanam untuk hari ini telah dikirim ke perangkat Anda.'
+          ? 'Pengingat push notification FCM untuk rencana tanam hari ini dikelola oleh server AgroPlan.'
           : (siklusBaru.isRencanaTanamMendatang
-              ? 'Pengingat notifikasi otomatis dijadwalkan untuk tanggal ${siklusBaru.formattedTanggalTanam} (07:00) dan H-1 (19:00).'
+              ? 'Pengingat push notification FCM otomatis dijadwalkan oleh server pada ${siklusBaru.formattedTanggalTanam} (Asia/Jakarta).'
               : 'Jadwal perawatan otomatis telah dibuat sesuai panduan budidaya.');
 
       // ──────────────── 4. FEEDBACK: Dialog Sukses ────────────────

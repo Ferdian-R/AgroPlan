@@ -1,5 +1,6 @@
 const express=require('express');
 const authenticate=require('../middleware/auth');const {fail}=require('../middleware/errors');const c=require('../controllers/apiController');
+const notifikasi=require('../controllers/notifikasiController');
 const router=express.Router();const upload=require('../middleware/upload');
 const {rateLimit}=require('express-rate-limit');
 const authLimit=rateLimit({windowMs:15*60*1000,limit:20,standardHeaders:'draft-7',legacyHeaders:false,message:{success:false,message:'Terlalu banyak percobaan. Coba lagi nanti.'}});
@@ -32,5 +33,11 @@ router.delete('/jadwal/:id',c.deleteJadwal);
 router.get('/panen',c.listPanen);
 router.get('/panen/:id',c.getPanen);
 router.post('/panen',c.createPanen);
+router.post('/notifikasi/register-device',notifikasi.registerDevice);
+router.post('/notifikasi/unregister-device',notifikasi.unregisterDevice);
+router.get('/notifikasi/riwayat',notifikasi.getRiwayatNotifikasi);
+router.get('/notifikasi/status',notifikasi.getFcmStatus);
+router.post('/notifikasi/trigger-scheduler',notifikasi.triggerScheduler);
+router.post('/notifikasi/send-test',notifikasi.sendTestNotification);
 router.use((req,res)=>fail(404,'Endpoint tidak ditemukan.'));
 module.exports=router;

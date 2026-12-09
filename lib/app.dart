@@ -15,7 +15,7 @@ import 'package:agroplan/ui/laporan/view_models/laporan_provider.dart';
 import 'package:agroplan/ui/perawatan/view_models/panen_provider.dart';
 import 'package:agroplan/ui/perawatan/view_models/perawatan_provider.dart';
 import 'package:agroplan/ui/lahan/view_models/siklus_provider.dart';
-import 'package:agroplan/data/services/notification_service.dart';
+import 'package:agroplan/data/services/fcm_service.dart';
 import 'package:agroplan/ui/core/theme/app_theme.dart';
 
 /// Root Widget aplikasi AgroPlan.
@@ -36,7 +36,7 @@ class _AgroPlanAppState extends State<AgroPlanApp> {
   @override
   void initState() {
     super.initState();
-    NotificationService.navigatorKey = _navigatorKey;
+    FcmService.navigatorKey = _navigatorKey;
   }
 
   @override

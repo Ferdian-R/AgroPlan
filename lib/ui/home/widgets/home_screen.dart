@@ -2,7 +2,9 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:agroplan/data/services/fcm_service.dart';
 import 'package:agroplan/domain/models/lahan.dart';
+import 'package:agroplan/domain/models/push_notification_message.dart';
 import 'package:agroplan/ui/lahan/view_models/lahan_provider.dart';
 import 'package:agroplan/ui/perawatan/view_models/perawatan_provider.dart';
 import 'package:agroplan/ui/lahan/view_models/siklus_provider.dart';
@@ -224,17 +226,29 @@ class _HomeScreenState extends State<HomeScreen> {
                 icon: const Icon(Icons.send_rounded, size: 18),
                 label: Text(
                   siklusAktif.isNotEmpty
-                      ? 'Kirim Pengingat Tanam "${siklusAktif.first.komoditas}" ke HP'
-                      : 'Kirim Notifikasi Uji Coba ke HP',
+                      ? 'Uji Push FCM Tanam "${siklusAktif.first.komoditas}"'
+                      : 'Uji Push Notification FCM via Server',
                 ),
                 onPressed: () async {
-                  await context.read<SiklusProvider>().kirimPengingatTanamAtauContoh(siklusAktif);
+                  final first = siklusAktif.isNotEmpty ? siklusAktif.first : null;
+                  final res = await FcmService.kirimNotifikasiUjiViaBackend(
+                    type: PushNotificationType.planting,
+                    idLahan: first?.idLahan,
+                    idSiklus: first?.idSiklus,
+                    title: first != null
+                        ? 'Pengingat Rencana Tanam: ${first.komoditas}'
+                        : 'Pengingat Tanam AgroPlan',
+                    body: first != null
+                        ? 'Rencana tanam ${first.komoditas} di ${first.namaLahan} (${first.formattedTanggalTanam}).'
+                        : 'Push notification FCM siap aktif saat Anda menjadwalkan siklus tanam baru.',
+                  );
                   if (ctx.mounted) {
                     Navigator.pop(ctx);
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Notifikasi berhasil dikirim! Silakan tarik status bar / control panel HP Anda.'),
-                        backgroundColor: AppColors.primary,
+                      SnackBar(
+                        content: Text(res.message),
+                        backgroundColor:
+                            res.success ? AppColors.primary : AppColors.error,
                         behavior: SnackBarBehavior.floating,
                       ),
                     );

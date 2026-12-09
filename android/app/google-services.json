@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "921428105862",
+    "project_id": "agroplan-ffbea",
+    "storage_bucket": "agroplan-ffbea.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:921428105862:android:50acfcedf7c63681c28f07",
+        "android_client_info": {
+          "package_name": "com.example.agroplan"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAPWHwB0ME4JA3W7thaSSJyoLx0Ea8DPa8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

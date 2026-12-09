@@ -2,37 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:agroplan/data/repositories/siklus_repository.dart';
 import 'package:agroplan/domain/models/lahan.dart';
 import 'package:agroplan/domain/models/siklus_tanam.dart';
-import 'package:agroplan/data/services/notification_service.dart';
 
 /// Provider pengelola state Siklus Tanam (Modul 1: FR-05 & FR-06).
-/// Terintegrasi dengan PerawatanProvider untuk jadwal otomatis
-/// dan NotificationService untuk pengingat tanggal rencana tanam.
+/// Penjadwalan notifikasi pengingat rencana tanam dikelola otomatis oleh backend FCM.
 class SiklusProvider extends ChangeNotifier {
-  PengingatTanamInfo? infoPengingat(int idSiklus) =>
-      NotificationService.getInfoPengingat(idSiklus);
-
-  Future<void> kirimPengingatTanam(SiklusTanam siklus) =>
-      NotificationService.kirimNotifikasiRencanaTanam(
-        idSiklus: siklus.idSiklus,
-        komoditas: siklus.komoditas,
-        namaLahan: siklus.namaLahan,
-        tanggalFormatted: siklus.formattedTanggalTanam,
-      );
-
-  Future<void> kirimPengingatTanamAtauContoh(List<SiklusTanam> aktif) async {
-    if (aktif.isNotEmpty) {
-      await kirimPengingatTanam(aktif.first);
-    } else {
-      await NotificationService.showNotification(
-        id: 101,
-        title: '🌱 Pengingat Tanam AgroPlan',
-        body: 'Pengingat rencana tanam siap aktif ketika Anda menjadwalkan siklus tanam baru!',
-        payload: '/daftar-siklus',
-        isTanamChannel: true,
-      );
-    }
-  }
-
   final SiklusRepository _repository;
 
   List<SiklusTanam> _siklusList = [];
@@ -56,7 +29,6 @@ class SiklusProvider extends ChangeNotifier {
 
     try {
       _siklusList = await _repository.getDaftarSiklus();
-      await NotificationService.sinkronkanPengingatSiklus(_siklusList);
       _isLoading = false;
       notifyListeners();
     } catch (e) {
@@ -153,18 +125,6 @@ class SiklusProvider extends ChangeNotifier {
             tanggalTanam: siklus.tanggalRencanaTanam,
           );
         }
-
-        // FR-06: Pastikan pengingat rencana tanam aktif untuk siklus yang baru disimpan
-        final sudahTersinkron = _siklusList.any(
-          (s) =>
-              s.idSiklus == siklus.idSiklus ||
-              (s.idLahan == siklus.idLahan &&
-                  s.komoditas == siklus.komoditas &&
-                  s.tanggalTanamDateOnly == siklus.tanggalTanamDateOnly),
-        );
-        if (!sudahTersinkron) {
-          await NotificationService.jadwalkanPengingatTanam(siklus: siklus);
-        }
       }
       return success;
     } catch (e) {
@@ -184,8 +144,6 @@ class SiklusProvider extends ChangeNotifier {
     try {
       final success = await _repository.updateStatusSiklus(idSiklus, 'Selesai');
       if (success) {
-        // FR-06: Batalkan pengingat tanam karena siklus sudah diselesaikan
-        await NotificationService.batalkanPengingatTanam(idSiklus);
         await loadDaftarSiklus();
       }
       return success;
@@ -220,16 +178,7 @@ class SiklusProvider extends ChangeNotifier {
         tanggalBaru,
       );
       if (success) {
-        // FR-06: Reset pengingat lama lalu jadwalkan ulang untuk tanggal tanam baru
-        await NotificationService.batalkanPengingatTanam(idSiklus);
         await loadDaftarSiklus();
-
-        final updatedSiklus = getSiklusById(idSiklus);
-        if (updatedSiklus != null) {
-          await NotificationService.jadwalkanPengingatTanam(
-            siklus: updatedSiklus,
-          );
-        }
 
         // FR-13: Jika tanggal tanam berubah, jadwal yang belum selesai disesuaikan
         if (sesuaikanJadwal != null) {
@@ -249,11 +198,6 @@ class SiklusProvider extends ChangeNotifier {
     }
   }
 
-  /// Membatalkan seluruh pengingat rencana tanam untuk siklus pada lahan yang dihapus.
-  Future<void> batalkanPengingatUntukLahan(int idLahan) async {
-    final siklusLahan = getSiklusByLahan(idLahan);
-    for (final s in siklusLahan) {
-      await NotificationService.batalkanPengingatTanam(s.idSiklus);
-    }
-  }
+  /// Pengingat rencana tanam dikelola scheduler backend FCM sehingga tidak perlu pembatalan lokal.
+  Future<void> batalkanPengingatUntukLahan(int idLahan) async {}
 }

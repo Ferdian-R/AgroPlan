@@ -53,6 +53,8 @@ app.*.map.json
 .env.*
 *.key
 *.keystore
+backend/serviceAccountKey.json
+android/.kotlin/
 *_backup.docx
 
 # Node.js backend

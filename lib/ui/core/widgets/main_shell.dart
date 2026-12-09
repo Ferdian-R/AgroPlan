@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:agroplan/data/services/fcm_service.dart';
 import 'package:agroplan/ui/core/theme/app_colors.dart';
 import 'package:agroplan/ui/core/widgets/floating_nav_bar.dart';
 import 'package:agroplan/ui/home/widgets/home_screen.dart';
@@ -17,6 +18,16 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell> {
   int _currentIndex = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    // Tangani navigasi notifikasi FCM dari kondisi terminated (getInitialMessage)
+    // setelah MainShell siap dan pengguna sudah masuk ke aplikasi.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      FcmService.consumePendingNavigation();
+    });
+  }
 
   // Daftar layar untuk masing-masing tab
   final List<Widget> _screens = const [

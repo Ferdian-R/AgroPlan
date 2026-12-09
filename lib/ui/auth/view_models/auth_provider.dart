@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:agroplan/data/repositories/auth_repository.dart';
 import 'package:agroplan/data/services/api_service.dart';
+import 'package:agroplan/data/services/fcm_service.dart';
 
 /// Provider pengelola status autentikasi pengguna (Login, Register, Logout).
 /// Terhubung ke REST API; kegagalan jaringan tidak membuat sesi palsu.
@@ -45,6 +47,9 @@ class AuthProvider extends ChangeNotifier {
         _userEmail = userData?['email'] as String? ?? email;
         _isLoading = false;
         notifyListeners();
+        if (_userId != null) {
+          unawaited(FcmService.syncDeviceForUser(_userId!));
+        }
         return true;
       } else {
         final body = response.body;
@@ -96,6 +101,9 @@ class AuthProvider extends ChangeNotifier {
         _userEmail = email;
         _isLoading = false;
         notifyListeners();
+        if (_userId != null) {
+          unawaited(FcmService.syncDeviceForUser(_userId!));
+        }
         return true;
       } else {
         final body = response.body;
@@ -115,6 +123,9 @@ class AuthProvider extends ChangeNotifier {
 
   /// Keluar dari sesi aplikasi
   void logout() {
+    final previousAuthHeaders = Map<String, String>.from(
+      ApiService.authorizationHeaders,
+    );
     ApiService.setToken(null);
     _isAuthenticated = false;
     _userId = null;
@@ -122,5 +133,10 @@ class AuthProvider extends ChangeNotifier {
     _userEmail = null;
     _errorMessage = null;
     notifyListeners();
+    unawaited(
+      FcmService.unregisterDeviceOnLogout(
+        authHeadersOverride: previousAuthHeaders,
+      ),
+    );
   }
 }

@@ -9,7 +9,7 @@ import 'package:agroplan/ui/lahan/view_models/lahan_provider.dart';
 import 'package:agroplan/ui/perawatan/view_models/perawatan_provider.dart';
 import 'package:agroplan/ui/lahan/view_models/siklus_provider.dart';
 import 'package:agroplan/ui/notifikasi/widgets/pusat_notifikasi_screen.dart';
-import 'package:agroplan/data/services/notification_service.dart';
+import 'package:agroplan/data/services/fcm_service.dart';
 import 'package:agroplan/utils/validators.dart';
 
 void main() {
@@ -258,9 +258,9 @@ void main() {
     });
   });
 
-  group('Modul 1: Pengingat Rencana Tanam (FR-06)', () {
+  group('Modul 1: Pengingat Rencana Tanam Berbasis FCM (FR-06)', () {
     setUp(() {
-      NotificationService.resetStateForTesting();
+      FcmService.resetForTesting();
     });
 
     test('Model SiklusTanam menghitung status hari ini & mendatang dengan benar', () {
@@ -289,71 +289,6 @@ void main() {
       expect(siklusMendatang.isJadwalTanamHariIni, isFalse);
       expect(siklusMendatang.isRencanaTanamMendatang, isTrue);
       expect(siklusMendatang.hariMenujuTanam, equals(3));
-    });
-
-    test('FR-06: Menambah siklus dengan tanggal rencana mendatang menjadwalkan pengingat Hari-H & H-1', () async {
-      final siklusRepo = MockSiklusRepository();
-      final siklusProvider = SiklusProvider(repository: siklusRepo);
-      await Future.delayed(const Duration(milliseconds: 250));
-
-      final now = DateTime.now();
-      final limaHariLagi = DateTime(now.year, now.month, now.day).add(const Duration(days: 5));
-
-      final siklusBaru = SiklusTanam(
-        idSiklus: 401,
-        idLahan: 1,
-        namaLahan: 'Lahan Cabai',
-        komoditas: 'Cabai Merah',
-        tanggalRencanaTanam: limaHariLagi,
-        statusSiklus: 'Berjalan',
-      );
-
-      final success = await siklusProvider.tambahSiklus(siklus: siklusBaru);
-      expect(success, isTrue);
-
-      final info = NotificationService.getInfoPengingat(401);
-      expect(info, isNotNull);
-      expect(info!.komoditas, equals('Cabai Merah'));
-      expect(info.jadwalNotifikasiHariH, equals(DateTime(limaHariLagi.year, limaHariLagi.month, limaHariLagi.day, 7, 0)));
-      final hMin1 = limaHariLagi.subtract(const Duration(days: 1));
-      expect(info.jadwalNotifikasiHMin1, equals(DateTime(hMin1.year, hMin1.month, hMin1.day, 19, 0)));
-    });
-
-    test('FR-06: Mengubah tanggal tanam menjadwal ulang pengingat & menyelesaikan siklus membatalkannya', () async {
-      final siklusRepo = MockSiklusRepository();
-      final siklusProvider = SiklusProvider(repository: siklusRepo);
-      await Future.delayed(const Duration(milliseconds: 250));
-
-      final now = DateTime.now();
-      final duaHariLagi = DateTime(now.year, now.month, now.day).add(const Duration(days: 2));
-      final empatHariLagi = DateTime(now.year, now.month, now.day).add(const Duration(days: 4));
-
-      await siklusProvider.tambahSiklus(
-        siklus: SiklusTanam(
-          idSiklus: 402,
-          idLahan: 2,
-          namaLahan: 'Lahan Bawang',
-          komoditas: 'Bawang Merah',
-          tanggalRencanaTanam: duaHariLagi,
-          statusSiklus: 'Berjalan',
-        ),
-      );
-      expect(NotificationService.getInfoPengingat(402), isNotNull);
-
-      // Ubah tanggal rencana tanam ke 4 hari lagi
-      await siklusProvider.updateTanggalTanam(
-        idSiklus: 402,
-        idLahan: 2,
-        tanggalBaru: empatHariLagi,
-      );
-
-      final updatedInfo = NotificationService.getInfoPengingat(402);
-      expect(updatedInfo, isNotNull);
-      expect(updatedInfo!.jadwalNotifikasiHariH, equals(DateTime(empatHariLagi.year, empatHariLagi.month, empatHariLagi.day, 7, 0)));
-
-      // Selesaikan siklus -> pengingat dibatalkan
-      await siklusProvider.selesaikanSiklus(402);
-      expect(NotificationService.getInfoPengingat(402), isNull);
     });
 
     testWidgets('FR-06 UI: PusatNotifikasiScreen menampilkan pengingat tanam hari ini dan mendatang', (tester) async {
@@ -405,9 +340,21 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Pusat Notifikasi'), findsOneWidget);
+      expect(find.text('Salin Installation ID'), findsOneWidget);
+      final listScrollable = find.byType(Scrollable).first;
+      await tester.scrollUntilVisible(
+        find.text('Rencana Tanam Tomat'),
+        200,
+        scrollable: listScrollable,
+      );
       expect(find.text('Pengingat Tanam Hari Ini'), findsOneWidget);
       expect(find.text('Rencana Tanam Tomat'), findsOneWidget);
       expect(find.text('Hari Ini!'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Rencana Tanam Kedelai'),
+        200,
+        scrollable: listScrollable,
+      );
       expect(find.text('Rencana Tanam Kedelai'), findsOneWidget);
       expect(find.text('H-3 Tanam'), findsOneWidget);
     });
