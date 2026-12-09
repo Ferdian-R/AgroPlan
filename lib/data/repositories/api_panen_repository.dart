@@ -6,12 +6,11 @@ import 'package:agroplan/config/api_config.dart';
 import 'package:agroplan/data/repositories/panen_repository.dart';
 
 /// Implementasi PanenRepository menggunakan REST API backend MySQL
-/// dengan fallback ke Mock data jika koneksi backend tidak tersedia.
+/// dengan penanganan kegagalan melalui error kepada pengguna.
 class ApiPanenRepository implements PanenRepository {
   ApiPanenRepository({ApiService? service}) : _service = service ?? const ApiService();
   final ApiService _service;
 
-  final MockPanenRepository _fallbackMock = MockPanenRepository();
 
   @override
   Future<List<RiwayatPanen>> getRiwayatPanen() async {
@@ -25,9 +24,9 @@ class ApiPanenRepository implements PanenRepository {
         return data.map((item) => RiwayatPanen.fromJson(item as Map<String, dynamic>)).toList();
       }
     } catch (e) {
-      debugPrint('⚠️ ApiPanenRepository.getRiwayatPanen fallback ke mock: $e');
+      debugPrint('⚠️ ApiPanenRepository.getRiwayatPanen gagal: $e');
     }
-    return _fallbackMock.getRiwayatPanen();
+    throw Exception('Gagal mengakses server. Periksa koneksi atau sesi Anda.');
   }
 
   @override
@@ -44,8 +43,8 @@ class ApiPanenRepository implements PanenRepository {
         return true;
       }
     } catch (e) {
-      debugPrint('⚠️ ApiPanenRepository.tambahCatatanPanen fallback ke mock: $e');
+      debugPrint('⚠️ ApiPanenRepository.tambahCatatanPanen gagal: $e');
     }
-    return _fallbackMock.tambahCatatanPanen(panen);
+    throw Exception('Gagal mengakses server. Periksa koneksi atau sesi Anda.');
   }
 }

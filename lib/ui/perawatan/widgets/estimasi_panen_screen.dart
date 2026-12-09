@@ -211,7 +211,7 @@ class _EstimasiPanenScreenState extends State<EstimasiPanenScreen> {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Perkiraan panen dihitung otomatis dari luas lahan dan rata-rata produktivitas tanaman.',
+                  'Perkiraan panen dihitung dari luas dan produktivitas acuan. Referensi produktivitas masih awal dan belum diverifikasi.',
                   style: AppTextStyles.cardSubtitle.copyWith(
                     fontSize: 12,
                     height: 1.35,

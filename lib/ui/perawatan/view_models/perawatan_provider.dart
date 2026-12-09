@@ -35,13 +35,31 @@ class PerawatanProvider extends ChangeNotifier {
   // ─────────────── STATE ───────────────
   List<JadwalPerawatan> get _jadwalList => _repository.jadwalList;
   bool _isLoading = false;
+  String? _errorMessage;
 
   List<JadwalPerawatan> get jadwalList => List.unmodifiable(_jadwalList);
   bool get isLoading => _isLoading;
+  String? get errorMessage => _errorMessage;
+
+  Future<void> simpanJadwalServer(JadwalPerawatan jadwal, {int? idSiklus, bool edit = false}) async {
+    await _repository.simpanKeServer(jadwal, idSiklus: idSiklus, edit: edit);
+    await loadJadwalDariApi();
+  }
+
+  Future<void> hapusJadwalServer(int id) async {
+    await _repository.hapusDariServer(id);
+    await loadJadwalDariApi();
+  }
+
+  Future<void> ubahStatusServer(int id, String status, {DateTime? tanggal}) async {
+    await _repository.ubahStatusDiServer(id, status, tanggal: tanggal);
+    await loadJadwalDariApi();
+  }
 
   /// Memuat jadwal perawatan langsung dari REST API MySQL backend
   Future<void> loadJadwalDariApi({int? idLahan, int? idSiklus}) async {
     _isLoading = true;
+    _errorMessage = null;
     notifyListeners();
 
     try {
@@ -49,6 +67,7 @@ class PerawatanProvider extends ChangeNotifier {
       _repository.terapkanHasil(data);
     } catch (e) {
       debugPrint('⚠️ PerawatanProvider.loadJadwalDariApi fallback: $e');
+      _errorMessage = 'Gagal memuat jadwal. Periksa koneksi atau sesi Anda.';
     } finally {
       _isLoading = false;
       notifyListeners();

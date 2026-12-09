@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:agroplan/data/services/api_service.dart';
 import 'package:provider/provider.dart';
 import 'package:agroplan/domain/models/laporan_kondisi.dart';
 import 'package:agroplan/ui/laporan/view_models/laporan_provider.dart';
@@ -321,7 +322,7 @@ class _RiwayatLaporanScreenState extends State<RiwayatLaporanScreen> {
     if (path.startsWith('assets/')) {
       return Image.asset(path, fit: BoxFit.cover);
     } else if (kIsWeb || path.startsWith('http') || path.startsWith('blob:')) {
-      return Image.network(path, fit: BoxFit.cover);
+      return Image.network(path, headers: ApiService.headersForUrl(path), fit: BoxFit.cover);
     } else {
       return Image.file(File(path), fit: BoxFit.cover);
     }

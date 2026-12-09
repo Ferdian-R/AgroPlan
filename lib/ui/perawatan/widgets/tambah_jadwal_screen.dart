@@ -254,7 +254,7 @@ class _TambahJadwalScreenState extends State<TambahJadwalScreen> {
                   );
                 }).toList(),
                 // STATE: Berubah saat user memilih lahan
-                onChanged: (value) {
+                onChanged: isEdit ? null : (value) {
                   setState(() => _selectedLahan = value);
                 },
                 // VALIDATION: Wajib dipilih

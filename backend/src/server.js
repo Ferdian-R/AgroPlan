@@ -1,13 +1,9 @@
-const app = require('./app');
 require('dotenv').config();
-
-const PORT = process.env.PORT || 3000;
-
-app.listen(PORT, '0.0.0.0', () => {
-  console.log('═══════════════════════════════════════════════');
-  console.log(`🌾 AgroPlan REST API Server Aktif!`);
-  console.log(`📡 URL Lokal    : http://localhost:${PORT}`);
-  console.log(`📱 URL Jaringan  : http://0.0.0.0:${PORT} (dapat diakses dari HP)`);
-  console.log(`🏥 Health Check : http://localhost:${PORT}/api/health`);
-  console.log('═══════════════════════════════════════════════');
-});
+if (!process.env.JWT_SECRET || Buffer.byteLength(process.env.JWT_SECRET) < 32) {
+  console.error('JWT_SECRET wajib diatur dengan minimal 32 byte acak.'); process.exit(1);
+}
+const db=require('./config/db');
+const app=require('./app');
+const port=Number(process.env.PORT || 3000);
+async function start(){try{await db.query('SELECT 1');app.listen(port,'0.0.0.0',()=>console.log(`AgroPlan API berjalan pada port ${port}`));}catch(e){console.error('Tidak dapat terhubung ke MySQL:',e.message);process.exitCode=1;await db.end();}}
+start();

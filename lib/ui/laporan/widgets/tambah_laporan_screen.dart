@@ -1,6 +1,8 @@
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:agroplan/data/services/api_service.dart';
+import 'package:agroplan/ui/lahan/view_models/siklus_provider.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:agroplan/domain/models/laporan_kondisi.dart';
@@ -31,6 +33,8 @@ class _TambahLaporanScreenState extends State<TambahLaporanScreen> {
   final _imagePicker = ImagePicker();
 
   int? _selectedLahanId;
+  int? _selectedSiklusId;
+  String _tingkatKeparahan = 'Sedang';
   String? _selectedNamaLahan;
   String? _selectedJenisKondisi;
   String? _fotoPath;
@@ -51,6 +55,8 @@ class _TambahLaporanScreenState extends State<TambahLaporanScreen> {
     if (widget.laporanToEdit != null) {
       final l = widget.laporanToEdit!;
       _selectedLahanId = l.idLahan;
+      _selectedSiklusId = l.idSiklus;
+      _tingkatKeparahan = l.tingkatKeparahan;
       _selectedNamaLahan = l.namaLahan;
       _selectedJenisKondisi = daftarJenisKondisi.contains(l.jenisKondisi)
           ? l.jenisKondisi
@@ -62,6 +68,7 @@ class _TambahLaporanScreenState extends State<TambahLaporanScreen> {
     } else if (widget.initialLahanId != null) {
       _selectedLahanId = widget.initialLahanId;
     }
+    _selectedSiklusId ??= widget.initialSiklusId;
   }
 
   @override
@@ -166,10 +173,11 @@ class _TambahLaporanScreenState extends State<TambahLaporanScreen> {
     final laporanBaru = LaporanKondisi(
       id: isEdit ? widget.laporanToEdit!.id : DateTime.now().millisecondsSinceEpoch % 100000,
       idLahan: _selectedLahanId!,
-      idSiklus: widget.laporanToEdit?.idSiklus ?? widget.initialSiklusId ?? 1,
+      idSiklus: _selectedSiklusId,
       namaLahan: _selectedNamaLahan ?? 'Lahan Petani',
       tanggalLapor: isEdit ? widget.laporanToEdit!.tanggalLapor : DateTime.now(),
       jenisKondisi: _selectedJenisKondisi!,
+      tingkatKeparahan: _tingkatKeparahan,
       catatan: _catatanController.text.trim(),
       fotoUrl: _fotoPath,
     );
@@ -291,6 +299,8 @@ class _TambahLaporanScreenState extends State<TambahLaporanScreen> {
   Widget build(BuildContext context) {
     final lahanProvider = context.watch<LahanProvider>();
     final lahanList = lahanProvider.lahanList;
+    final siklusList = context.watch<SiklusProvider>().siklusList.where((s) =>
+      s.idLahan == _selectedLahanId && (s.isBerjalan || s.idSiklus == _selectedSiklusId)).toList();
 
     if (_selectedLahanId != null && _selectedNamaLahan == null && lahanList.isNotEmpty) {
       _selectedNamaLahan = lahanList.where((l) => l.idLahan == _selectedLahanId).firstOrNull?.namaLahan;
@@ -394,13 +404,35 @@ class _TambahLaporanScreenState extends State<TambahLaporanScreen> {
                         child: Text('${lahan.namaLahan} (${lahan.komoditasUtama})'),
                       );
                     }).toList(),
-                    onChanged: (val) {
+                    onChanged: widget.laporanToEdit != null ? null : (val) {
                       setState(() {
                         _selectedLahanId = val;
+                        _selectedSiklusId = null;
                         _selectedNamaLahan = lahanList.where((l) => l.idLahan == val).firstOrNull?.namaLahan;
                       });
                     },
                     validator: (val) => Validators.requiredDropdown(val, fieldName: 'Lahan pertanian'),
+                  ),
+                  const SizedBox(height: 16),
+
+                  const Text('Siklus Tanam *', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 8),
+                  DropdownButtonFormField<int>(
+                    key: ValueKey(_selectedLahanId),
+                    initialValue: siklusList.any((s) => s.idSiklus == _selectedSiklusId) ? _selectedSiklusId : null,
+                    decoration: _inputDecoration('Pilih siklus aktif', Icons.eco_outlined),
+                    items: siklusList.map((s) => DropdownMenuItem(value: s.idSiklus, child: Text('${s.komoditas} • ${s.formattedTanggalTanam}'))).toList(),
+                    onChanged: widget.laporanToEdit != null ? null : (value) => setState(() => _selectedSiklusId = value),
+                    validator: (value) => Validators.requiredDropdown(value, fieldName: 'Siklus tanam'),
+                  ),
+                  const SizedBox(height: 16),
+                  const Text('Tingkat Keparahan *', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 8),
+                  DropdownButtonFormField<String>(
+                    initialValue: _tingkatKeparahan,
+                    decoration: _inputDecoration('Pilih tingkat keparahan', Icons.info_outline),
+                    items: ['Rendah', 'Sedang', 'Tinggi'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
+                    onChanged: (v) => setState(() => _tingkatKeparahan = v ?? 'Sedang'),
                   ),
                   const SizedBox(height: 16),
 
@@ -544,7 +576,7 @@ class _TambahLaporanScreenState extends State<TambahLaporanScreen> {
     if (path.startsWith('assets/')) {
       return Image.asset(path, fit: BoxFit.cover);
     } else if (kIsWeb || path.startsWith('http') || path.startsWith('blob:')) {
-      return Image.network(path, fit: BoxFit.cover);
+      return Image.network(path, headers: ApiService.headersForUrl(path), fit: BoxFit.cover);
     } else {
       return Image.file(File(path), fit: BoxFit.cover);
     }

@@ -1,0 +1,15 @@
+module.exports = {
+  selectSiklusTanam1: 'SELECT s.*,l.nama_lahan,l.luas_lahan FROM siklus_tanam s JOIN lahan l ON s.id_lahan=l.id_lahan WHERE s.id_siklus=? AND l.id_pengguna=?',
+  selectSiklusTanam2: 'SELECT s.*,l.nama_lahan,l.luas_lahan,DATEDIFF(CURDATE(),COALESCE(s.tanggal_tanam_aktual,s.tanggal_rencana_tanam)) AS hst FROM siklus_tanam s JOIN lahan l ON l.id_lahan=s.id_lahan WHERE l.id_pengguna=?',
+  andS1: ' AND s.id_lahan=?',
+  andS2: ' AND s.status_siklus=?',
+  orderBy1: ' ORDER BY s.tanggal_dibuat DESC',
+  selectLahan1: 'SELECT * FROM lahan WHERE id_lahan=? AND id_pengguna=? FOR UPDATE',
+  selectReferensiKomoditas1: 'SELECT * FROM referensi_komoditas WHERE LOWER(nama_komoditas)=LOWER(?)',
+  insertSiklusTanam1: "INSERT INTO siklus_tanam (id_lahan,komoditas,tanggal_rencana_tanam,tanggal_tanam_aktual,status_siklus,catatan) VALUES (?,?,?,?,'Berjalan',?)",
+  insertJadwalPerawatan1: "INSERT INTO jadwal_perawatan (id_siklus,id_lahan,id_template,nama_kegiatan,jenis_perawatan,tanggal_pelaksanaan,status_pelaksanaan,waktu_sumber,hst_pengingat) SELECT ?,?,id_template,nama_kegiatan,nama_kegiatan,DATE_ADD(?,INTERVAL hst_pengingat DAY),'Belum',rentang_hst,hst_pengingat FROM template_jadwal WHERE id_komoditas=?",
+  updateSiklusTanam1: "UPDATE siklus_tanam s JOIN lahan l ON l.id_lahan=s.id_lahan SET s.status_siklus='Selesai' WHERE s.id_siklus=? AND l.id_pengguna=?",
+  forUpdate1: ' FOR UPDATE',
+  updateSiklusTanam2: 'UPDATE siklus_tanam SET tanggal_tanam_aktual=?,tanggal_rencana_tanam=? WHERE id_siklus=?',
+  updateJadwalPerawatan1: "UPDATE jadwal_perawatan SET tanggal_pelaksanaan=DATE_ADD(?,INTERVAL hst_pengingat DAY),tanggal_ditunda=NULL,status_pelaksanaan='Belum' WHERE id_siklus=? AND status_pelaksanaan IN ('Belum','Ditunda') AND hst_pengingat IS NOT NULL",
+};

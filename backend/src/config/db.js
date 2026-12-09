@@ -10,19 +10,7 @@ const pool = mysql.createPool({
   waitForConnections: true,
   connectionLimit: 10,
   queueLimit: 0,
+  dateStrings: true,
 });
-
-// Verifikasi koneksi awal
-async function testConnection() {
-  try {
-    const connection = await pool.getConnection();
-    console.log('✅ Terhubung ke database MySQL: ' + (process.env.DB_NAME || 'agroplan_db'));
-    connection.release();
-  } catch (error) {
-    console.error('❌ Gagal terhubung ke MySQL:', error.message);
-  }
-}
-
-testConnection();
 
 module.exports = pool;

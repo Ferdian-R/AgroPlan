@@ -36,12 +36,6 @@ class _JadwalListScreenState extends State<JadwalListScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await context.read<PerawatanProvider>().loadJadwalDariApi();
-      if (mounted) {
-        context.read<PerawatanProvider>().siapkanJadwal(
-          context.read<LahanProvider>().lahanList,
-          context.read<SiklusProvider>().siklusList,
-        );
-      }
     });
   }
 
@@ -90,7 +84,22 @@ class _JadwalListScreenState extends State<JadwalListScreen> {
 
     if (!mounted || result == null) return;
 
-    context.read<PerawatanProvider>().tambahJadwal(result);
+    final siklus = context.read<SiklusProvider>().getDaftarSiklusAktif(result.idLahan);
+    if (siklus.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Tidak ada siklus aktif pada lahan ini.')));
+      return;
+    }
+    final idSiklus = siklus.length == 1 ? siklus.first.idSiklus : await showDialog<int>(
+      context: context, builder: (ctx) => SimpleDialog(
+        title: const Text('Pilih siklus tanam'),
+        children: siklus.map((s) => SimpleDialogOption(
+          onPressed: () => Navigator.pop(ctx, s.idSiklus),
+          child: Text('${s.komoditas} • ${s.formattedTanggalTanam}'),
+        )).toList(),
+      ));
+    if (!mounted || idSiklus == null) return;
+    try { await context.read<PerawatanProvider>().simpanJadwalServer(result, idSiklus: idSiklus); }
+    catch (_) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Gagal menyimpan jadwal.'))); return; }
 
     if (!mounted) return;
     await JadwalSuccessDialog.show(
@@ -122,7 +131,8 @@ class _JadwalListScreenState extends State<JadwalListScreen> {
 
     if (!mounted || result == null) return;
 
-    context.read<PerawatanProvider>().updateJadwal(result);
+    try { await context.read<PerawatanProvider>().simpanJadwalServer(result, edit: true); }
+    catch (_) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Gagal memperbarui jadwal.'))); return; }
 
     if (!mounted) return;
     await JadwalSuccessDialog.show(
@@ -182,7 +192,8 @@ class _JadwalListScreenState extends State<JadwalListScreen> {
 
     if (konfirmasi == true) {
       if (!mounted) return;
-      context.read<PerawatanProvider>().hapusJadwal(jadwal.id);
+      try { await context.read<PerawatanProvider>().hapusJadwalServer(jadwal.id); }
+      catch (_) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Gagal menghapus jadwal.'))); return; }
 
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -257,10 +268,10 @@ class _JadwalListScreenState extends State<JadwalListScreen> {
                   subtitle: 'Kegiatan belum dilaksanakan',
                   color: const Color(0xFF757575),
                   isSelected: jadwal.status == StatusPelaksanaan.belum,
-                  onTap: () {
-                    provider.tandaiBelum(jadwal.id);
+                  onTap: () async {
                     Navigator.pop(ctx);
-                    _showStatusSnackBar('Belum');
+                    try { await provider.ubahStatusServer(jadwal.id, 'Belum'); _showStatusSnackBar('Belum'); }
+                    catch (_) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Gagal memperbarui status.'))); }
                   },
                 ),
                 const SizedBox(height: 8),
@@ -272,10 +283,10 @@ class _JadwalListScreenState extends State<JadwalListScreen> {
                   subtitle: 'Kegiatan sudah dilakukan',
                   color: const Color(0xFF2E7D32),
                   isSelected: jadwal.status == StatusPelaksanaan.selesai,
-                  onTap: () {
-                    provider.tandaiSelesai(jadwal.id);
+                  onTap: () async {
                     Navigator.pop(ctx);
-                    _showStatusSnackBar('Selesai');
+                    try { await provider.ubahStatusServer(jadwal.id, 'Selesai'); _showStatusSnackBar('Selesai'); }
+                    catch (_) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Gagal memperbarui status.'))); }
                   },
                 ),
                 const SizedBox(height: 8),
@@ -325,8 +336,8 @@ class _JadwalListScreenState extends State<JadwalListScreen> {
     );
 
     if (picked != null && mounted) {
-      context.read<PerawatanProvider>().tandaiDitunda(jadwal.id, picked);
-      _showStatusSnackBar('Ditunda');
+      try { await context.read<PerawatanProvider>().ubahStatusServer(jadwal.id, 'Ditunda', tanggal: picked); _showStatusSnackBar('Ditunda'); }
+      catch (_) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Gagal memperbarui status.'))); }
     }
   }
 
@@ -439,6 +450,15 @@ class _JadwalListScreenState extends State<JadwalListScreen> {
       ),
       body: Consumer<PerawatanProvider>(
         builder: (context, provider, _) {
+          if (provider.isLoading) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (provider.errorMessage != null) {
+            return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text(provider.errorMessage!),
+            TextButton(onPressed: provider.loadJadwalDariApi, child: const Text('Coba lagi')),
+          ]));
+          }
           if (provider.jadwalList.isEmpty) {
             return _buildEmptyView();
           }

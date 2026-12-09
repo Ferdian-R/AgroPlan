@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:agroplan/data/services/api_service.dart';
 import 'package:agroplan/domain/models/laporan_kondisi.dart';
 import 'package:agroplan/ui/core/theme/app_colors.dart';
 
@@ -189,7 +190,7 @@ class LaporanCard extends StatelessWidget {
     if (url.startsWith('assets/')) {
       return Image.asset(url, fit: BoxFit.cover);
     } else if (kIsWeb || url.startsWith('http') || url.startsWith('blob:')) {
-      return Image.network(url, fit: BoxFit.cover, errorBuilder: (ctx, err, stack) => _errorThumb());
+      return Image.network(url, headers: ApiService.headersForUrl(url), fit: BoxFit.cover, errorBuilder: (ctx, err, stack) => _errorThumb());
     } else {
       return Image.file(File(url), fit: BoxFit.cover, errorBuilder: (ctx, err, stack) => _errorThumb());
     }

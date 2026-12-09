@@ -1,87 +1,93 @@
-# AgroPlan REST API Backend
+# AgroPlan API
 
-Backend REST API untuk aplikasi mobile **AgroPlan** menggunakan **Node.js (Express.js)** dan basis data **MySQL**. Dibuat sesuai spesifikasi PRD AgroPlan v2.0 Bagian 2.5 dan 2.6 (tanpa Firebase).
+API Express/MySQL untuk AgroPlan. Integrasi Flutter dengan kontrak token sedang dikerjakan dan belum diverifikasi seluruhnya; jangan menganggap seluruh alur siap digunakan. Ini belum siap produksi.
 
----
+## Persiapan lokal
 
-## 🗄️ Spesifikasi Database
-* **Nama Database**: `agroplan_db`
-* **DBMS**: MySQL / MariaDB (Port 3306)
-* **File Skema & Seeder**: `backend/database/schema.sql`
+Butuh Node.js 24 LTS, npm dan MySQL 8.0/8.4. Dari folder `backend`, jalankan `npm install`, salin `.env.example` ke `.env`, lalu isi koneksi database. Isi `JWT_SECRET` dengan minimal 32 byte acak; buat nilai dengan `node -e "console.log(require('crypto').randomBytes(48).toString('base64'))"`. Jangan commit `.env`. Sesuaikan `JWT_EXPIRES_IN`; default 12 jam. Server memeriksa database ketika startup. `GET /api/health` hanya memeriksa proses API, bukan koneksi database.
 
-### Tabel Utama:
-1. `pengguna`: Akun petani dan autentikasi.
-2. `lahan`: Data lahan (nama, lokasi, luas ha, jenis tanah, komoditas utama).
-3. `referensi_komoditas`: 6 komoditas PRD (Padi, Jagung, Kedelai, Cabai Merah, Bawang Merah, Tomat) beserta produktivitas resmi (ton/ha).
-4. `template_jadwal`: Template standar jadwal perawatan tanaman berdasarkan HST (Hari Setelah Tanam) dari publikasi resmi Kementan/Dinas Pertanian.
-5. `siklus_tanam`: Siklus tanam per lahan (status Berjalan / Selesai).
-6. `laporan_kondisi`: Pemantauan kondisi lahan (Normal/Kekeringan/Banjir/Hama/Lainnya) dengan unggah foto.
-7. `jadwal_perawatan`: Jadwal perawatan otomatis & manual (status Belum/Selesai/Ditunda).
-8. `riwayat_panen`: Catatan hasil panen aktual (ton), perbandingan estimasi, dan evaluasi produktivitas.
+### Database baru
 
----
+Buat database kosong secara eksplisit dengan charset `utf8mb4`, misalnya `CREATE DATABASE agroplan_db CHARACTER SET utf8mb4;`. Pilih database tersebut dan jalankan berurutan `database/migrations/001_initial.sql` dan `database/seeds/001_referensi.sql` melalui klien MySQL. Pastikan nama database yang dipilih benar sebelum menjalankan SQL. Seed tidak membuat akun. Seed dapat diulang secara berurutan: komoditas yang sudah ada tidak ditimpa dan template dengan nama/komoditas yang sama dilewati. Seed belum aman dijalankan bersamaan tanpa unique constraint.
 
-## 🚀 Cara Menjalankan Backend
+### Database lama
 
-1. **Pastikan MySQL berjalan** (misalnya melalui Laragon / XAMPP di port 3306).
-2. **Masuk ke folder backend**:
-   ```bash
-   cd backend
-   ```
-3. **Instal dependensi** (jika belum):
-   ```bash
-   npm install
-   ```
-4. **Jalankan server**:
-   * Mode produksi:
-     ```bash
-     npm start
-     ```
-   * Mode development (auto-reload saat ada perubahan kode):
-     ```bash
-     npm run dev
-     ```
+**Jangan jalankan skema baru pada database yang sudah dipakai tanpa audit dan backup yang telah diuji pemulihannya.** `001_initial.sql` adalah baseline `CREATE TABLE IF NOT EXISTS`, bukan migrasi perubahan struktur untuk database lama. Skema lama yang tersedia menggunakan delapan tabel yang sama; audit skema dan data salinan terlebih dahulu, jangan menganggap `IF NOT EXISTS` memperbarui tabel yang sudah ada. Jalankan `npm run audit:legacy` dengan DB_NAME eksplisit untuk menghitung password berformat lama, foto lama, relasi tak cocok, dan template duplikat; audit hanya membaca dan tidak mengeluarkan password. Pencocokan format bcrypt bukan bukti hash atau password valid.
 
-Server akan aktif pada:
-* Lokal: `http://localhost:3000`
-* Jaringan HP (satu Wi-Fi): `http://<IP_KOMPUTER_ANDA>:3000`
-* Cek Kesehatan: `http://localhost:3000/api/health`
+Password plaintext dan hash demo lama tidak diubah otomatis; login hanya memverifikasi bcrypt. Setelah identitas pemilik akun diverifikasi secara terpisah, administrator dapat menjalankan `npm run password:reset -- ID_PENGGUNA` pada terminal interaktif; sandi dimasukkan tanpa echo, diminta dua kali, lalu di-hash. Tool ini sengaja mengubah akun yang dipilih dan tidak pernah dijalankan otomatis. Untuk foto lama dengan format `/uploads/foto-<angka>-<angka>.<ekstensi>`, `npm run photo:migrate -- ID_LAPORAN` memvalidasi dan menyalin file ke nama aman, memperbarui satu record dalam transaksi, dan mempertahankan file lama. Jalankan hanya setelah backup dan audit di salinan; format lama lain perlu penanganan manual. Jangan mencocokkan plaintext atau memakai sandi demo sebagai mekanisme autentikasi.
 
----
+Prosedur persiapan migrasi pada **salinan**, bukan database tim:
 
-## 📡 Daftar Endpoint REST API
+1. Buat backup database dan direktori foto, lalu uji pemulihannya pada instance terisolasi. Catat versi MySQL dan skema sumber; lindungi backup karena berisi data pribadi.
+2. Buat database kosong lain dengan baseline dan seed sebagai pembanding. Bandingkan tabel, tipe kolom, indeks, constraint, dan jumlah data salinan lama dengan baseline; `IF NOT EXISTS` tidak memperbaiki struktur yang berbeda.
+3. Arahkan konfigurasi audit secara eksplisit ke salinan, jalankan `npm run audit:legacy`, dan simpan hanya ringkasan jumlahnya. Selidiki relasi tidak cocok dan template duplikat sebelum melakukan perubahan. Tidak ada perbaikan otomatis untuk kasus tersebut.
+4. Untuk akun lama, verifikasi identitas di luar sistem dan gunakan reset terpilih bila diperlukan. Uji migrasi foto terpilih lalu periksa akses foto dengan token pemilik. Foto dengan pola yang tidak dikenal harus ditangani manual tanpa menghapus sumbernya.
+5. Uji autentikasi, jumlah data, kepemilikan, hubungan siklus, jadwal, laporan, foto dan panen pada salinan. Jika skema berbeda, rancang dan uji migrasi spesifik dahulu; skrip migrasi umum untuk semua variasi skema lama belum tersedia. Pindah ke database tim hanya setelah hasil salinan dan rencana pemulihan disetujui tim.
 
-### 1. Autentikasi (`/api/auth`)
-* `POST /api/auth/register` : Mendaftarkan akun petani baru.
-* `POST /api/auth/login` : Masuk menggunakan email & kata sandi.
-* `GET /api/auth/me` : Mendapatkan profil pengguna aktif.
+Jalankan `npm run dev` atau `npm start`. `npm test` menjalankan tes Node dengan service/database tiruan; tes integrasi MySQL dilewati secara default. Tes integrasi `tests/mysql.integration.test.js` hanya boleh dijalankan pada instance MySQL terisolasi di `127.0.0.1:33361`, dengan root tanpa password dan `AGROPLAN_ISOLATED_MYSQL_TEST=1`, `DB_HOST=127.0.0.1`, `DB_PORT=33361`, dan `DB_NAME` tidak diset. Tes membuat database baru bernama acak dan tidak menghapusnya; jangan jalankan terhadap instance pengguna. Tes ini sudah dijalankan pada instance terpisah, bukan database development.
 
-### 2. Manajemen Lahan (`/api/lahan`) - Modul 1
-* `GET /api/lahan` : Mendapatkan seluruh daftar lahan.
-* `GET /api/lahan/:id` : Detail data lahan.
-* `POST /api/lahan` : Menambahkan lahan baru.
-* `PUT /api/lahan/:id` : Memperbarui data lahan.
-* `DELETE /api/lahan/:id` : Menghapus lahan beserta seluruh siklus & perawatannya.
+Contoh PowerShell setelah instance tes terisolasi disiapkan, dari folder `backend`:
 
-### 3. Siklus Tanam (`/api/siklus`) - Modul 1
-* `GET /api/siklus` : Daftar siklus tanam (filter `?id_lahan=` atau `?status=`).
-* `POST /api/siklus` : Membuat siklus tanam baru (**otomatis membuat jadwal perawatan sesuai komoditas**).
-* `PUT /api/siklus/:id/selesai` : Mengubah status siklus menjadi Selesai.
-* `PUT /api/siklus/:id/tanggal-tanam` : Menyesuaikan tanggal tanam dan otomatis menggeser jadwal belum selesai.
+```powershell
+npm.cmd test
+$env:AGROPLAN_ISOLATED_MYSQL_TEST = '1'
+$env:DB_HOST = '127.0.0.1'
+$env:DB_PORT = '33361'
+Remove-Item Env:DB_NAME -ErrorAction SilentlyContinue
+node --test tests/mysql.integration.test.js
+```
 
-### 4. Laporan Kondisi Lahan (`/api/laporan`) - Modul 2
-* `GET /api/laporan` : Daftar riwayat laporan kondisi lahan.
-* `POST /api/laporan` : Mengunggah laporan kondisi lahan (mendukung multipart form-data `foto`).
-* `PUT /api/laporan/:id` : Memperbarui laporan kondisi lahan.
-* `DELETE /api/laporan/:id` : Menghapus laporan kondisi lahan.
+Variabel tersebut hanya berlaku untuk sesi terminal saat ini. Jangan mengarahkan port 33361 ke database anggota tim; tes membuat data dan trigger serta memodifikasi database uji. Instance tes harus menggunakan direktori data terpisah. Pemeriksaan dependensi dapat dijalankan dengan `npm audit --omit=dev` dan membutuhkan akses registry npm.
 
-### 5. Jadwal Perawatan & Estimasi Panen (`/api/jadwal`) - Modul 3
-* `GET /api/jadwal` : Daftar jadwal perawatan (filter status Belum/Selesai/Ditunda).
-* `GET /api/jadwal/estimasi` : Perhitungan estimasi panen resmi (`Luas ha × Produktivitas ton/ha`).
-* `POST /api/jadwal` : Menambahkan jadwal perawatan manual / mandiri ('Lainnya').
-* `PUT /api/jadwal/:id/status` : Mengubah status pelaksanaan (*Belum*, *Selesai*, atau *Ditunda* dengan tanggal baru).
-* `DELETE /api/jadwal/:id` : Menghapus jadwal perawatan.
+## Struktur backend aktif
 
-### 6. Pencatatan & Riwayat Panen (`/api/panen`) - Modul 3
-* `GET /api/panen` : Riwayat hasil panen lengkap dengan selisih ton, persentase target, dan evaluasi.
-* `POST /api/panen` : Mencatat hasil panen aktual (**otomatis menandai siklus tanam terkait menjadi 'Selesai'**).
+`src/routes/api.js` memetakan endpoint dan middleware; `middleware/` menangani token, batas upload, serta error. `controllers/apiController.js` menerjemahkan request dan response, `services/` memvalidasi input dan menjalankan aturan bisnis, `repositories/*Queries.js` menyimpan SQL berparameter, dan `repositories/store.js` mengelola query serta transaksi melalui satu koneksi. `config/` memuat koneksi database. `database/` menyimpan baseline dan seed; `scripts/` berisi utilitas audit dan penanganan data lama. File route/controller lama tidak didaftarkan oleh `app.js` dan tidak boleh digunakan sebagai API aktif.
+
+## Kontrak API
+
+Respons JSON umumnya `{ "success": true, "message": "...", "data": ... }`; error `{ "success": false, "message": "..." }`. Kode: 400 input tidak valid, 401 token/login tidak valid, 404 data tidak ditemukan atau bukan milik pengguna, 409 konflik, 413 foto terlalu besar, 500 kesalahan server. Data lain milik pengguna disembunyikan sebagai 404.
+
+| Metode | Endpoint | Autentikasi | Input utama |
+|---|---|---|---|
+| GET | `/api/health` | Tidak | - |
+| POST | `/api/auth/register` | Tidak | `nama`, `email`, `password`, opsional `nomor_hp` |
+| POST | `/api/auth/login` | Tidak | `email`, `password` |
+| GET | `/api/auth/me` | Bearer | - |
+| GET/POST | `/api/lahan` | Bearer | POST: `nama_lahan`, `lokasi`, `luas_lahan` (ha) |
+| GET/PUT/DELETE | `/api/lahan/:id` | Bearer | PUT: kolom lahan yang diubah |
+| GET/POST | `/api/siklus` | Bearer | GET: opsional `id_lahan`, `status`; POST: `id_lahan`, `komoditas`, `tanggal_rencana_tanam`, opsional `tanggal_tanam_aktual`, `catatan` |
+| PUT | `/api/siklus/:id/selesai` | Bearer | - |
+| PUT | `/api/siklus/:id/tanggal-tanam` | Bearer | `tanggal_tanam_baru` |
+| GET/POST | `/api/laporan` | Bearer | GET: opsional `id_lahan`, `id_siklus`; POST: `id_lahan`, `id_siklus`, `tanggal_lapor`, `jenis_kondisi`, `tingkat_keparahan`, `catatan`, opsional `foto` |
+| GET | `/api/laporan/:id` | Bearer | Detail laporan milik pengguna |
+| PUT/DELETE | `/api/laporan/:id` | Bearer | PUT: field yang diubah, opsional `foto` atau `hapus_foto=true` |
+| GET | `/api/laporan/:id/foto` | Bearer | - |
+| GET/POST | `/api/jadwal` | Bearer | GET: opsional `id_lahan`, `id_siklus`, `status`; POST: `id_lahan`, `id_siklus`, `nama_kegiatan`, `tanggal_pelaksanaan` |
+| PUT | `/api/jadwal/:id/status` | Bearer | `status_pelaksanaan`: `Belum`, `Selesai`, `Ditunda`; untuk Ditunda kirim `tanggal_ditunda` |
+| GET/PUT/DELETE | `/api/jadwal/:id` | Bearer | GET detail; PUT: nama, jenis, tanggal atau catatan |
+| GET | `/api/jadwal/estimasi` | Bearer | - |
+| GET/POST | `/api/panen` | Bearer | POST: `id_lahan`, `id_siklus`, `tanggal_panen`, `jumlah_hasil_ton`, opsional `catatan` |
+| GET | `/api/panen/:id` | Bearer | Detail panen |
+
+Contoh registrasi: `POST /api/auth/register` dengan JSON `{"nama":"Petani","email":"petani@example.com","password":"contohsandi123"}`. Respons 201 berisi identitas dan `data.token`. Login menerima email/password dan mengembalikan struktur yang sama. Gunakan `Authorization: Bearer <token>` pada seluruh endpoint terproteksi. Password pendaftaran minimal 8 karakter, maksimal 72 byte UTF-8.
+
+Tanggal dalam format `YYYY-MM-DD`. Estimasi = luas ha × produktivitas ton/ha, hasil ton. Keputusan tim: nilai referensi awal boleh ditampilkan dengan label **“Estimasi awal — data produktivitas belum diverifikasi.”** Tampilan juga perlu menyertakan rumus, satuan, wilayah acuan, dan sumber. Endpoint mengembalikan `status_verifikasi`, `wilayah_acuan`, dan `sumber_data`; integrasi Flutter harus menampilkannya sesuai status data. Panen menghitung estimasi dari data server, bukan angka yang diberikan klien. Keputusan ini menggantikan ketentuan PRD lama yang tidak menampilkan angka sebelum referensi tervalidasi; dokumen PRD perlu diperbarui.
+
+Luas harus positif, maksimum 999999.99 ha dan maksimal dua angka desimal; hasil panen positif, maksimum 99999.999 ton dan maksimal tiga angka desimal. Bila estimasi yang disimpan dalam riwayat melebihi 99999.999 ton, pencatatan panen ditolak dengan 409. Tanggal siklus yang sudah selesai tidak dapat diubah. Ketika tanggal siklus berjalan diubah, tanggal rencana dan aktual keduanya diisi tanggal baru: jadwal otomatis ber-HST yang `Belum` dihitung ulang; yang `Ditunda` dihitung ulang, dikembalikan ke `Belum`, dan tanggal tundanya dikosongkan. Jadwal `Selesai` serta jadwal manual tanpa HST tetap. Penyesuaian hanya berlaku untuk siklus yang diubah, termasuk jika lahan memiliki siklus aktif lain. Aturan ini telah disetujui untuk dicatat pada pembaruan PRD.
+
+Pada tahap integrasi Flutter berikutnya, sebelum menyimpan tanggal baru, tampilkan konfirmasi: “Perubahan tanggal tanam akan menyesuaikan jadwal otomatis yang belum selesai. Jadwal yang ditunda akan kembali ke status Belum. Lanjutkan?” Konfirmasi ini belum diimplementasikan oleh perubahan backend ini.
+
+## Foto dan integrasi Flutter
+
+Upload menggunakan `multipart/form-data` field `foto`, maksimum 5 MB, JPEG/PNG/WebP dengan pemeriksaan signature dan tipe. File disimpan lokal dengan nama acak. Ambil melalui `GET /api/laporan/:id/foto` memakai token; `/uploads` tidak lagi publik. Penggantian/penghapusan laporan dan penghapusan lahan mencoba membersihkan foto baru setelah transaksi; apabila penghapusan file gagal, operasi database tetap berhasil, kesalahan dicatat di server, dan file yatim memerlukan rekonsiliasi manual. File lama yang tidak mengikuti pola nama baru memerlukan audit/pembersihan manual. Server dengan banyak instance atau penyimpanan sementara membutuhkan volume persisten atau object storage serta kebijakan backup.
+
+Kontrak sebelumnya tidak membutuhkan token, menerima `id_pengguna` dari request, memakai siklus default `1`, serta menyajikan foto publik; semuanya tidak bisa digunakan sebagai mekanisme aman. Flutter kini menyimpan token sementara dalam memori, mengirim header dan mengambil foto terproteksi, serta form laporan meminta siklus dan keparahan. Integrasi penuh, perilaku saat berganti akun, notifikasi, dan pengujian perangkat masih perlu diverifikasi. Token tidak dipertahankan setelah aplikasi ditutup. Di Android emulator, `10.0.2.2` menunjuk host; HP fisik dapat memakai `--dart-define=API_BASE_URL=http://IP_KOMPUTER:3000/api`. Gunakan HTTPS untuk server online.
+
+## Keputusan dan batasan
+
+- Keputusan produk: satu lahan boleh memiliki beberapa siklus aktif. Pembuatan siklus baru tidak ditolak hanya karena siklus lain masih berjalan; keputusan ini berbeda dari uraian alternatif pada PRD halaman 5, yang perlu diperbarui oleh tim.
+- PRD lama menyatakan Firebase tidak digunakan. Tim berencana mempertimbangkan Firebase pada tahap notifikasi berikutnya; Firebase/FCM belum dipilih secara final atau diimplementasikan dalam backend ini, dan PRD perlu diperbarui bila keputusan teknologi berubah.
+- `001_initial.sql` bukan migrasi struktural data lama. Audit, reset password terpilih, dan migrasi foto terpilih hanya alat bantu; skema atau data lama yang tidak sesuai perlu ditangani pada salinan dan diverifikasi sebelum disepakati untuk database tim.
+- Tes MySQL terisolasi mencakup dua akun, lahan, siklus, jadwal, laporan, foto, audit data lama dan migrasi foto lama, rollback saat membuat siklus, mengubah tanggal, dan mencatat panen, seed berulang, dan panen bersamaan. Kegagalan filesystem sebelum menyimpan dan kesalahan database diuji dengan tiruan. Penghapusan file setelah commit, kegagalan filesystem lainnya, dan seluruh skenario konkurensi belum diuji secara lengkap.
+- Controller lama dan routes lama tetap tersedia sebagai referensi tetapi tidak dipakai; router aktif `src/routes/api.js` menggunakan `controllers/apiController.js`, services, pernyataan SQL pada `repositories/*Queries.js`, dan adapter transaksi `repositories/store.js`.
+- Login dan registrasi memiliki rate limit per proses untuk pengembangan lokal; penggunaan di beberapa instance membutuhkan penyimpanan rate limit bersama dan konfigurasi proxy yang benar. Logging operasional, migrasi foto lama yang tidak dikenal, backup, deployment, dan pengujian perangkat masih perlu diselesaikan sebelum produksi.

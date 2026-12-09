@@ -6,12 +6,11 @@ import 'package:agroplan/config/api_config.dart';
 import 'package:agroplan/data/repositories/lahan_repository.dart';
 
 /// Implementasi LahanRepository menggunakan REST API backend MySQL
-/// dengan fallback ke Mock data jika koneksi backend tidak tersedia.
+/// dengan penanganan kegagalan melalui error kepada pengguna.
 class ApiLahanRepository implements LahanRepository {
   ApiLahanRepository({ApiService? service}) : _service = service ?? const ApiService();
   final ApiService _service;
 
-  final MockLahanRepository _fallbackMock = MockLahanRepository();
 
   @override
   Future<List<Lahan>> getDaftarLahan() async {
@@ -25,9 +24,9 @@ class ApiLahanRepository implements LahanRepository {
         return data.map((item) => Lahan.fromJson(item as Map<String, dynamic>)).toList();
       }
     } catch (e) {
-      debugPrint('⚠️ ApiLahanRepository.getDaftarLahan fallback ke mock: $e');
+      debugPrint('⚠️ ApiLahanRepository.getDaftarLahan gagal: $e');
     }
-    return _fallbackMock.getDaftarLahan();
+    throw Exception('Gagal mengakses server. Periksa koneksi atau sesi Anda.');
   }
 
   @override
@@ -41,9 +40,9 @@ class ApiLahanRepository implements LahanRepository {
         return Lahan.fromJson(jsonBody['data'] as Map<String, dynamic>);
       }
     } catch (e) {
-      debugPrint('⚠️ ApiLahanRepository.getDetailLahan fallback ke mock: $e');
+      debugPrint('⚠️ ApiLahanRepository.getDetailLahan gagal: $e');
     }
-    return _fallbackMock.getDetailLahan(idLahan);
+    throw Exception('Gagal mengakses server. Periksa koneksi atau sesi Anda.');
   }
 
   @override
@@ -58,8 +57,7 @@ class ApiLahanRepository implements LahanRepository {
               'luas_lahan': lahan.luasLahan,
               'jenis_tanah': 'Aluvial',
               'komoditas_utama': lahan.komoditasUtama,
-              'id_pengguna': 1,
-            }),
+                          }),
           )
           .timeout(const Duration(seconds: 4));
 
@@ -67,9 +65,9 @@ class ApiLahanRepository implements LahanRepository {
         return true;
       }
     } catch (e) {
-      debugPrint('⚠️ ApiLahanRepository.tambahLahan fallback ke mock: $e');
+      debugPrint('⚠️ ApiLahanRepository.tambahLahan gagal: $e');
     }
-    return _fallbackMock.tambahLahan(lahan);
+    throw Exception('Gagal mengakses server. Periksa koneksi atau sesi Anda.');
   }
 
   @override
@@ -91,9 +89,9 @@ class ApiLahanRepository implements LahanRepository {
         return true;
       }
     } catch (e) {
-      debugPrint('⚠️ ApiLahanRepository.updateLahan fallback ke mock: $e');
+      debugPrint('⚠️ ApiLahanRepository.updateLahan gagal: $e');
     }
-    return _fallbackMock.updateLahan(lahan);
+    throw Exception('Gagal mengakses server. Periksa koneksi atau sesi Anda.');
   }
 
   @override
@@ -106,8 +104,8 @@ class ApiLahanRepository implements LahanRepository {
         return true;
       }
     } catch (e) {
-      debugPrint('⚠️ ApiLahanRepository.hapusLahan fallback ke mock: $e');
+      debugPrint('⚠️ ApiLahanRepository.hapusLahan gagal: $e');
     }
-    return _fallbackMock.hapusLahan(idLahan);
+    throw Exception('Gagal mengakses server. Periksa koneksi atau sesi Anda.');
   }
 }

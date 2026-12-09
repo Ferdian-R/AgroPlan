@@ -8,6 +8,7 @@ class LaporanKondisi {
   final String namaLahan;
   final DateTime tanggalLapor;
   final String jenisKondisi;
+  final String tingkatKeparahan;
   final String catatan;
   final String? fotoUrl;
 
@@ -18,6 +19,7 @@ class LaporanKondisi {
     required this.namaLahan,
     required this.tanggalLapor,
     required this.jenisKondisi,
+    this.tingkatKeparahan = 'Sedang',
     required this.catatan,
     this.fotoUrl,
   });
@@ -73,6 +75,7 @@ class LaporanKondisi {
     String? namaLahan,
     DateTime? tanggalLapor,
     String? jenisKondisi,
+    String? tingkatKeparahan,
     String? catatan,
     String? fotoUrl,
   }) {
@@ -83,6 +86,7 @@ class LaporanKondisi {
       namaLahan: namaLahan ?? this.namaLahan,
       tanggalLapor: tanggalLapor ?? this.tanggalLapor,
       jenisKondisi: jenisKondisi ?? this.jenisKondisi,
+      tingkatKeparahan: tingkatKeparahan ?? this.tingkatKeparahan,
       catatan: catatan ?? this.catatan,
       fotoUrl: fotoUrl ?? this.fotoUrl,
     );
@@ -95,6 +99,7 @@ class LaporanKondisi {
         'nama_lahan': namaLahan,
         'tanggal_lapor': tanggalLapor.toIso8601String(),
         'jenis_kondisi': jenisKondisi,
+        'tingkat_keparahan': tingkatKeparahan,
         'catatan': catatan,
         'foto_url': fotoUrl,
       };
@@ -112,6 +117,7 @@ class LaporanKondisi {
       namaLahan: json['nama_lahan'] as String? ?? 'Lahan',
       tanggalLapor: DateTime.parse(json['tanggal_lapor'] as String),
       jenisKondisi: json['jenis_kondisi'] as String,
+      tingkatKeparahan: json['tingkat_keparahan'] as String? ?? 'Sedang',
       catatan: json['catatan'] as String? ?? '',
       fotoUrl: json['foto_url'] as String?,
     );

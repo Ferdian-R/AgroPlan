@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'dart:async';
 import 'package:provider/provider.dart';
 import 'package:agroplan/domain/models/lahan.dart';
 import 'package:agroplan/domain/models/siklus_tanam.dart';
@@ -121,7 +122,9 @@ class DetailLahanScreen extends StatelessWidget {
         idSiklus: siklus.idSiklus,
         idLahan: siklus.idLahan,
         tanggalBaru: picked,
-        sesuaikanJadwal: perawatanProvider.sesuaikanTanggalTanam,
+        sesuaikanJadwal: ({required idLahan, required tanggalTanamBaru, komoditas}) {
+          unawaited(perawatanProvider.loadJadwalDariApi());
+        },
         komoditas: siklus.komoditas,
       );
 

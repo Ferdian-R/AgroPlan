@@ -19,7 +19,7 @@ class FakeApiService extends ApiService {
   }) async {
     lastUri = uri;
     return http.Response(
-      '{"data":{"id_pengguna":7,"nama":"Petani","email":"a@b.id"}}',
+      '{"data":{"id_pengguna":7,"nama":"Petani","email":"a@b.id","token":"uji"}}',
       200,
     );
   }
@@ -28,6 +28,11 @@ class FakeApiService extends ApiService {
 class OfflineApiService extends ApiService {
   @override
   Future<http.Response> get(Uri uri) => Future.error(Exception('offline'));
+}
+
+class OfflineAuthService extends ApiService {
+  @override
+  Future<http.Response> post(Uri uri, {Map<String, String>? headers, Object? body}) => Future.error(Exception('offline'));
 }
 
 void main() {
@@ -49,11 +54,10 @@ void main() {
   });
 
   test(
-    'repository lahan tetap menggunakan fallback saat API tidak tersedia',
+    'repository lahan melaporkan kegagalan saat API tidak tersedia',
     () async {
       final repository = ApiLahanRepository(service: OfflineApiService());
-      final lahan = await repository.getDaftarLahan();
-      expect(lahan, isNotEmpty);
+      await expectLater(repository.getDaftarLahan(), throwsException);
     },
   );
 
@@ -66,9 +70,20 @@ void main() {
       expect(vm.userId, 7);
       expect(vm.userName, 'Petani');
       expect(service.lastUri!.path, endsWith('/auth/login'));
+      vm.logout();
       vm.dispose();
     },
   );
+
+  test('login offline ditolak dan token tidak dibagikan ke host lain', () async {
+    ApiService.setToken('uji');
+    expect(ApiService.headersForUrl('https://example.com/foto'), isEmpty);
+    final vm = AuthProvider(repository: AuthRepository(service: OfflineAuthService()));
+    expect(await vm.login('a@b.id', 'sandi'), isFalse);
+    expect(vm.isAuthenticated, isFalse);
+    expect(ApiService.authorizationHeaders, isEmpty);
+    vm.dispose();
+  });
 
   test('dua ViewModel menerima perubahan dari repository jadwal yang sama', () {
     final repository = PerawatanRepository();

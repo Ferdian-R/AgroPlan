@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'dart:async';
 import 'package:provider/provider.dart';
 import 'package:agroplan/domain/models/lahan.dart';
 import 'package:agroplan/domain/models/siklus_tanam.dart';
@@ -154,7 +155,9 @@ class _TambahSiklusScreenState extends State<TambahSiklusScreen> {
       siklus: siklusBaru,
       lahan: _selectedLahan,
       updateLahan: context.read<LahanProvider>().updateLahan,
-      buatJadwal: perawatanProvider.generateJadwalOtomatis,
+      buatJadwal: ({required lahan, required komoditas, required tanggalTanam}) {
+        unawaited(perawatanProvider.loadJadwalDariApi());
+      },
     );
 
     if (!mounted) return;

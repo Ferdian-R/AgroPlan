@@ -6,7 +6,7 @@ class ApiConfig {
   ApiConfig._();
 
   /// IP komputer lokal saat terhubung ke Wi-Fi yang sama dengan HP fisik
-  static const String _defaultWifiIp = '10.44.54.125';
+  static const String _configuredUrl = String.fromEnvironment('API_BASE_URL');
   static const int _port = 3000;
 
   static String? _overrideBaseUrl;
@@ -22,14 +22,15 @@ class ApiConfig {
       return _overrideBaseUrl!;
     }
 
+    if (_configuredUrl.isNotEmpty) return _configuredUrl;
+
     if (kIsWeb) {
       return 'http://localhost:$_port/api';
     }
 
     if (Platform.isAndroid) {
-      // 10.0.2.2 adalah localhost host machine untuk Android Emulator
-      // Jika menggunakan HP fisik asli, gunakan IP Wi-Fi komputer
-      return 'http://$_defaultWifiIp:$_port/api';
+      // Perangkat fisik memakai --dart-define=API_BASE_URL=http://<IP>:3000/api.
+      return 'http://10.0.2.2:$_port/api';
     }
 
     return 'http://localhost:$_port/api';

@@ -1,8 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:agroplan/data/repositories/auth_repository.dart';
+import 'package:agroplan/data/services/api_service.dart';
 
 /// Provider pengelola status autentikasi pengguna (Login, Register, Logout).
-/// Terhubung langsung ke REST API MySQL backend dengan fallback mode offline.
+/// Terhubung ke REST API; kegagalan jaringan tidak membuat sesi palsu.
 class AuthProvider extends ChangeNotifier {
   AuthProvider({AuthRepository? repository})
     : _repository = repository ?? AuthRepository();
@@ -23,6 +24,8 @@ class AuthProvider extends ChangeNotifier {
 
   /// Melakukan login pengguna ke REST API MySQL (POST /api/auth/login)
   Future<bool> login(String email, String password) async {
+    ApiService.setToken(null);
+    _isAuthenticated = false;
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
@@ -33,6 +36,9 @@ class AuthProvider extends ChangeNotifier {
       if (response.statusCode == 200) {
         final body = response.body;
         final userData = body['data'];
+        final token = userData?['token'];
+        if (token is! String || token.isEmpty) throw const FormatException('Token tidak tersedia');
+        ApiService.setToken(token);
         _isAuthenticated = true;
         _userId = userData?['id_pengguna'] as int?;
         _userName = userData?['nama'] as String? ?? email.split('@').first;
@@ -49,14 +55,11 @@ class AuthProvider extends ChangeNotifier {
         return false;
       }
     } catch (e) {
-      debugPrint('⚠️ AuthProvider.login fallback ke offline: $e');
-      // Fallback offline agar demo tetap berjalan jika server backend mati
-      _isAuthenticated = true;
-      _userEmail = email;
-      _userName = email.split('@').first;
+      debugPrint('AuthProvider.login: $e');
+      _errorMessage = 'Gagal terhubung ke server. Silakan coba lagi.';
       _isLoading = false;
       notifyListeners();
-      return true;
+      return false;
     }
   }
 
@@ -67,6 +70,8 @@ class AuthProvider extends ChangeNotifier {
     required String noTelepon,
     required String password,
   }) async {
+    ApiService.setToken(null);
+    _isAuthenticated = false;
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
@@ -82,6 +87,9 @@ class AuthProvider extends ChangeNotifier {
       if (response.statusCode == 201 || response.statusCode == 200) {
         final body = response.body;
         final userData = body['data'];
+        final token = userData?['token'];
+        if (token is! String || token.isEmpty) throw const FormatException('Token tidak tersedia');
+        ApiService.setToken(token);
         _isAuthenticated = true;
         _userId = userData?['id_pengguna'] as int?;
         _userName = nama;
@@ -97,19 +105,17 @@ class AuthProvider extends ChangeNotifier {
         return false;
       }
     } catch (e) {
-      debugPrint('⚠️ AuthProvider.register fallback ke offline: $e');
-      // Fallback offline
-      _isAuthenticated = true;
-      _userName = nama;
-      _userEmail = email;
+      debugPrint('AuthProvider.register: $e');
+      _errorMessage = 'Gagal terhubung ke server. Silakan coba lagi.';
       _isLoading = false;
       notifyListeners();
-      return true;
+      return false;
     }
   }
 
   /// Keluar dari sesi aplikasi
   void logout() {
+    ApiService.setToken(null);
     _isAuthenticated = false;
     _userId = null;
     _userName = null;

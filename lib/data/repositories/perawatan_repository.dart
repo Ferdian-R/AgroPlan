@@ -21,7 +21,7 @@ class PerawatanRepository extends ChangeNotifier {
   List<JadwalPerawatan> get jadwalList => List.unmodifiable(_jadwalList);
 
   void terapkanHasil(List<JadwalPerawatan>? data) {
-    if (data != null && data.isNotEmpty) {
+    if (data != null) {
       _jadwalList.clear();
       _jadwalList.addAll(data);
       _jadwalList.sort((a, b) => a.tanggalEfektif.compareTo(b.tanggalEfektif));
@@ -199,11 +199,34 @@ class PerawatanRepository extends ChangeNotifier {
     final response = await _service
         .get(Uri.parse(url))
         .timeout(const Duration(seconds: 4));
-    if (response.statusCode != 200) return null;
+    if (response.statusCode != 200) throw Exception('Gagal memuat jadwal.');
     final data = json.decode(response.body)['data'] as List<dynamic>? ?? [];
     return data
         .map((item) => JadwalPerawatan.fromJson(item as Map<String, dynamic>))
         .toList();
+  }
+
+  Future<void> simpanKeServer(JadwalPerawatan jadwal, {int? idSiklus, bool edit = false}) async {
+    final body = {...jadwal.toJson()};
+    if (idSiklus != null) body['id_siklus'] = idSiklus;
+    final response = edit
+        ? await _service.put(Uri.parse('${ApiConfig.jadwal}/${jadwal.id}'), headers: {'Content-Type': 'application/json'}, body: json.encode(body))
+        : await _service.post(Uri.parse(ApiConfig.jadwal), headers: {'Content-Type': 'application/json'}, body: json.encode(body));
+    if (response.statusCode != 200 && response.statusCode != 201) throw Exception('Gagal menyimpan jadwal.');
+  }
+
+  Future<void> hapusDariServer(int id) async {
+    final response = await _service.delete(Uri.parse('${ApiConfig.jadwal}/$id'));
+    if (response.statusCode != 200) throw Exception('Gagal menghapus jadwal.');
+  }
+
+  Future<void> ubahStatusDiServer(int id, String status, {DateTime? tanggal}) async {
+    final response = await _service.put(Uri.parse('${ApiConfig.jadwal}/$id/status'),
+      headers: {'Content-Type': 'application/json'}, body: json.encode({
+        'status_pelaksanaan': status,
+        if (tanggal != null) 'tanggal_ditunda': tanggal.toIso8601String().split('T')[0],
+      }));
+    if (response.statusCode != 200) throw Exception('Gagal memperbarui status jadwal.');
   }
 
   void tambah(JadwalPerawatan jadwal) {

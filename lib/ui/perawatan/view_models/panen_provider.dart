@@ -67,7 +67,7 @@ class PanenProvider extends ChangeNotifier {
 
       final success = await _repository.tambahCatatanPanen(withId);
       if (success) {
-        _riwayatList = [withId, ..._riwayatList];
+        await loadRiwayatPanen();
 
         // PRD FR-18: Mengubah status siklus tanam menjadi 'Selesai'
         await selesaikanSiklus(panen.idSiklus);

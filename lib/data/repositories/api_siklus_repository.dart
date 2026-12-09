@@ -6,12 +6,11 @@ import 'package:agroplan/config/api_config.dart';
 import 'package:agroplan/data/repositories/siklus_repository.dart';
 
 /// Implementasi SiklusRepository menggunakan REST API backend MySQL
-/// dengan fallback ke Mock data jika koneksi backend tidak tersedia.
+/// dengan penanganan kegagalan melalui error kepada pengguna.
 class ApiSiklusRepository implements SiklusRepository {
   ApiSiklusRepository({ApiService? service}) : _service = service ?? const ApiService();
   final ApiService _service;
 
-  final MockSiklusRepository _fallbackMock = MockSiklusRepository();
 
   @override
   Future<List<SiklusTanam>> getDaftarSiklus() async {
@@ -25,9 +24,9 @@ class ApiSiklusRepository implements SiklusRepository {
         return data.map((item) => SiklusTanam.fromJson(item as Map<String, dynamic>)).toList();
       }
     } catch (e) {
-      debugPrint('⚠️ ApiSiklusRepository.getDaftarSiklus fallback ke mock: $e');
+      debugPrint('⚠️ ApiSiklusRepository.getDaftarSiklus gagal: $e');
     }
-    return _fallbackMock.getDaftarSiklus();
+    throw Exception('Gagal mengakses server. Periksa koneksi atau sesi Anda.');
   }
 
   @override
@@ -42,9 +41,9 @@ class ApiSiklusRepository implements SiklusRepository {
         return data.map((item) => SiklusTanam.fromJson(item as Map<String, dynamic>)).toList();
       }
     } catch (e) {
-      debugPrint('⚠️ ApiSiklusRepository.getSiklusByLahan fallback ke mock: $e');
+      debugPrint('⚠️ ApiSiklusRepository.getSiklusByLahan gagal: $e');
     }
-    return _fallbackMock.getSiklusByLahan(idLahan);
+    throw Exception('Gagal mengakses server. Periksa koneksi atau sesi Anda.');
   }
 
   @override
@@ -53,7 +52,7 @@ class ApiSiklusRepository implements SiklusRepository {
       final list = await getSiklusAktifByLahan(idLahan);
       return list.isNotEmpty ? list.first : null;
     } catch (e) {
-      return _fallbackMock.getSiklusAktif(idLahan);
+      throw Exception('Gagal mengakses server. Periksa koneksi atau sesi Anda.');
     }
   }
 
@@ -69,9 +68,9 @@ class ApiSiklusRepository implements SiklusRepository {
         return data.map((item) => SiklusTanam.fromJson(item as Map<String, dynamic>)).toList();
       }
     } catch (e) {
-      debugPrint('⚠️ ApiSiklusRepository.getSiklusAktifByLahan fallback ke mock: $e');
+      debugPrint('⚠️ ApiSiklusRepository.getSiklusAktifByLahan gagal: $e');
     }
-    return _fallbackMock.getSiklusAktifByLahan(idLahan);
+    throw Exception('Gagal mengakses server. Periksa koneksi atau sesi Anda.');
   }
 
   @override
@@ -94,9 +93,9 @@ class ApiSiklusRepository implements SiklusRepository {
         return true;
       }
     } catch (e) {
-      debugPrint('⚠️ ApiSiklusRepository.tambahSiklus fallback ke mock: $e');
+      debugPrint('⚠️ ApiSiklusRepository.tambahSiklus gagal: $e');
     }
-    return _fallbackMock.tambahSiklus(siklus);
+    throw Exception('Gagal mengakses server. Periksa koneksi atau sesi Anda.');
   }
 
   @override
@@ -112,9 +111,9 @@ class ApiSiklusRepository implements SiklusRepository {
         return true;
       }
     } catch (e) {
-      debugPrint('⚠️ ApiSiklusRepository.updateStatusSiklus fallback ke mock: $e');
+      debugPrint('⚠️ ApiSiklusRepository.updateStatusSiklus gagal: $e');
     }
-    return _fallbackMock.updateStatusSiklus(idSiklus, status);
+    throw Exception('Gagal mengakses server. Periksa koneksi atau sesi Anda.');
   }
 
   @override
@@ -133,8 +132,8 @@ class ApiSiklusRepository implements SiklusRepository {
         return true;
       }
     } catch (e) {
-      debugPrint('⚠️ ApiSiklusRepository.updateTanggalTanam fallback ke mock: $e');
+      debugPrint('⚠️ ApiSiklusRepository.updateTanggalTanam gagal: $e');
     }
-    return _fallbackMock.updateTanggalTanam(idSiklus, tanggalBaru);
+    throw Exception('Gagal mengakses server. Periksa koneksi atau sesi Anda.');
   }
 }
