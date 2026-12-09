@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:agroplan/data/services/api_service.dart';
 import 'package:provider/provider.dart';
 import 'package:agroplan/domain/models/laporan_kondisi.dart';
+import 'package:agroplan/domain/models/siklus_tanam.dart';
+import 'package:agroplan/ui/lahan/view_models/siklus_provider.dart';
 import 'package:agroplan/ui/laporan/view_models/laporan_provider.dart';
 import 'package:agroplan/ui/core/theme/app_colors.dart';
 import 'package:agroplan/ui/core/widgets/laporan_card.dart';
@@ -12,7 +14,9 @@ import 'package:agroplan/ui/laporan/widgets/tambah_laporan_screen.dart';
 /// Screen 1: Riwayat Pemantauan Kondisi Lahan (Modul 2)
 /// Menampilkan daftar observasi, filter jenis kondisi, metrik, dan menerima feedback dari Screen 2.
 class RiwayatLaporanScreen extends StatefulWidget {
-  const RiwayatLaporanScreen({super.key});
+  final int? initialSiklusId;
+
+  const RiwayatLaporanScreen({super.key, this.initialSiklusId});
 
   @override
   State<RiwayatLaporanScreen> createState() => _RiwayatLaporanScreenState();
@@ -20,6 +24,13 @@ class RiwayatLaporanScreen extends StatefulWidget {
 
 class _RiwayatLaporanScreenState extends State<RiwayatLaporanScreen> {
   String _selectedFilter = 'Semua';
+  int? _selectedSiklusId;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedSiklusId = widget.initialSiklusId;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -33,15 +44,28 @@ class _RiwayatLaporanScreenState extends State<RiwayatLaporanScreen> {
       ),
       body: Consumer<LaporanProvider>(
         builder: (context, provider, _) {
-          final allList = provider.laporanList;
-          final filteredList = provider.filterByJenisKondisi(_selectedFilter);
+          List<SiklusTanam> daftarSiklus = const [];
+          try {
+            daftarSiklus = context.watch<SiklusProvider>().siklusList;
+          } catch (_) {}
 
-          final countBermasalah = provider.jumlahBermasalah;
-          final countHama = allList.where((l) => l.jenisKondisi.toLowerCase().contains('hama')).length;
-          final countKering = allList.where((l) => l.jenisKondisi.toLowerCase().contains('kering')).length;
-          final countBanjir = allList.where((l) => l.jenisKondisi.toLowerCase().contains('banjir')).length;
-          final countNormal = allList.where((l) => l.isNormal).length;
-          final countLainnya = allList.where((l) => l.jenisKondisi.toLowerCase() == 'lainnya').length;
+          final baseBySiklus = _selectedSiklusId == null
+              ? provider.laporanList
+              : provider.laporanList
+                  .where((l) => l.idSiklus == _selectedSiklusId)
+                  .toList();
+          final filteredList = provider.filterByJenisKondisi(
+            _selectedFilter,
+            idSiklus: _selectedSiklusId,
+          );
+
+          final countBermasalah =
+              baseBySiklus.where((l) => l.isBermasalah).length;
+          final countHama = baseBySiklus.where((l) => l.jenisKondisi.toLowerCase().contains('hama')).length;
+          final countKering = baseBySiklus.where((l) => l.jenisKondisi.toLowerCase().contains('kering')).length;
+          final countBanjir = baseBySiklus.where((l) => l.jenisKondisi.toLowerCase().contains('banjir')).length;
+          final countNormal = baseBySiklus.where((l) => l.isNormal).length;
+          final countLainnya = baseBySiklus.where((l) => l.jenisKondisi.toLowerCase() == 'lainnya').length;
 
           return RefreshIndicator(
             onRefresh: () => provider.loadDaftarLaporan(),
@@ -51,15 +75,67 @@ class _RiwayatLaporanScreenState extends State<RiwayatLaporanScreen> {
               padding: const EdgeInsets.all(16),
               children: [
                 // 1. Kartu Ringkasan Metrik
-                _buildMetricCards(allList.length, countBermasalah),
-                const SizedBox(height: 16),
+                _buildMetricCards(baseBySiklus.length, countBermasalah),
+                const SizedBox(height: 12),
+
+                // Filter Siklus Tanam (FR-09: Riwayat laporan untuk satu siklus tanam)
+                if (daftarSiklus.isNotEmpty) ...[
+                  DropdownButtonFormField<int?>(
+                    initialValue: daftarSiklus.any((s) => s.idSiklus == _selectedSiklusId)
+                        ? _selectedSiklusId
+                        : null,
+                    isExpanded: true,
+                    decoration: InputDecoration(
+                      filled: true,
+                      fillColor: Colors.white,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      prefixIcon: const Icon(
+                        Icons.spa_outlined,
+                        size: 20,
+                        color: AppColors.primary,
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(color: AppColors.divider),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(color: AppColors.divider),
+                      ),
+                    ),
+                    items: [
+                      const DropdownMenuItem<int?>(
+                        value: null,
+                        child: Text(
+                          'Semua Siklus Tanam',
+                          style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                      ...daftarSiklus.map(
+                        (s) => DropdownMenuItem<int?>(
+                          value: s.idSiklus,
+                          child: Text(
+                            '${s.namaLahan} • ${s.komoditas} (${s.statusSiklus})',
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 13),
+                          ),
+                        ),
+                      ),
+                    ],
+                    onChanged: (val) => setState(() => _selectedSiklusId = val),
+                  ),
+                  const SizedBox(height: 12),
+                ],
 
                 // Filter Chips berdasarkan Jenis Kondisi
                 SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   child: Row(
                     children: [
-                      _buildFilterChip('Semua', allList.length),
+                      _buildFilterChip('Semua', baseBySiklus.length),
                       const SizedBox(width: 8),
                       _buildFilterChip('Hama', countHama, const Color(0xFFD32F2F)),
                       const SizedBox(width: 8),

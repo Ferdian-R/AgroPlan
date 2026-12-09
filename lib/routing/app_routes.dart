@@ -13,7 +13,7 @@ import 'package:agroplan/ui/lahan/widgets/daftar_siklus_screen.dart';
 import 'package:agroplan/ui/laporan/widgets/riwayat_laporan_screen.dart';
 import 'package:agroplan/ui/laporan/widgets/tambah_laporan_screen.dart';
 import 'package:agroplan/ui/notifikasi/widgets/pusat_notifikasi_screen.dart';
-import 'package:agroplan/ui/panduan/widgets/panduan_tanam_screen.dart';
+import 'package:agroplan/ui/profil/widgets/profil_screen.dart';
 import 'package:agroplan/ui/splash/widgets/splash_screen.dart';
 
 class AppRoutes {
@@ -35,7 +35,7 @@ class AppRoutes {
     '/notifikasi': (context) => const PusatNotifikasiScreen(),
     '/laporan-kondisi': (context) => const RiwayatLaporanScreen(),
     '/tambah-laporan': (context) => const TambahLaporanScreen(),
-    '/panduan-tanam': (context) => const PanduanTanamScreen(),
+    '/profil': (context) => const ProfilScreen(),
   };
 
   static Route<dynamic> unknown(RouteSettings settings) =>

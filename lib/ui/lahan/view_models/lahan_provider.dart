@@ -11,10 +11,18 @@ class LahanProvider extends ChangeNotifier {
   bool _isLoading = false;
   String? _errorMessage;
 
-  LahanProvider({LahanRepository? repository})
+  LahanProvider({LahanRepository? repository, bool autoLoad = true})
       : _repository = repository ?? MockLahanRepository() {
-    // Muat data awal secara otomatis
-    loadDaftarLahan();
+    if (autoLoad) {
+      loadDaftarLahan();
+    }
+  }
+
+  void clearData() {
+    _lahanList = [];
+    _isLoading = false;
+    _errorMessage = null;
+    notifyListeners();
   }
 
   List<Lahan> get lahanList => _lahanList;

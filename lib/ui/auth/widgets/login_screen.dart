@@ -55,13 +55,6 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _handleLogin() async {
     FocusScope.of(context).unfocus();
 
-    // Jika form kosong saat pengujian, isi otomatis akun demo agar tombol Masuk langsung bertransisi
-    if (_emailController.text.trim().isEmpty &&
-        _passwordController.text.isEmpty) {
-      _emailController.text = 'petani@agroplan.id';
-      _passwordController.text = '123456';
-    }
-
     if (!_formKey.currentState!.validate()) {
       return;
     }
@@ -87,6 +80,11 @@ class _LoginScreenState extends State<LoginScreen> {
         SnackBar(
           content: Text(authProvider.errorMessage ?? 'Gagal masuk ke aplikasi'),
           backgroundColor: AppColors.error,
+          action: SnackBarAction(
+            label: 'Coba Lagi',
+            textColor: Colors.white,
+            onPressed: _handleLogin,
+          ),
         ),
       );
     }

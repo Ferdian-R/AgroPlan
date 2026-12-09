@@ -20,6 +20,12 @@ class PerawatanRepository extends ChangeNotifier {
 
   List<JadwalPerawatan> get jadwalList => List.unmodifiable(_jadwalList);
 
+  void clearData() {
+    _jadwalList.clear();
+    _idCounter = 0;
+    notifyListeners();
+  }
+
   void terapkanHasil(List<JadwalPerawatan>? data) {
     if (data != null) {
       _jadwalList.clear();
@@ -59,15 +65,11 @@ class PerawatanRepository extends ChangeNotifier {
 
   // ─────────── FR-13: Penyesuaian Jadwal Saat Tanggal Tanam Berubah ───────────
 
-  /// Menyesuaikan tanggal jadwal perawatan saat tanggal tanam berubah (FR-13).
-  ///
-  /// Sesuai PRD FR-13: "Jika tanggal tanam berubah, jadwal yang belum selesai disesuaikan."
-  /// - Jadwal yang statusnya [StatusPelaksanaan.belum] atau [StatusPelaksanaan.ditunda]
-  ///   akan dihitung ulang tanggal pelaksanaannya:
+  /// Menyesuaikan tanggal jadwal perawatan saat tanggal tanam berubah (FR-13 & PRD 2.5.3).
+  /// - Jadwal berstatus [StatusPelaksanaan.belum] dihitung ulang:
   ///   `tanggalPelaksanaan = tanggalTanamBaru + Duration(days: hstPengingat)`
-  /// - Tanggal ditunda (jika ada) di-reset agar sinkron kembali dengan acuan tanggal tanam baru.
-  /// - Jadwal yang sudah [StatusPelaksanaan.selesai] TIDAK diubah
-  ///   untuk menjaga keaslian riwayat kegiatan perawatan yang telah dilaksanakan.
+  /// - Jadwal berstatus [StatusPelaksanaan.selesai] tetap sebagai riwayat.
+  /// - Jadwal berstatus [StatusPelaksanaan.ditunda] tetap memakai tanggal baru yang dipilih pengguna.
   void sesuaikanTanggalTanam({
     required int idLahan,
     required DateTime tanggalTanamBaru,
@@ -75,21 +77,17 @@ class PerawatanRepository extends ChangeNotifier {
   }) {
     for (int i = 0; i < _jadwalList.length; i++) {
       final j = _jadwalList[i];
-      // Hanya sesuaikan jadwal untuk lahan ini yang belum selesai dan memiliki hstPengingat
-      // Jika parameter komoditas diberikan, sesuaikan hanya jadwal yang relevan dengan komoditas tersebut
       final cocokKomoditas =
           komoditas == null || j.komoditas == null || j.komoditas == komoditas;
       if (j.idLahan == idLahan &&
           cocokKomoditas &&
-          j.status != StatusPelaksanaan.selesai &&
+          j.status == StatusPelaksanaan.belum &&
           j.hstPengingat != null) {
         final tanggalPelaksanaanBaru = tanggalTanamBaru.add(
           Duration(days: j.hstPengingat!),
         );
         _jadwalList[i] = j.copyWith(
           tanggalPelaksanaan: tanggalPelaksanaanBaru,
-          tanggalDitunda: null,
-          status: StatusPelaksanaan.belum,
         );
       }
     }
@@ -171,6 +169,7 @@ class PerawatanRepository extends ChangeNotifier {
       // Buat ulang tanpa tanggalDitunda
       _jadwalList[index] = JadwalPerawatan(
         id: _jadwalList[index].id,
+        idSiklus: _jadwalList[index].idSiklus,
         namaKegiatan: _jadwalList[index].namaKegiatan,
         idLahan: _jadwalList[index].idLahan,
         namaLahan: _jadwalList[index].namaLahan,

@@ -1,0 +1,34 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const siklusQueries = require('../src/repositories/siklusQueries');
+
+test('Seed 001_referensi.sql berisi 6 komoditas resmi & 36 template jadwal sesuai PRD Tabel 2.5.3', () => {
+  const sql = fs.readFileSync(
+    path.join(__dirname, '../database/seeds/001_referensi.sql'),
+    'utf8'
+  );
+
+  for (const komoditas of ['Padi', 'Jagung', 'Kedelai', 'Cabai Merah', 'Bawang Merah', 'Tomat']) {
+    assert.ok(sql.includes(`'${komoditas}'`), `Komoditas ${komoditas} wajib ada di seed`);
+  }
+
+  const templateInserts = sql
+    .split(/\r?\n/)
+    .filter((line) => line.trim().startsWith('INSERT INTO template_jadwal'));
+  assert.equal(templateInserts.length, 36, 'Jumlah template jadwal PRD Tabel 2.5.3 harus tepat 36');
+
+  // Spot-check poin penting PRD 2.5.3
+  assert.ok(sql.includes("Pemupukan susulan III (bila diperlukan)"), 'Padi harus punya Pemupukan susulan III');
+  assert.ok(sql.includes(",135,'S4'"), 'Padi mulai periksa kesiapan panen harus 135 HST');
+  assert.ok(sql.includes("'Pemasangan ajir','Segera setelah tanam',1,'S17'"), 'Tomat pemasangan ajir harus 1 HST');
+  assert.ok(sql.includes('Pemupukan susulan lanjutan (60 HST)'), 'Tomat harus punya pemupukan lanjutan 40, 50, 60 HST');
+});
+
+test('Query perubahan tanggal tanam hanya menghitung ulang jadwal Belum (tidak mereset Ditunda/Selesai)', () => {
+  const q = siklusQueries.updateJadwalPerawatan1;
+  assert.match(q, /status_pelaksanaan='Belum'/i);
+  assert.doesNotMatch(q, /Ditunda/i);
+  assert.doesNotMatch(q, /tanggal_ditunda=NULL/i);
+});

@@ -11,9 +11,18 @@ class LaporanProvider extends ChangeNotifier {
   bool _isLoading = false;
   String? _errorMessage;
 
-  LaporanProvider({LaporanRepository? repository})
+  LaporanProvider({LaporanRepository? repository, bool autoLoad = true})
       : _repository = repository ?? MockLaporanRepository() {
-    loadDaftarLaporan();
+    if (autoLoad) {
+      loadDaftarLaporan();
+    }
+  }
+
+  void clearData() {
+    _laporanList = [];
+    _isLoading = false;
+    _errorMessage = null;
+    notifyListeners();
   }
 
   List<LaporanKondisi> get laporanList => _laporanList;
@@ -28,10 +37,14 @@ class LaporanProvider extends ChangeNotifier {
   int get jumlahDenganFoto =>
       _laporanList.where((item) => item.hasFoto).length;
 
-  /// Filter daftar laporan berdasarkan jenis kondisi
-  List<LaporanKondisi> filterByJenisKondisi(String jenis) {
-    if (jenis == 'Semua') return _laporanList;
-    return _laporanList
+  /// Filter daftar laporan berdasarkan jenis kondisi dan opsional siklus tanam (FR-09)
+  List<LaporanKondisi> filterByJenisKondisi(String jenis, {int? idSiklus}) {
+    Iterable<LaporanKondisi> items = _laporanList;
+    if (idSiklus != null) {
+      items = items.where((item) => item.idSiklus == idSiklus);
+    }
+    if (jenis == 'Semua') return items.toList();
+    return items
         .where((item) => item.jenisKondisi.toLowerCase() == jenis.toLowerCase())
         .toList();
   }

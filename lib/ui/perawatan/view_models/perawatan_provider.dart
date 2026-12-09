@@ -42,6 +42,13 @@ class PerawatanProvider extends ChangeNotifier {
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
 
+  void clearData() {
+    _repository.clearData();
+    _isLoading = false;
+    _errorMessage = null;
+    notifyListeners();
+  }
+
   Future<void> simpanJadwalServer(JadwalPerawatan jadwal, {int? idSiklus, bool edit = false}) async {
     await _repository.simpanKeServer(jadwal, idSiklus: idSiklus, edit: edit);
     await loadJadwalDariApi();
@@ -164,6 +171,11 @@ class PerawatanProvider extends ChangeNotifier {
     return _jadwalList.where((j) => j.idLahan == idLahan).toList();
   }
 
+  /// Jadwal untuk siklus tanam tertentu (FR-14)
+  List<JadwalPerawatan> jadwalUntukSiklus(int idSiklus) {
+    return _jadwalList.where((j) => j.idSiklus == idSiklus).toList();
+  }
+
   /// Jadwal dengan status tertentu
   List<JadwalPerawatan> jadwalDenganStatus(StatusPelaksanaan status) {
     return _jadwalList.where((j) => j.status == status).toList();
@@ -177,10 +189,10 @@ class PerawatanProvider extends ChangeNotifier {
   int get jumlahDitunda =>
       _jadwalList.where((j) => j.status == StatusPelaksanaan.ditunda).length;
 
-  /// Jadwal yang sudah jatuh tempo dan belum selesai (untuk peringatan)
+  /// Jadwal yang sudah jatuh tempo dan belum selesai (termasuk yang ditunda & tanggal barunya tiba)
   List<JadwalPerawatan> get jadwalJatuhTempo {
     return _jadwalList
-        .where((j) => j.isJatuhTempo && j.status == StatusPelaksanaan.belum)
+        .where((j) => j.isJatuhTempo && j.status != StatusPelaksanaan.selesai)
         .toList();
   }
 

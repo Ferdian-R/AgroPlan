@@ -11,5 +11,5 @@ module.exports = {
   updateSiklusTanam1: "UPDATE siklus_tanam s JOIN lahan l ON l.id_lahan=s.id_lahan SET s.status_siklus='Selesai' WHERE s.id_siklus=? AND l.id_pengguna=?",
   forUpdate1: ' FOR UPDATE',
   updateSiklusTanam2: 'UPDATE siklus_tanam SET tanggal_tanam_aktual=?,tanggal_rencana_tanam=? WHERE id_siklus=?',
-  updateJadwalPerawatan1: "UPDATE jadwal_perawatan SET tanggal_pelaksanaan=DATE_ADD(?,INTERVAL hst_pengingat DAY),tanggal_ditunda=NULL,status_pelaksanaan='Belum' WHERE id_siklus=? AND status_pelaksanaan IN ('Belum','Ditunda') AND hst_pengingat IS NOT NULL",
+  updateJadwalPerawatan1: "UPDATE jadwal_perawatan SET tanggal_pelaksanaan=DATE_ADD(?,INTERVAL hst_pengingat DAY) WHERE id_siklus=? AND status_pelaksanaan='Belum' AND hst_pengingat IS NOT NULL",
 };

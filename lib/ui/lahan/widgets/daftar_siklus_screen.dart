@@ -5,6 +5,7 @@ import 'package:agroplan/ui/lahan/view_models/siklus_provider.dart';
 import 'package:agroplan/ui/core/theme/app_colors.dart';
 import 'package:agroplan/ui/core/theme/app_spacing.dart';
 import 'package:agroplan/ui/core/theme/app_text_styles.dart';
+import 'package:agroplan/ui/laporan/widgets/riwayat_laporan_screen.dart';
 import 'package:agroplan/ui/perawatan/widgets/jadwal_list_screen.dart';
 import 'package:agroplan/ui/perawatan/widgets/tambah_panen_screen.dart';
 import 'package:agroplan/ui/lahan/widgets/tambah_siklus_screen.dart';
@@ -131,9 +132,12 @@ class DaftarSiklusScreen extends StatelessWidget {
   }
 
   Widget _buildSiklusCard(BuildContext context, SiklusTanam siklus) {
+    final isHighlighted =
+        highlightedSiklusId != null && siklus.idSiklus == highlightedSiklusId;
+
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: isHighlighted ? AppColors.chipGreenBg.withValues(alpha: 0.45) : Colors.white,
         borderRadius: AppSpacing.roundedCard,
         boxShadow: [
           BoxShadow(
@@ -143,9 +147,12 @@ class DaftarSiklusScreen extends StatelessWidget {
           ),
         ],
         border: Border.all(
-          color: siklus.isBerjalan
-              ? AppColors.primary.withValues(alpha: 0.3)
-              : AppColors.divider,
+          color: isHighlighted
+              ? AppColors.primary
+              : (siklus.isBerjalan
+                  ? AppColors.primary.withValues(alpha: 0.3)
+                  : AppColors.divider),
+          width: isHighlighted ? 1.8 : 1.0,
         ),
       ),
       child: Material(
@@ -153,11 +160,13 @@ class DaftarSiklusScreen extends StatelessWidget {
         child: InkWell(
           borderRadius: AppSpacing.roundedCard,
           onTap: () {
-            // Aksi melihat jadwal perawatan terkait siklus ini
+            // Aksi melihat jadwal perawatan terkait siklus ini (FR-14)
             Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (_) => const JadwalListScreen(),
+                builder: (_) => JadwalListScreen(
+                  initialSiklusId: siklus.idSiklus,
+                ),
               ),
             );
           },
@@ -300,7 +309,7 @@ class DaftarSiklusScreen extends StatelessWidget {
                           child: Text(
                             siklus.isJadwalTanamHariIni
                                 ? 'Pengingat aktif: Jadwal rencana tanam hari ini!'
-                                : 'Pengingat terjadwal pada ${siklus.formattedTanggalTanam} (07:00)',
+                                : 'Pengingat push FCM terjadwal pada ${siklus.formattedTanggalTanam} (Asia/Jakarta)',
                             style: TextStyle(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w600,
@@ -316,35 +325,72 @@ class DaftarSiklusScreen extends StatelessWidget {
                 ],
                 if (siklus.isBerjalan) ...[
                   const SizedBox(height: 12),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 36,
-                    child: OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.primary,
-                        side: const BorderSide(color: AppColors.primary, width: 1.2),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        padding: EdgeInsets.zero,
-                      ),
-                      icon: const Icon(Icons.inventory_2_outlined, size: 16),
-                      label: const Text(
-                        'Catat Hasil Panen (Selesaikan Siklus)',
-                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-                      ),
-                      onPressed: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => TambahPanenScreen(
-                              initialSiklusId: siklus.idSiklus,
-                              initialLahanId: siklus.idLahan,
+                  Row(
+                    children: [
+                      Expanded(
+                        child: SizedBox(
+                          height: 36,
+                          child: OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: AppColors.textPrimary,
+                              side: const BorderSide(color: AppColors.divider),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              padding: const EdgeInsets.symmetric(horizontal: 8),
                             ),
+                            icon: const Icon(Icons.assignment_outlined, size: 15),
+                            label: const Text(
+                              'Laporan',
+                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                            ),
+                            onPressed: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => RiwayatLaporanScreen(
+                                    initialSiklusId: siklus.idSiklus,
+                                  ),
+                                ),
+                              );
+                            },
                           ),
-                        );
-                      },
-                    ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        flex: 2,
+                        child: SizedBox(
+                          height: 36,
+                          child: OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: AppColors.primary,
+                              side: const BorderSide(color: AppColors.primary, width: 1.2),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              padding: const EdgeInsets.symmetric(horizontal: 8),
+                            ),
+                            icon: const Icon(Icons.inventory_2_outlined, size: 15),
+                            label: const Text(
+                              'Catat Hasil Panen',
+                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                            ),
+                            onPressed: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => TambahPanenScreen(
+                                    initialSiklusId: siklus.idSiklus,
+                                    initialLahanId: siklus.idLahan,
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ],

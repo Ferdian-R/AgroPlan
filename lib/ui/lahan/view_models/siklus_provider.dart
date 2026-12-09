@@ -12,9 +12,18 @@ class SiklusProvider extends ChangeNotifier {
   bool _isLoading = false;
   String? _errorMessage;
 
-  SiklusProvider({SiklusRepository? repository})
+  SiklusProvider({SiklusRepository? repository, bool autoLoad = true})
     : _repository = repository ?? MockSiklusRepository() {
-    loadDaftarSiklus();
+    if (autoLoad) {
+      loadDaftarSiklus();
+    }
+  }
+
+  void clearData() {
+    _siklusList = [];
+    _isLoading = false;
+    _errorMessage = null;
+    notifyListeners();
   }
 
   List<SiklusTanam> get siklusList => _siklusList;

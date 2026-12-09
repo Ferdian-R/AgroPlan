@@ -101,18 +101,26 @@ class _TambahPanenScreenState extends State<TambahPanenScreen> {
     super.dispose();
   }
 
-  /// Menghitung estimasi hasil panen otomatis berdasarkan luas dan komoditas
-  double _hitungEstimasiPanen() {
-    return PanenProvider.estimasiPanen(_selectedSiklus?.komoditas, _selectedLahan?.luasLahan);
+  /// Menghitung estimasi hasil panen otomatis berdasarkan luas dan komoditas (null jika tidak tersedia)
+  double? _hitungEstimasiPanen() {
+    return PanenProvider.estimasiPanen(
+      _selectedSiklus?.komoditas,
+      _selectedLahan?.luasLahan,
+    );
   }
+
+  DateTime? get _tanggalAcuanTanam =>
+      _selectedSiklus?.tanggalTanamAktual ?? _selectedSiklus?.tanggalRencanaTanam;
 
   Future<void> _pilihTanggalPanen() async {
     final now = DateTime.now();
-    final tanggalTanam = _selectedSiklus?.tanggalRencanaTanam ?? DateTime(now.year - 1);
+    final tanggalTanam = _tanggalAcuanTanam ?? DateTime(now.year - 1);
+    final rawInitial = _tanggalPanen ?? now;
+    final safeInitial = rawInitial.isBefore(tanggalTanam) ? tanggalTanam : rawInitial;
 
     final picked = await showDatePicker(
       context: context,
-      initialDate: _tanggalPanen ?? now,
+      initialDate: safeInitial,
       firstDate: tanggalTanam, // PRD: Tanggal panen tidak boleh sebelum tanggal tanam
       lastDate: now.add(const Duration(days: 30)),
       helpText: 'Pilih Tanggal Panen',
@@ -153,11 +161,14 @@ class _TambahPanenScreenState extends State<TambahPanenScreen> {
       return;
     }
 
-    // Validasi aturan PRD: Tanggal panen tidak boleh sebelum tanggal tanam
-    if (_tanggalPanen!.isBefore(_selectedSiklus!.tanggalRencanaTanam)) {
+    // Validasi aturan PRD: Tanggal panen tidak boleh sebelum tanggal tanam (aktual atau rencana)
+    final tanggalAcuan = _tanggalAcuanTanam!;
+    final acuanDateOnly = DateTime(tanggalAcuan.year, tanggalAcuan.month, tanggalAcuan.day);
+    final panenDateOnly = DateTime(_tanggalPanen!.year, _tanggalPanen!.month, _tanggalPanen!.day);
+    if (panenDateOnly.isBefore(acuanDateOnly)) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Tanggal panen tidak boleh sebelum tanggal rencana tanam'),
+          content: Text('Tanggal panen tidak boleh sebelum tanggal tanam'),
           backgroundColor: AppColors.error,
         ),
       );
@@ -209,6 +220,19 @@ class _TambahPanenScreenState extends State<TambahPanenScreen> {
     final panenProvider = context.read<PanenProvider>();
     final siklusProvider = context.read<SiklusProvider>();
 
+    final estimasiHasil = _hitungEstimasiPanen();
+    if (estimasiHasil == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Referensi produktivitas atau luas lahan belum tersedia untuk menghitung estimasi panen.',
+          ),
+          backgroundColor: AppColors.error,
+        ),
+      );
+      return;
+    }
+
     final riwayatBaru = RiwayatPanen(
       idPanen: 0,
       idSiklus: _selectedSiklus!.idSiklus,
@@ -218,7 +242,7 @@ class _TambahPanenScreenState extends State<TambahPanenScreen> {
       luasLahan: _selectedLahan?.luasLahan ?? 1.0,
       tanggalPanen: _tanggalPanen!,
       jumlahHasilTon: jumlahHasil,
-      estimasiHasilTon: _hitungEstimasiPanen(),
+      estimasiHasilTon: estimasiHasil,
       catatan: _catatanController.text.trim().isEmpty
           ? null
           : _catatanController.text.trim(),
@@ -448,7 +472,9 @@ class _TambahPanenScreenState extends State<TambahPanenScreen> {
                   Text('Proyeksi Estimasi', style: AppTextStyles.cardSubtitle.copyWith(fontSize: 12)),
                   const SizedBox(height: 2),
                   Text(
-                    '${estimasi.toStringAsFixed(2)} ton',
+                    estimasi != null
+                        ? '${estimasi.toStringAsFixed(2)} ton'
+                        : 'Belum dapat dihitung',
                     style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                   ),
                 ],
@@ -464,7 +490,9 @@ class _TambahPanenScreenState extends State<TambahPanenScreen> {
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
-                        color: aktual >= estimasi ? AppColors.primary : Colors.orange.shade800,
+                        color: estimasi != null && aktual >= estimasi
+                            ? AppColors.primary
+                            : Colors.orange.shade800,
                       ),
                     ),
                   ],

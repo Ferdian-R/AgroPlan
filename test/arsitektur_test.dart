@@ -4,8 +4,12 @@ import 'package:agroplan/data/repositories/auth_repository.dart';
 import 'package:agroplan/data/repositories/api_lahan_repository.dart';
 import 'package:agroplan/data/repositories/perawatan_repository.dart';
 import 'package:agroplan/data/services/api_service.dart';
+import 'package:agroplan/domain/models/jadwal_perawatan.dart';
 import 'package:agroplan/domain/models/lahan.dart';
+import 'package:agroplan/domain/models/laporan_kondisi.dart';
 import 'package:agroplan/ui/auth/view_models/auth_provider.dart';
+import 'package:agroplan/ui/laporan/view_models/laporan_provider.dart';
+import 'package:agroplan/ui/perawatan/view_models/panen_provider.dart';
 import 'package:agroplan/ui/perawatan/view_models/perawatan_provider.dart';
 import 'package:agroplan/routing/app_routes.dart';
 
@@ -107,5 +111,70 @@ void main() {
     pertama.dispose();
     kedua.dispose();
     repository.dispose();
+  });
+
+  test('PRD 2.5.3: sesuaikanTanggalTanam hanya menghitung ulang status Belum dan mempertahankan Ditunda/Selesai', () {
+    final repo = PerawatanRepository();
+    final tglAwal = DateTime(2026, 1, 1);
+    repo.generateJadwalOtomatis(
+      lahan: const Lahan(idLahan: 1, namaLahan: 'Sawah A', luasLahan: 1.0, komoditasUtama: 'Padi'),
+      komoditas: 'Padi',
+      tanggalTanam: tglAwal,
+    );
+
+    final jBelum = repo.jadwalList[0];
+    final jDitunda = repo.jadwalList[1];
+    final jSelesai = repo.jadwalList[2];
+    final tanggalTundaPilihan = DateTime(2026, 2, 10);
+
+    repo.tandaiDitunda(jDitunda.id, tanggalTundaPilihan);
+    repo.tandaiSelesai(jSelesai.id);
+
+    final tglBaru = DateTime(2026, 1, 10);
+    repo.sesuaikanTanggalTanam(idLahan: 1, tanggalTanamBaru: tglBaru, komoditas: 'Padi');
+
+    final updatedBelum = repo.jadwalList.firstWhere((j) => j.id == jBelum.id);
+    final updatedDitunda = repo.jadwalList.firstWhere((j) => j.id == jDitunda.id);
+    final updatedSelesai = repo.jadwalList.firstWhere((j) => j.id == jSelesai.id);
+
+    expect(updatedBelum.tanggalPelaksanaan, equals(tglBaru.add(Duration(days: jBelum.hstPengingat!))));
+    expect(updatedDitunda.status, equals(StatusPelaksanaan.ditunda));
+    expect(updatedDitunda.tanggalDitunda, equals(tanggalTundaPilihan));
+    expect(updatedSelesai.status, equals(StatusPelaksanaan.selesai));
+    expect(updatedSelesai.tanggalPelaksanaan, equals(jSelesai.tanggalPelaksanaan));
+    repo.dispose();
+  });
+
+  test('PRD 2.5.2 & FR-09/FR-14: estimasi null untuk komoditas tak dikenal & filter siklus bekerja', () async {
+    expect(PanenProvider.estimasiPanen('Durian', 2.0), isNull);
+    expect(PanenProvider.estimasiPanen('Padi', 0.5), closeTo(2.297, 0.001));
+
+    final laporanProv = LaporanProvider(autoLoad: false);
+    await laporanProv.tambahLaporan(
+      LaporanKondisi(
+        id: 1,
+        idLahan: 1,
+        idSiklus: 10,
+        namaLahan: 'Sawah',
+        tanggalLapor: DateTime(2026, 2, 1),
+        jenisKondisi: 'Hama',
+        catatan: 'Terlihat wereng ringan',
+      ),
+    );
+    await laporanProv.tambahLaporan(
+      LaporanKondisi(
+        id: 2,
+        idLahan: 1,
+        idSiklus: 20,
+        namaLahan: 'Sawah',
+        tanggalLapor: DateTime(2026, 2, 2),
+        jenisKondisi: 'Normal',
+        catatan: 'Pertumbuhan sangat baik',
+      ),
+    );
+    expect(laporanProv.filterByJenisKondisi('Semua', idSiklus: 10).length, equals(1));
+    expect(laporanProv.filterByJenisKondisi('Semua', idSiklus: 20).length, equals(1));
+    laporanProv.clearData();
+    expect(laporanProv.laporanList, isEmpty);
   });
 }

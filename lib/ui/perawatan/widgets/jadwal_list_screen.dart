@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:agroplan/domain/models/jadwal_perawatan.dart';
+import 'package:agroplan/domain/models/siklus_tanam.dart';
 import 'package:agroplan/ui/lahan/view_models/lahan_provider.dart';
 import 'package:agroplan/ui/perawatan/view_models/perawatan_provider.dart';
 import 'package:agroplan/ui/lahan/view_models/siklus_provider.dart';
@@ -22,20 +23,27 @@ import 'package:agroplan/ui/perawatan/widgets/estimasi_panen_screen.dart';
 /// - Estimasi Panen: Navigasi ke layar estimasi panen (FR-16).
 class JadwalListScreen extends StatefulWidget {
   final int? highlightedJadwalId;
+  final int? initialSiklusId;
 
-  const JadwalListScreen({super.key, this.highlightedJadwalId});
+  const JadwalListScreen({
+    super.key,
+    this.highlightedJadwalId,
+    this.initialSiklusId,
+  });
 
   @override
   State<JadwalListScreen> createState() => _JadwalListScreenState();
 }
 
 class _JadwalListScreenState extends State<JadwalListScreen> {
-  // Filter status aktif
+  // Filter status & siklus aktif (FR-14)
   String _filterStatus = 'Semua'; // 'Semua', 'Belum', 'Selesai', 'Ditunda'
+  int? _selectedSiklusId;
 
   @override
   void initState() {
     super.initState();
+    _selectedSiklusId = widget.initialSiklusId;
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await context.read<PerawatanProvider>().loadJadwalDariApi();
     });
@@ -464,18 +472,30 @@ class _JadwalListScreenState extends State<JadwalListScreen> {
     );
   }
 
-  /// Konten utama: ringkasan status + filter + list jadwal
+  /// Konten utama: ringkasan status + filter siklus (FR-14) + filter status + list jadwal
   Widget _buildContentView(PerawatanProvider provider) {
-    // Terapkan filter
+    List<SiklusTanam> daftarSiklus = const [];
+    try {
+      daftarSiklus = context.watch<SiklusProvider>().siklusList;
+    } catch (_) {}
+
+    // Filter siklus terlebih dahulu (FR-14)
+    final baseList = _selectedSiklusId == null
+        ? provider.jadwalList
+        : provider.jadwalList
+            .where((j) => j.idSiklus == _selectedSiklusId)
+            .toList();
+
+    // Terapkan filter status
     final List<JadwalPerawatan> filteredList;
     if (_filterStatus == 'Belum') {
-      filteredList = provider.jadwalDenganStatus(StatusPelaksanaan.belum);
+      filteredList = baseList.where((j) => j.status == StatusPelaksanaan.belum).toList();
     } else if (_filterStatus == 'Selesai') {
-      filteredList = provider.jadwalDenganStatus(StatusPelaksanaan.selesai);
+      filteredList = baseList.where((j) => j.status == StatusPelaksanaan.selesai).toList();
     } else if (_filterStatus == 'Ditunda') {
-      filteredList = provider.jadwalDenganStatus(StatusPelaksanaan.ditunda);
+      filteredList = baseList.where((j) => j.status == StatusPelaksanaan.ditunda).toList();
     } else {
-      filteredList = provider.jadwalList;
+      filteredList = baseList;
     }
 
     return CustomScrollView(
@@ -485,6 +505,66 @@ class _JadwalListScreenState extends State<JadwalListScreen> {
         SliverToBoxAdapter(
           child: _buildStatistikHeader(provider),
         ),
+
+        // 1b. Filter Siklus Tanam (FR-14)
+        if (daftarSiklus.isNotEmpty)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.screenPadding,
+                AppSpacing.p4,
+                AppSpacing.screenPadding,
+                AppSpacing.p4,
+              ),
+              child: DropdownButtonFormField<int?>(
+                initialValue: daftarSiklus.any((s) => s.idSiklus == _selectedSiklusId)
+                    ? _selectedSiklusId
+                    : null,
+                isExpanded: true,
+                decoration: InputDecoration(
+                  filled: true,
+                  fillColor: Colors.white,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
+                  prefixIcon: const Icon(
+                    Icons.spa_outlined,
+                    size: 20,
+                    color: AppColors.primary,
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: AppSpacing.roundedCard,
+                    borderSide: const BorderSide(color: AppColors.divider),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: AppSpacing.roundedCard,
+                    borderSide: const BorderSide(color: AppColors.divider),
+                  ),
+                ),
+                items: [
+                  const DropdownMenuItem<int?>(
+                    value: null,
+                    child: Text(
+                      'Semua Siklus Tanam',
+                      style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                  ...daftarSiklus.map(
+                    (s) => DropdownMenuItem<int?>(
+                      value: s.idSiklus,
+                      child: Text(
+                        '${s.namaLahan} • ${s.komoditas} (${s.statusSiklus})',
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 13),
+                      ),
+                    ),
+                  ),
+                ],
+                onChanged: (val) => setState(() => _selectedSiklusId = val),
+              ),
+            ),
+          ),
 
         // 2. Filter chip bar
         SliverToBoxAdapter(
@@ -703,13 +783,18 @@ class _JadwalListScreenState extends State<JadwalListScreen> {
       StatusPelaksanaan.ditunda => Icons.update_outlined,
     };
 
+    final isHighlighted =
+        widget.highlightedJadwalId != null && jadwal.id == widget.highlightedJadwalId;
+
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: isHighlighted ? AppColors.chipGreenBg.withValues(alpha: 0.45) : Colors.white,
         borderRadius: AppSpacing.roundedCard,
-        border: jadwal.isJatuhTempo && jadwal.status == StatusPelaksanaan.belum
-            ? Border.all(color: AppColors.error.withValues(alpha: 0.4))
-            : null,
+        border: isHighlighted
+            ? Border.all(color: AppColors.primary, width: 1.8)
+            : (jadwal.isJatuhTempo && jadwal.status != StatusPelaksanaan.selesai
+                ? Border.all(color: AppColors.error.withValues(alpha: 0.4))
+                : null),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.05),

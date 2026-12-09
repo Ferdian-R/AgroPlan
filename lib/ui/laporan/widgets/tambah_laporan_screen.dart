@@ -197,6 +197,40 @@ class _TambahLaporanScreenState extends State<TambahLaporanScreen> {
       if (!mounted) return;
       // 5. NAVIGATION / RESULT: Pop kembali dan mengembalikan objek laporan baru
       Navigator.pop(context, laporanBaru);
+    } else if (_fotoPath != null && _fotoPath!.isNotEmpty) {
+      // PRD User Flow 7a: Gagal unggah foto -> tawarkan Coba Lagi atau Simpan Tanpa Foto
+      final aksi = await showDialog<String>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: const Text('Gagal Mengunggah Foto'),
+          content: Text(
+            '${provider.errorMessage ?? 'Laporan beserta foto gagal disimpan.'}\n\nAnda dapat mencoba lagi atau menyimpan laporan tanpa foto.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, 'batal'),
+              child: const Text('Batal'),
+            ),
+            OutlinedButton(
+              onPressed: () => Navigator.pop(ctx, 'tanpa_foto'),
+              child: const Text('Simpan Tanpa Foto'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
+              onPressed: () => Navigator.pop(ctx, 'coba_lagi'),
+              child: const Text('Coba Lagi'),
+            ),
+          ],
+        ),
+      );
+      if (!mounted) return;
+      if (aksi == 'tanpa_foto') {
+        setState(() => _fotoPath = null);
+        await _submitForm();
+      } else if (aksi == 'coba_lagi') {
+        await _submitForm();
+      }
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(

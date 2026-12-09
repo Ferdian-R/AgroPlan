@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:agroplan/domain/models/referensi_komoditas.dart';
 import 'package:agroplan/domain/models/lahan.dart';
+import 'package:agroplan/domain/models/siklus_tanam.dart';
 import 'package:agroplan/ui/lahan/view_models/lahan_provider.dart';
+import 'package:agroplan/ui/lahan/view_models/siklus_provider.dart';
 import 'package:agroplan/ui/perawatan/view_models/perawatan_provider.dart';
 import 'package:agroplan/ui/core/theme/app_colors.dart';
 import 'package:agroplan/ui/core/theme/app_spacing.dart';
@@ -30,7 +32,8 @@ class _EstimasiPanenScreenState extends State<EstimasiPanenScreen> {
   // Mode: 0 = Dari Lahan Terdaftar, 1 = Simulasi Bebas
   int _tabMode = 0;
 
-  // State Mode 1: Lahan Terdaftar
+  // State Mode 1: Siklus Aktif / Lahan Terdaftar
+  SiklusTanam? _selectedSiklus;
   Lahan? _selectedLahan;
 
   // State Mode 2: Simulasi Bebas
@@ -128,7 +131,11 @@ class _EstimasiPanenScreenState extends State<EstimasiPanenScreen> {
   @override
   Widget build(BuildContext context) {
     final lahanProvider = context.watch<LahanProvider>();
+    final siklusProvider = context.watch<SiklusProvider>();
     final daftarLahan = lahanProvider.lahanList;
+    final daftarSiklusAktif = siklusProvider.siklusList
+        .where((s) => s.isBerjalan)
+        .toList();
 
     return Scaffold(
       backgroundColor: AppColors.homeBackground,
@@ -162,8 +169,8 @@ class _EstimasiPanenScreenState extends State<EstimasiPanenScreen> {
             const SizedBox(height: AppSpacing.p16),
 
             if (_tabMode == 0) ...[
-              // MODE 1: DARI LAHAN TERDAFTAR
-              _buildModeLahanTerdaftar(daftarLahan),
+              // MODE 1: DARI SIKLUS AKTIF / LAHAN TERDAFTAR (PRD 2.5.2)
+              _buildModeSiklusAktif(daftarSiklusAktif, daftarLahan),
             ] else ...[
               // MODE 2: SIMULASI MANDIRI
               _buildModeSimulasi(),
@@ -295,9 +302,12 @@ class _EstimasiPanenScreenState extends State<EstimasiPanenScreen> {
     );
   }
 
-  // ──────────────── MODE 1: Lahan Terdaftar ────────────────
-  Widget _buildModeLahanTerdaftar(List<Lahan> daftarLahan) {
-    if (daftarLahan.isEmpty) {
+  // ──────────────── MODE 1: Siklus Tanam Aktif (PRD 2.5 & FR-16) ────────────────
+  Widget _buildModeSiklusAktif(
+    List<SiklusTanam> daftarSiklusAktif,
+    List<Lahan> daftarLahan,
+  ) {
+    if (daftarSiklusAktif.isEmpty) {
       return Container(
         padding: const EdgeInsets.all(AppSpacing.p20),
         decoration: BoxDecoration(
@@ -307,15 +317,15 @@ class _EstimasiPanenScreenState extends State<EstimasiPanenScreen> {
         ),
         child: Column(
           children: [
-            const Icon(Icons.inbox_outlined, size: 48, color: AppColors.iconMuted),
+            const Icon(Icons.spa_outlined, size: 48, color: AppColors.iconMuted),
             const SizedBox(height: 12),
             Text(
-              'Belum ada data lahan',
+              'Belum ada siklus tanam aktif',
               style: AppTextStyles.cardTitle,
             ),
             const SizedBox(height: 6),
             Text(
-              'Tambahkan lahan terlebih dahulu atau gunakan mode Kalkulator Bebas.',
+              'Mulai siklus tanam pada salah satu lahan agar estimasi dihitung otomatis dari luas lahan (ha) dan komoditas siklus, atau gunakan Kalkulator Bebas.',
               textAlign: TextAlign.center,
               style: AppTextStyles.cardSubtitle,
             ),
@@ -324,20 +334,44 @@ class _EstimasiPanenScreenState extends State<EstimasiPanenScreen> {
       );
     }
 
-    // Jika belum ada lahan terpilih, pilih yang pertama
-    final lahan = _selectedLahan ?? daftarLahan.first;
-    final komoditas = lahan.komoditasUtama;
-    final luasHa = lahan.luasLahan;
+    // Pilih siklus aktif (prioritas lahanAwal jika dikirim, lalu _selectedSiklus)
+    SiklusTanam siklus;
+    if (_selectedSiklus != null &&
+        daftarSiklusAktif.any((s) => s.idSiklus == _selectedSiklus!.idSiklus)) {
+      siklus = daftarSiklusAktif.firstWhere(
+        (s) => s.idSiklus == _selectedSiklus!.idSiklus,
+      );
+    } else if (_selectedLahan != null &&
+        daftarSiklusAktif.any((s) => s.idLahan == _selectedLahan!.idLahan)) {
+      siklus = daftarSiklusAktif.firstWhere(
+        (s) => s.idLahan == _selectedLahan!.idLahan,
+      );
+    } else {
+      siklus = daftarSiklusAktif.first;
+    }
+
+    Lahan? lahanTerkait;
+    for (final l in daftarLahan) {
+      if (l.idLahan == siklus.idLahan) {
+        lahanTerkait = l;
+        break;
+      }
+    }
+
+    final komoditas = siklus.komoditas;
+    final luasHa = lahanTerkait?.luasLahan ?? 0.0;
     final referensi = PerawatanProvider.getReferensiKomoditas(komoditas);
-    final hasilEstimasi = PerawatanProvider.hitungEstimasi(
-      komoditas: komoditas,
-      luasHa: luasHa,
-    );
+    final hasilEstimasi = luasHa > 0
+        ? PerawatanProvider.hitungEstimasi(
+            komoditas: komoditas,
+            luasHa: luasHa,
+          )
+        : null;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Dropdown Pemilihan Lahan
+        // Dropdown Pemilihan Siklus Tanam Aktif
         Container(
           padding: const EdgeInsets.all(AppSpacing.p16),
           decoration: BoxDecoration(
@@ -348,10 +382,11 @@ class _EstimasiPanenScreenState extends State<EstimasiPanenScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Pilih Lahan Pertanian', style: AppTextStyles.cardTitle),
+              Text('Pilih Siklus Tanam Aktif', style: AppTextStyles.cardTitle),
               const SizedBox(height: AppSpacing.p8),
-              DropdownButtonFormField<Lahan>(
-                initialValue: daftarLahan.contains(lahan) ? lahan : daftarLahan.first,
+              DropdownButtonFormField<int>(
+                initialValue: siklus.idSiklus,
+                isExpanded: true,
                 decoration: InputDecoration(
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 14,
@@ -369,13 +404,22 @@ class _EstimasiPanenScreenState extends State<EstimasiPanenScreen> {
                     borderRadius: AppSpacing.roundedButton,
                     borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
                   ),
-                  prefixIcon: const Icon(Icons.yard_outlined, color: AppColors.primary),
+                  prefixIcon: const Icon(Icons.spa_outlined, color: AppColors.primary),
                 ),
-                items: daftarLahan.map((l) {
-                  return DropdownMenuItem<Lahan>(
-                    value: l,
+                items: daftarSiklusAktif.map((s) {
+                  Lahan? l;
+                  for (final item in daftarLahan) {
+                    if (item.idLahan == s.idLahan) {
+                      l = item;
+                      break;
+                    }
+                  }
+                  final luasLabel = l != null ? ' (${l.luasFormatted})' : '';
+                  return DropdownMenuItem<int>(
+                    value: s.idSiklus,
                     child: Text(
-                      '${l.namaLahan} • ${l.komoditasUtama} (${l.luasFormatted})',
+                      '${s.namaLahan} • ${s.komoditas}$luasLabel',
+                      overflow: TextOverflow.ellipsis,
                       style: AppTextStyles.cardTitle.copyWith(
                         fontSize: 14,
                         fontWeight: FontWeight.w400,
@@ -385,7 +429,11 @@ class _EstimasiPanenScreenState extends State<EstimasiPanenScreen> {
                 }).toList(),
                 onChanged: (val) {
                   if (val != null) {
-                    setState(() => _selectedLahan = val);
+                    setState(() {
+                      _selectedSiklus = daftarSiklusAktif.firstWhere(
+                        (s) => s.idSiklus == val,
+                      );
+                    });
                   }
                 },
               ),
@@ -394,7 +442,7 @@ class _EstimasiPanenScreenState extends State<EstimasiPanenScreen> {
         ),
         const SizedBox(height: AppSpacing.p16),
 
-        // Hasil Perhitungan Lahan Terpilih
+        // Hasil Perhitungan Siklus Terpilih
         _buildHasilKalkulasiCard(
           komoditas: komoditas,
           luasHa: luasHa,

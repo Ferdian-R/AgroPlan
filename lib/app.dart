@@ -52,18 +52,21 @@ class _AgroPlanAppState extends State<AgroPlanApp> {
         ChangeNotifierProvider(
           create: (_) => LahanProvider(
             repository: ApiLahanRepository(service: _apiService),
+            autoLoad: false,
           ),
         ),
         // Provider siklus tanam (Modul 1: FR-05) - REST API MySQL
         ChangeNotifierProvider(
           create: (_) => SiklusProvider(
             repository: ApiSiklusRepository(service: _apiService),
+            autoLoad: false,
           ),
         ),
         // Provider monitoring kondisi lahan (Modul 2) - REST API MySQL
         ChangeNotifierProvider(
           create: (_) => LaporanProvider(
             repository: ApiLaporanRepository(service: _apiService),
+            autoLoad: false,
           ),
         ),
         // Provider jadwal perawatan & estimasi panen (Modul 3)
@@ -77,6 +80,7 @@ class _AgroPlanAppState extends State<AgroPlanApp> {
         ChangeNotifierProvider(
           create: (_) => PanenProvider(
             repository: ApiPanenRepository(service: _apiService),
+            autoLoad: false,
           ),
         ),
       ],

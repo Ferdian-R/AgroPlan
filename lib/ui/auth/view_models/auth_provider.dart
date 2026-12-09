@@ -14,6 +14,7 @@ class AuthProvider extends ChangeNotifier {
   bool _isAuthenticated = false;
   String? _userName;
   String? _userEmail;
+  String? _userPhone;
   int? _userId;
   String? _errorMessage;
 
@@ -21,6 +22,7 @@ class AuthProvider extends ChangeNotifier {
   bool get isAuthenticated => _isAuthenticated;
   String? get userName => _userName;
   String? get userEmail => _userEmail;
+  String? get userPhone => _userPhone;
   int? get userId => _userId;
   String? get errorMessage => _errorMessage;
 
@@ -45,6 +47,7 @@ class AuthProvider extends ChangeNotifier {
         _userId = userData?['id_pengguna'] as int?;
         _userName = userData?['nama'] as String? ?? email.split('@').first;
         _userEmail = userData?['email'] as String? ?? email;
+        _userPhone = userData?['nomor_hp'] as String?;
         _isLoading = false;
         notifyListeners();
         if (_userId != null) {
@@ -99,6 +102,7 @@ class AuthProvider extends ChangeNotifier {
         _userId = userData?['id_pengguna'] as int?;
         _userName = nama;
         _userEmail = email;
+        _userPhone = noTelepon;
         _isLoading = false;
         notifyListeners();
         if (_userId != null) {
@@ -121,6 +125,29 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  /// Menyegarkan profil pengguna dari GET /api/auth/me
+  Future<bool> refreshProfile() async {
+    if (!_isAuthenticated) return false;
+    try {
+      final response = await _repository.getProfile();
+      if (response.statusCode == 200) {
+        final data = response.body['data'];
+        if (data is Map) {
+          _userId = data['id_pengguna'] as int? ?? _userId;
+          _userName = data['nama'] as String? ?? _userName;
+          _userEmail = data['email'] as String? ?? _userEmail;
+          _userPhone = data['nomor_hp'] as String? ?? _userPhone;
+          notifyListeners();
+          return true;
+        }
+      }
+      return false;
+    } catch (e) {
+      debugPrint('AuthProvider.refreshProfile: $e');
+      return false;
+    }
+  }
+
   /// Keluar dari sesi aplikasi
   void logout() {
     final previousAuthHeaders = Map<String, String>.from(
@@ -131,6 +158,7 @@ class AuthProvider extends ChangeNotifier {
     _userId = null;
     _userName = null;
     _userEmail = null;
+    _userPhone = null;
     _errorMessage = null;
     notifyListeners();
     unawaited(

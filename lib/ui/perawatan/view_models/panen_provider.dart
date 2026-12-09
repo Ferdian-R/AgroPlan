@@ -5,10 +5,13 @@ import 'package:agroplan/data/referensi_komoditas.dart';
 
 /// Provider pengelola state Pencatatan & Riwayat Hasil Panen (Modul 3: FR-17 & FR-18).
 class PanenProvider extends ChangeNotifier {
-  static double estimasiPanen(String? komoditas, double? luas) {
-    if (komoditas == null) return 0.0;
-    return (luas ?? 1.0) *
-        (DataReferensi.cariKomoditas(komoditas)?.produktivitas ?? 4.594);
+  /// Menghitung estimasi panen (ton) sesuai PRD 2.5.2.
+  /// Mengembalikan null jika komoditas tidak ditemukan/belum tervalidasi atau luas tidak valid.
+  static double? estimasiPanen(String? komoditas, double? luas) {
+    if (komoditas == null || luas == null || luas <= 0) return null;
+    final ref = DataReferensi.cariKomoditas(komoditas);
+    if (ref == null) return null;
+    return luas * ref.produktivitas;
   }
 
   final PanenRepository _repository;
@@ -18,9 +21,18 @@ class PanenProvider extends ChangeNotifier {
   String? _errorMessage;
   int _idCounter = 10;
 
-  PanenProvider({PanenRepository? repository})
+  PanenProvider({PanenRepository? repository, bool autoLoad = true})
     : _repository = repository ?? MockPanenRepository() {
-    loadRiwayatPanen();
+    if (autoLoad) {
+      loadRiwayatPanen();
+    }
+  }
+
+  void clearData() {
+    _riwayatList = [];
+    _isLoading = false;
+    _errorMessage = null;
+    notifyListeners();
   }
 
   List<RiwayatPanen> get riwayatList => List.unmodifiable(_riwayatList);

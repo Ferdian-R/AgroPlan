@@ -11,8 +11,8 @@ import 'package:agroplan/ui/lahan/view_models/siklus_provider.dart';
 import 'package:agroplan/ui/core/theme/app_colors.dart';
 import 'package:agroplan/ui/core/theme/app_spacing.dart';
 import 'package:agroplan/ui/core/theme/app_text_styles.dart';
-import 'package:agroplan/ui/core/widgets/placeholder_screen.dart';
 import 'package:agroplan/ui/notifikasi/widgets/pusat_notifikasi_screen.dart';
+import 'package:agroplan/ui/profil/widgets/profil_screen.dart';
 import 'package:agroplan/ui/perawatan/widgets/estimasi_panen_screen.dart';
 import 'package:agroplan/ui/perawatan/widgets/jadwal_list_screen.dart';
 import 'package:agroplan/ui/perawatan/widgets/riwayat_panen_screen.dart';
@@ -21,7 +21,6 @@ import 'package:agroplan/ui/lahan/widgets/daftar_lahan_screen.dart';
 import 'package:agroplan/ui/lahan/widgets/detail_lahan_screen.dart';
 import 'package:agroplan/ui/lahan/widgets/daftar_siklus_screen.dart';
 import 'package:agroplan/ui/laporan/widgets/riwayat_laporan_screen.dart';
-import 'package:agroplan/ui/panduan/widgets/panduan_tanam_screen.dart';
 
 /// Layar Beranda (Home Screen) AgroPlan modern dengan tata letak:
 /// 1. Top Header: Lokasi pertanian, Search bar, Notifikasi & Profil.
@@ -37,25 +36,6 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  /// Navigasi ke halaman placeholder untuk fitur lanjutan
-  void _navigateToPlaceholder(
-    BuildContext context, {
-    required String title,
-    String? subtitle,
-    IconData icon = Icons.construction_outlined,
-  }) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => PlaceholderScreen(
-          title: title,
-          subtitle: subtitle,
-          icon: icon,
-        ),
-      ),
-    );
-  }
-
   /// Membuka Pusat Notifikasi & Uji Notifikasi Status Bar / Control Panel HP
   void _bukaPusatNotifikasi(BuildContext context) {
     final siklusAktif = context
@@ -521,11 +501,11 @@ class _HomeScreenState extends State<HomeScreen> {
           // Avatar Profil
           GestureDetector(
             onTap: () {
-              _navigateToPlaceholder(
+              Navigator.push(
                 context,
-                title: 'Profil Petani',
-                subtitle: 'Pengaturan akun, kontak, dan preferensi aplikasi.',
-                icon: Icons.person_outline,
+                MaterialPageRoute(
+                  builder: (_) => const ProfilScreen(),
+                ),
               );
             },
             child: Container(
@@ -910,13 +890,13 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               Expanded(
                 child: _buildServiceItem(
-                  title: 'Panduan Tanam',
-                  icon: Icons.menu_book_outlined,
+                  title: 'Notifikasi',
+                  icon: Icons.notifications_active_outlined,
                   onTap: () {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (_) => const PanduanTanamScreen(),
+                        builder: (_) => const PusatNotifikasiScreen(),
                       ),
                     );
                   },

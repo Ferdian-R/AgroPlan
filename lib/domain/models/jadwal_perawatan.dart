@@ -22,6 +22,7 @@ enum StatusPelaksanaan {
 
 class JadwalPerawatan {
   final int id;
+  final int? idSiklus;
   final String namaKegiatan;
   final int idLahan;
   final String namaLahan;
@@ -50,6 +51,7 @@ class JadwalPerawatan {
 
   const JadwalPerawatan({
     required this.id,
+    this.idSiklus,
     required this.namaKegiatan,
     required this.idLahan,
     required this.namaLahan,
@@ -142,6 +144,7 @@ class JadwalPerawatan {
   /// Factory: buat jadwal otomatis dari template
   factory JadwalPerawatan.dariTemplate({
     required int id,
+    int? idSiklus,
     required int idLahan,
     required String namaLahan,
     required String komoditas,
@@ -152,6 +155,7 @@ class JadwalPerawatan {
   }) {
     return JadwalPerawatan(
       id: id,
+      idSiklus: idSiklus,
       namaKegiatan: namaKegiatan,
       idLahan: idLahan,
       namaLahan: namaLahan,
@@ -168,6 +172,7 @@ class JadwalPerawatan {
 
   JadwalPerawatan copyWith({
     int? id,
+    int? idSiklus,
     String? namaKegiatan,
     int? idLahan,
     String? namaLahan,
@@ -184,6 +189,7 @@ class JadwalPerawatan {
   }) {
     return JadwalPerawatan(
       id: id ?? this.id,
+      idSiklus: idSiklus ?? this.idSiklus,
       namaKegiatan: namaKegiatan ?? this.namaKegiatan,
       idLahan: idLahan ?? this.idLahan,
       namaLahan: namaLahan ?? this.namaLahan,
@@ -202,6 +208,7 @@ class JadwalPerawatan {
 
   factory JadwalPerawatan.fromJson(Map<String, dynamic> json) {
     final rawId = json['id_jadwal'] ?? json['id'];
+    final rawIdSiklus = json['id_siklus'];
     final rawIdLahan = json['id_lahan'];
     final rawStatus = (json['status_pelaksanaan'] as String?) ?? 'Belum';
 
@@ -214,6 +221,9 @@ class JadwalPerawatan {
 
     return JadwalPerawatan(
       id: rawId is int ? rawId : int.parse(rawId.toString()),
+      idSiklus: rawIdSiklus is int
+          ? rawIdSiklus
+          : (rawIdSiklus != null ? int.tryParse(rawIdSiklus.toString()) : null),
       idLahan: rawIdLahan is int ? rawIdLahan : int.parse(rawIdLahan.toString()),
       namaLahan: json['nama_lahan'] as String? ?? 'Lahan',
       namaKegiatan: json['nama_kegiatan'] as String? ?? 'Perawatan',
@@ -238,6 +248,7 @@ class JadwalPerawatan {
 
   Map<String, dynamic> toJson() => {
         'id_lahan': idLahan,
+        if (idSiklus != null) 'id_siklus': idSiklus,
         'nama_kegiatan': namaKegiatan,
         'jenis_perawatan': jenisPerawatan,
         'tanggal_pelaksanaan': tanggalPelaksanaan.toIso8601String().split('T')[0],

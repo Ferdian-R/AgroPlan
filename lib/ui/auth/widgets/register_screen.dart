@@ -60,13 +60,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
     return null;
   }
 
-  /// Validasi kata sandi (minimal 6 karakter)
+  /// Validasi kata sandi (minimal 8 karakter sesuai aturan keamanan backend)
   String? _validatePassword(String? value) {
     if (value == null || value.isEmpty) {
       return 'Kata sandi wajib diisi';
     }
-    if (value.length < 6) {
-      return 'Kata sandi minimal 6 karakter';
+    if (value.length < 8) {
+      return 'Kata sandi minimal 8 karakter';
     }
     return null;
   }
@@ -85,16 +85,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
   /// Proses registrasi akun
   Future<void> _handleRegister() async {
     FocusScope.of(context).unfocus();
-
-    // Jika form kosong saat pengujian, isi otomatis akun demo agar tombol Daftar langsung bertransisi
-    if (_namaController.text.trim().isEmpty &&
-        _emailController.text.trim().isEmpty &&
-        _passwordController.text.isEmpty) {
-      _namaController.text = 'Petani Agro';
-      _emailController.text = 'petani@agroplan.id';
-      _passwordController.text = '123456';
-      _confirmPasswordController.text = '123456';
-    }
 
     if (!_formKey.currentState!.validate()) {
       return;
@@ -130,6 +120,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
         SnackBar(
           content: Text(authProvider.errorMessage ?? 'Gagal mendaftar'),
           backgroundColor: AppColors.error,
+          action: SnackBarAction(
+            label: 'Coba Lagi',
+            textColor: Colors.white,
+            onPressed: _handleRegister,
+          ),
         ),
       );
     }

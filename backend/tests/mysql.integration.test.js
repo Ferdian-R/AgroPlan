@@ -7,7 +7,7 @@ test('integrasi MySQL terisolasi: seed, kepemilikan, relasi dan panen bersamaan'
  await admin.query(`CREATE DATABASE \`${name}\` CHARACTER SET utf8mb4`);await admin.changeUser({database:name});
  const migration=fs.readFileSync(path.join(__dirname,'../database/migrations/001_initial.sql'),'utf8');const seed=fs.readFileSync(path.join(__dirname,'../database/seeds/001_referensi.sql'),'utf8');
  await admin.query(migration);await admin.query(seed);await admin.query(seed);
- const [templates]=await admin.query('SELECT COUNT(*) AS n FROM template_jadwal');assert.equal(templates[0].n,39);
+ const [templates]=await admin.query('SELECT COUNT(*) AS n FROM template_jadwal');assert.equal(templates[0].n,36);
  process.env.DB_NAME=name;process.env.DB_USER='root';process.env.DB_PASSWORD='';process.env.JWT_SECRET='integration-only-012345678901234567890123456789';
  const app=require('../src/app');const db=require('../src/config/db');const server=app.listen(0,'127.0.0.1');await new Promise(resolve=>server.once('listening',resolve));
  const call=async(route,method='GET',body,token)=>{const r=await fetch(`http://127.0.0.1:${server.address().port}/api${route}`,{method,headers:{...(body?{'Content-Type':'application/json'}:{}),...(token?{Authorization:`Bearer ${token}`}:{})},body:body?JSON.stringify(body):undefined});return {status:r.status,body:await r.json()};};
@@ -23,7 +23,7 @@ test('integrasi MySQL terisolasi: seed, kepemilikan, relasi dan panen bersamaan'
   const cycle=await call('/siklus','POST',{id_lahan:lid,komoditas:'Padi',tanggal_rencana_tanam:'2026-01-01'},at);assert.equal(cycle.status,201);const sid=cycle.body.data.id_siklus;
   const cycle2=await call('/siklus','POST',{id_lahan:lid,komoditas:'Jagung',tanggal_rencana_tanam:'2026-01-03'},at);assert.equal(cycle2.status,201);const sid2=cycle2.body.data.id_siklus;
   const active=await call(`/siklus?id_lahan=${lid}&status=Berjalan`,'GET',null,at);assert.equal(active.status,200);assert.equal(active.body.data.length,2);
-  const schedule=(await call(`/jadwal?id_siklus=${sid}`,'GET',null,at)).body.data;assert.equal(schedule.length,7);
+  const schedule=(await call(`/jadwal?id_siklus=${sid}`,'GET',null,at)).body.data;assert.equal(schedule.length,6);
   const untouched=(await call(`/jadwal?id_siklus=${sid2}`,'GET',null,at)).body.data;
   assert.equal((await call(`/jadwal/${schedule[1].id_jadwal}/status`,'PUT',{status_pelaksanaan:'Ditunda',tanggal_ditunda:'2026-02-01'},at)).status,200);
   assert.equal((await call(`/jadwal/${schedule[2].id_jadwal}/status`,'PUT',{status_pelaksanaan:'Selesai'},at)).status,200);
@@ -41,7 +41,7 @@ test('integrasi MySQL terisolasi: seed, kepemilikan, relasi dan panen bersamaan'
   const changed=(await call(`/jadwal?id_siklus=${sid}`,'GET',null,at)).body.data;
   const byId=id=>changed.find(j=>j.id_jadwal===id);
   assert.equal(byId(schedule[0].id_jadwal).tanggal_pelaksanaan,'2026-01-12');
-  assert.equal(byId(schedule[1].id_jadwal).status_pelaksanaan,'Belum');assert.equal(byId(schedule[1].id_jadwal).tanggal_ditunda,null);
+  assert.equal(byId(schedule[1].id_jadwal).status_pelaksanaan,'Ditunda');assert.equal(byId(schedule[1].id_jadwal).tanggal_ditunda,'2026-02-01');
   assert.equal(byId(schedule[2].id_jadwal).status_pelaksanaan,'Selesai');assert.equal(byId(schedule[2].id_jadwal).tanggal_pelaksanaan,schedule[2].tanggal_pelaksanaan);
   assert.equal(byId(manual.body.data.id_jadwal).tanggal_pelaksanaan,'2026-02-02');
   assert.deepEqual((await call(`/jadwal?id_siklus=${sid2}`,'GET',null,at)).body.data,untouched);

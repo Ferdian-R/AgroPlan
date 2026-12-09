@@ -48,4 +48,12 @@ class AuthRepository {
         .timeout(const Duration(seconds: 4));
     return AuthResponse(response.statusCode, json.decode(response.body));
   }
+
+  /// Mengambil profil pengguna terautentikasi dari GET /api/auth/me
+  Future<AuthResponse> getProfile() async {
+    final response = await _service
+        .get(Uri.parse(ApiConfig.authMe))
+        .timeout(const Duration(seconds: 4));
+    return AuthResponse(response.statusCode, json.decode(response.body));
+  }
 }
