@@ -1,9 +1,11 @@
 const fs = require('fs');
 const path = require('path');
-const admin = require('firebase-admin');
+const { initializeApp, getApps, cert } = require('firebase-admin/app');
+const { getMessaging } = require('firebase-admin/messaging');
 
 let _initialized = false;
 let _configured = false;
+let _projectId = null;
 let _initWarningLogged = false;
 let _messagingOverride = null;
 
@@ -31,16 +33,20 @@ function initFirebaseAdmin() {
   _initialized = true;
 
   try {
-    if (admin.apps.length > 0) {
+    const existingApps = getApps();
+    if (existingApps.length > 0) {
       _configured = true;
+      _projectId = existingApps[0]?.options?.projectId || _projectId;
       return true;
     }
 
     if (process.env.FIREBASE_SERVICE_ACCOUNT_JSON) {
       const parsed = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_JSON);
-      admin.initializeApp({
-        credential: admin.credential.cert(parsed),
+      initializeApp({
+        credential: cert(parsed),
+        projectId: parsed.project_id,
       });
+      _projectId = parsed.project_id || null;
       _configured = true;
       console.log('✅ Firebase Admin SDK aktif (via FIREBASE_SERVICE_ACCOUNT_JSON)');
       return true;
@@ -58,9 +64,11 @@ function initFirebaseAdmin() {
       if (fs.existsSync(resolvedPath)) {
         const raw = fs.readFileSync(resolvedPath, 'utf8');
         const serviceAccount = JSON.parse(raw);
-        admin.initializeApp({
-          credential: admin.credential.cert(serviceAccount),
+        initializeApp({
+          credential: cert(serviceAccount),
+          projectId: serviceAccount.project_id,
         });
+        _projectId = serviceAccount.project_id || null;
         _configured = true;
         console.log(`✅ Firebase Admin SDK aktif (via ${resolvedPath})`);
         return true;
@@ -90,10 +98,19 @@ function isConfigured() {
   return _configured;
 }
 
+function getFcmStatus() {
+  const configured = isConfigured();
+  return {
+    configured,
+    initialized: _initialized,
+    project_id: _projectId,
+  };
+}
+
 function getMessagingClient() {
   if (_messagingOverride) return _messagingOverride;
   if (!isConfigured()) return null;
-  return admin.messaging();
+  return getMessaging();
 }
 
 /**
@@ -204,6 +221,7 @@ function setMessagingClientForTesting(mockClient) {
 module.exports = {
   initFirebaseAdmin,
   isConfigured,
+  getFcmStatus,
   buildFidMessage,
   stringifyDataPayload,
   isPermanentDeviceError,

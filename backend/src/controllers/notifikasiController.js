@@ -215,7 +215,7 @@ exports.sendTestNotification = asyncRoute(async (req, res) => {
     success: anySent,
     message: anySent
       ? 'Push notification uji coba berhasil dikirim melalui FCM.'
-      : results[0]?.errorMessage || 'Gagal mengirim push notification FCM.',
+      : results[0]?.error || results[0]?.errorMessage || 'Gagal mengirim push notification FCM.',
     data: { results },
   });
 });
