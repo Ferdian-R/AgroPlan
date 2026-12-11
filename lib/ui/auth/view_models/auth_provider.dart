@@ -3,35 +3,94 @@ import 'package:flutter/foundation.dart';
 import 'package:agroplan/data/repositories/auth_repository.dart';
 import 'package:agroplan/data/services/api_service.dart';
 import 'package:agroplan/data/services/fcm_service.dart';
+import 'package:agroplan/data/services/google_auth_service.dart';
 
-/// Provider pengelola status autentikasi pengguna (Login, Register, Logout).
-/// Terhubung ke REST API; kegagalan jaringan tidak membuat sesi palsu.
+/// Provider pengelola status autentikasi pengguna (Login, Register + OTP, Google Sign-In, Reset Password, Logout).
+/// Terhubung ke REST API; kegagalan jaringan tidak pernah membuat sesi palsu.
 class AuthProvider extends ChangeNotifier {
-  AuthProvider({AuthRepository? repository})
-    : _repository = repository ?? AuthRepository();
+  AuthProvider({
+    AuthRepository? repository,
+    GoogleAuthService? googleAuthService,
+  }) : _repository = repository ?? AuthRepository(),
+       _googleAuthService = googleAuthService ?? GoogleAuthService();
+
   final AuthRepository _repository;
+  final GoogleAuthService _googleAuthService;
+
   bool _isLoading = false;
   bool _isAuthenticated = false;
   String? _userName;
   String? _userEmail;
   String? _userPhone;
+  String? _authProviderName;
+  bool _emailVerified = false;
   int? _userId;
   String? _errorMessage;
+  String? _infoMessage;
+  String? _pendingVerificationEmail;
+  bool _requiresEmailVerification = false;
 
   bool get isLoading => _isLoading;
   bool get isAuthenticated => _isAuthenticated;
   String? get userName => _userName;
   String? get userEmail => _userEmail;
   String? get userPhone => _userPhone;
+  String? get authProviderName => _authProviderName;
+  bool get emailVerified => _emailVerified;
   int? get userId => _userId;
   String? get errorMessage => _errorMessage;
+  String? get infoMessage => _infoMessage;
+  String? get pendingVerificationEmail => _pendingVerificationEmail;
+  bool get requiresEmailVerification => _requiresEmailVerification;
+
+  void _applyAuthenticatedSession(
+    Map<dynamic, dynamic>? userData, {
+    String? fallbackName,
+    String? fallbackEmail,
+    String? fallbackPhone,
+  }) {
+    final token = userData?['token'];
+    if (token is! String || token.isEmpty) {
+      throw const FormatException('Token tidak tersedia');
+    }
+
+    ApiService.setToken(token);
+    _isAuthenticated = true;
+    _requiresEmailVerification = false;
+    _pendingVerificationEmail = null;
+    _userId = userData?['id_pengguna'] as int?;
+    _userEmail = (userData?['email'] as String?) ?? fallbackEmail;
+    _userName =
+        (userData?['nama'] as String?) ??
+        fallbackName ??
+        (_userEmail?.split('@').first);
+    _userPhone = (userData?['nomor_hp'] as String?) ?? fallbackPhone;
+    _authProviderName = userData?['auth_provider'] as String? ?? 'local';
+    _emailVerified = (userData?['email_verified'] as bool?) ?? true;
+    _isLoading = false;
+    notifyListeners();
+
+    if (_userId != null) {
+      unawaited(FcmService.syncDeviceForUser(_userId!));
+    }
+  }
+
+  String _extractErrorMessage(dynamic body, String fallback) {
+    if (body is Map && body['message'] is String && (body['message'] as String).isNotEmpty) {
+      return body['message'] as String;
+    }
+    return fallback;
+  }
 
   /// Melakukan login pengguna ke REST API MySQL (POST /api/auth/login)
   Future<bool> login(String email, String password) async {
     ApiService.setToken(null);
     _isAuthenticated = false;
+    _requiresEmailVerification = false;
+    _pendingVerificationEmail = null;
     _isLoading = true;
     _errorMessage = null;
+    _infoMessage = null;
     notifyListeners();
 
     try {
@@ -39,29 +98,25 @@ class AuthProvider extends ChangeNotifier {
 
       if (response.statusCode == 200) {
         final body = response.body;
-        final userData = body['data'];
-        final token = userData?['token'];
-        if (token is! String || token.isEmpty) throw const FormatException('Token tidak tersedia');
-        ApiService.setToken(token);
-        _isAuthenticated = true;
-        _userId = userData?['id_pengguna'] as int?;
-        _userName = userData?['nama'] as String? ?? email.split('@').first;
-        _userEmail = userData?['email'] as String? ?? email;
-        _userPhone = userData?['nomor_hp'] as String?;
-        _isLoading = false;
-        notifyListeners();
-        if (_userId != null) {
-          unawaited(FcmService.syncDeviceForUser(_userId!));
-        }
+        final userData = body is Map ? body['data'] as Map<dynamic, dynamic>? : null;
+        _applyAuthenticatedSession(userData, fallbackEmail: email);
         return true;
-      } else {
-        final body = response.body;
-        _errorMessage =
-            body['message'] ?? 'Email atau kata sandi tidak sesuai.';
-        _isLoading = false;
-        notifyListeners();
-        return false;
       }
+
+      final body = response.body;
+      if (response.statusCode == 403 &&
+          body is Map &&
+          body['code'] == 'EMAIL_NOT_VERIFIED') {
+        _requiresEmailVerification = true;
+        _pendingVerificationEmail = email.trim().toLowerCase();
+      }
+      _errorMessage = _extractErrorMessage(
+        body,
+        'Email atau kata sandi tidak sesuai.',
+      );
+      _isLoading = false;
+      notifyListeners();
+      return false;
     } catch (e) {
       debugPrint('AuthProvider.login: $e');
       _errorMessage = 'Gagal terhubung ke server. Silakan coba lagi.';
@@ -71,7 +126,7 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  /// Melakukan registrasi pengguna baru ke REST API MySQL (POST /api/auth/register)
+  /// Melakukan registrasi pengguna baru (mengirim OTP ke email atau langsung masuk jika server mengeluarkan token)
   Future<bool> register({
     required String nama,
     required String email,
@@ -80,8 +135,11 @@ class AuthProvider extends ChangeNotifier {
   }) async {
     ApiService.setToken(null);
     _isAuthenticated = false;
+    _requiresEmailVerification = false;
+    _pendingVerificationEmail = null;
     _isLoading = true;
     _errorMessage = null;
+    _infoMessage = null;
     notifyListeners();
 
     try {
@@ -94,30 +152,227 @@ class AuthProvider extends ChangeNotifier {
 
       if (response.statusCode == 201 || response.statusCode == 200) {
         final body = response.body;
-        final userData = body['data'];
-        final token = userData?['token'];
-        if (token is! String || token.isEmpty) throw const FormatException('Token tidak tersedia');
-        ApiService.setToken(token);
-        _isAuthenticated = true;
-        _userId = userData?['id_pengguna'] as int?;
-        _userName = nama;
-        _userEmail = email;
-        _userPhone = noTelepon;
-        _isLoading = false;
-        notifyListeners();
-        if (_userId != null) {
-          unawaited(FcmService.syncDeviceForUser(_userId!));
+        final userData = body is Map ? body['data'] as Map<dynamic, dynamic>? : null;
+
+        if (userData?['requires_verification'] == true) {
+          _requiresEmailVerification = true;
+          _pendingVerificationEmail =
+              (userData?['email'] as String?) ?? email.trim().toLowerCase();
+          _infoMessage = _extractErrorMessage(
+            body,
+            'Kode OTP verifikasi telah dikirim ke email Anda.',
+          );
+          _isLoading = false;
+          notifyListeners();
+          return true;
         }
+
+        _applyAuthenticatedSession(
+          userData,
+          fallbackName: nama,
+          fallbackEmail: email,
+          fallbackPhone: noTelepon,
+        );
         return true;
-      } else {
-        final body = response.body;
-        _errorMessage = body['message'] ?? 'Gagal melakukan pendaftaran.';
-        _isLoading = false;
-        notifyListeners();
-        return false;
       }
+
+      _errorMessage = _extractErrorMessage(
+        response.body,
+        'Gagal melakukan pendaftaran.',
+      );
+      _isLoading = false;
+      notifyListeners();
+      return false;
     } catch (e) {
       debugPrint('AuthProvider.register: $e');
+      _errorMessage = 'Gagal terhubung ke server. Silakan coba lagi.';
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    }
+  }
+
+  /// Verifikasi OTP email hasil registrasi (POST /api/auth/verify-email)
+  Future<bool> verifyEmail({
+    required String email,
+    required String otp,
+  }) async {
+    _isLoading = true;
+    _errorMessage = null;
+    _infoMessage = null;
+    notifyListeners();
+
+    try {
+      final response = await _repository.verifyEmail(email: email, otp: otp);
+      if (response.statusCode == 200) {
+        final body = response.body;
+        final userData = body is Map ? body['data'] as Map<dynamic, dynamic>? : null;
+        _applyAuthenticatedSession(userData, fallbackEmail: email);
+        return true;
+      }
+      _errorMessage = _extractErrorMessage(
+        response.body,
+        'Kode OTP tidak valid.',
+      );
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    } catch (e) {
+      debugPrint('AuthProvider.verifyEmail: $e');
+      _errorMessage = 'Gagal terhubung ke server. Silakan coba lagi.';
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    }
+  }
+
+  /// Mengirim ulang kode OTP (POST /api/auth/resend-otp)
+  Future<bool> resendOtp({
+    required String email,
+    String tujuan = 'register',
+  }) async {
+    _isLoading = true;
+    _errorMessage = null;
+    _infoMessage = null;
+    notifyListeners();
+
+    try {
+      final response = await _repository.resendOtp(email: email, tujuan: tujuan);
+      if (response.statusCode == 200) {
+        _infoMessage = _extractErrorMessage(
+          response.body,
+          'Kode OTP baru telah dikirim ke email Anda.',
+        );
+        _isLoading = false;
+        notifyListeners();
+        return true;
+      }
+      _errorMessage = _extractErrorMessage(
+        response.body,
+        'Gagal mengirim ulang kode OTP.',
+      );
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    } catch (e) {
+      debugPrint('AuthProvider.resendOtp: $e');
+      _errorMessage = 'Gagal terhubung ke server. Silakan coba lagi.';
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    }
+  }
+
+  /// Masuk atau daftar menggunakan akun Google/Gmail (POST /api/auth/google)
+  Future<bool> loginWithGoogle() async {
+    ApiService.setToken(null);
+    _isAuthenticated = false;
+    _requiresEmailVerification = false;
+    _pendingVerificationEmail = null;
+    _isLoading = true;
+    _errorMessage = null;
+    _infoMessage = null;
+    notifyListeners();
+
+    try {
+      final idToken = await _googleAuthService.signInAndGetIdToken();
+      final response = await _repository.loginWithGoogle(idToken: idToken);
+      if (response.statusCode == 200) {
+        final body = response.body;
+        final userData = body is Map ? body['data'] as Map<dynamic, dynamic>? : null;
+        _applyAuthenticatedSession(userData);
+        return true;
+      }
+      _errorMessage = _extractErrorMessage(
+        response.body,
+        'Gagal masuk menggunakan akun Google.',
+      );
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    } on GoogleAuthException catch (e) {
+      _errorMessage = e.isCanceled ? null : e.message;
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    } catch (e) {
+      debugPrint('AuthProvider.loginWithGoogle: $e');
+      _errorMessage = 'Gagal terhubung ke server. Silakan coba lagi.';
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    }
+  }
+
+  /// Meminta kode OTP reset kata sandi (POST /api/auth/forgot-password)
+  Future<bool> forgotPassword({required String email}) async {
+    _isLoading = true;
+    _errorMessage = null;
+    _infoMessage = null;
+    notifyListeners();
+
+    try {
+      final response = await _repository.forgotPassword(email: email);
+      if (response.statusCode == 200) {
+        _infoMessage = _extractErrorMessage(
+          response.body,
+          'Jika email terdaftar, kode OTP reset kata sandi telah dikirim.',
+        );
+        _isLoading = false;
+        notifyListeners();
+        return true;
+      }
+      _errorMessage = _extractErrorMessage(
+        response.body,
+        'Gagal mengirim permintaan reset kata sandi.',
+      );
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    } catch (e) {
+      debugPrint('AuthProvider.forgotPassword: $e');
+      _errorMessage = 'Gagal terhubung ke server. Silakan coba lagi.';
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    }
+  }
+
+  /// Mengatur ulang kata sandi menggunakan OTP email (POST /api/auth/reset-password)
+  Future<bool> resetPassword({
+    required String email,
+    required String otp,
+    required String newPassword,
+  }) async {
+    _isLoading = true;
+    _errorMessage = null;
+    _infoMessage = null;
+    notifyListeners();
+
+    try {
+      final response = await _repository.resetPassword(
+        email: email,
+        otp: otp,
+        newPassword: newPassword,
+      );
+      if (response.statusCode == 200) {
+        _infoMessage = _extractErrorMessage(
+          response.body,
+          'Kata sandi berhasil diperbarui. Silakan masuk.',
+        );
+        _isLoading = false;
+        notifyListeners();
+        return true;
+      }
+      _errorMessage = _extractErrorMessage(
+        response.body,
+        'Gagal memperbarui kata sandi.',
+      );
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    } catch (e) {
+      debugPrint('AuthProvider.resetPassword: $e');
       _errorMessage = 'Gagal terhubung ke server. Silakan coba lagi.';
       _isLoading = false;
       notifyListeners();
@@ -131,12 +386,14 @@ class AuthProvider extends ChangeNotifier {
     try {
       final response = await _repository.getProfile();
       if (response.statusCode == 200) {
-        final data = response.body['data'];
+        final data = response.body is Map ? response.body['data'] : null;
         if (data is Map) {
           _userId = data['id_pengguna'] as int? ?? _userId;
           _userName = data['nama'] as String? ?? _userName;
           _userEmail = data['email'] as String? ?? _userEmail;
           _userPhone = data['nomor_hp'] as String? ?? _userPhone;
+          _authProviderName = data['auth_provider'] as String? ?? _authProviderName;
+          _emailVerified = (data['email_verified'] as bool?) ?? _emailVerified;
           notifyListeners();
           return true;
         }
@@ -155,16 +412,22 @@ class AuthProvider extends ChangeNotifier {
     );
     ApiService.setToken(null);
     _isAuthenticated = false;
+    _requiresEmailVerification = false;
+    _pendingVerificationEmail = null;
     _userId = null;
     _userName = null;
     _userEmail = null;
     _userPhone = null;
+    _authProviderName = null;
+    _emailVerified = false;
     _errorMessage = null;
+    _infoMessage = null;
     notifyListeners();
     unawaited(
       FcmService.unregisterDeviceOnLogout(
         authHeadersOverride: previousAuthHeaders,
       ),
     );
+    unawaited(_googleAuthService.signOut());
   }
 }

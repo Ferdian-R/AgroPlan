@@ -7,6 +7,9 @@ class ApiConfig {
 
   /// IP komputer lokal saat terhubung ke Wi-Fi yang sama dengan HP fisik
   static const String _configuredUrl = String.fromEnvironment('API_BASE_URL');
+  static const String googleServerClientId = String.fromEnvironment(
+    'GOOGLE_SERVER_CLIENT_ID',
+  );
   static const int _port = 3000;
 
   static String? _overrideBaseUrl;
@@ -45,6 +48,11 @@ class ApiConfig {
   // Endpoints
   static String get authLogin => '$baseUrl/auth/login';
   static String get authRegister => '$baseUrl/auth/register';
+  static String get authVerifyEmail => '$baseUrl/auth/verify-email';
+  static String get authResendOtp => '$baseUrl/auth/resend-otp';
+  static String get authGoogle => '$baseUrl/auth/google';
+  static String get authForgotPassword => '$baseUrl/auth/forgot-password';
+  static String get authResetPassword => '$baseUrl/auth/reset-password';
   static String get authMe => '$baseUrl/auth/me';
 
   static String get lahan => '$baseUrl/lahan';

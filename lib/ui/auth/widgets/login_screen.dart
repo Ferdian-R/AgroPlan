@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:agroplan/ui/auth/view_models/auth_provider.dart';
+import 'package:agroplan/ui/auth/widgets/forgot_password_screen.dart';
+import 'package:agroplan/ui/auth/widgets/google_sign_in_button.dart';
+import 'package:agroplan/ui/auth/widgets/verify_otp_screen.dart';
 import 'package:agroplan/ui/core/theme/app_colors.dart';
 import 'package:agroplan/ui/core/theme/page_transitions.dart';
 import 'package:agroplan/ui/core/widgets/main_shell.dart';
@@ -36,7 +39,7 @@ class _LoginScreenState extends State<LoginScreen> {
     if (value == null || value.trim().isEmpty) {
       return 'Email wajib diisi';
     }
-    final emailRegex = RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$');
+    final emailRegex = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]{2,}$');
     if (!emailRegex.hasMatch(value.trim())) {
       return 'Format email tidak valid';
     }
@@ -75,6 +78,24 @@ class _LoginScreenState extends State<LoginScreen> {
           duration: const Duration(milliseconds: 380),
         ),
       );
+    } else if (authProvider.requiresEmailVerification) {
+      final pendingEmail =
+          authProvider.pendingVerificationEmail ?? _emailController.text.trim();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            authProvider.errorMessage ?? 'Email belum diverifikasi.',
+          ),
+          backgroundColor: AppColors.primary,
+        ),
+      );
+      Navigator.push(
+        context,
+        AgroPlanRouteTransitions.slideHorizontal(
+          VerifyOtpScreen(email: pendingEmail, autoResendOnInit: true),
+          duration: const Duration(milliseconds: 320),
+        ),
+      );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -85,6 +106,31 @@ class _LoginScreenState extends State<LoginScreen> {
             textColor: Colors.white,
             onPressed: _handleLogin,
           ),
+        ),
+      );
+    }
+  }
+
+  Future<void> _handleGoogleLogin() async {
+    FocusScope.of(context).unfocus();
+    final authProvider = context.read<AuthProvider>();
+    final success = await authProvider.loginWithGoogle();
+
+    if (!mounted) return;
+
+    if (success) {
+      Navigator.pushReplacement(
+        context,
+        AgroPlanRouteTransitions.slideHorizontal(
+          const MainShell(),
+          duration: const Duration(milliseconds: 380),
+        ),
+      );
+    } else if (authProvider.errorMessage != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(authProvider.errorMessage!),
+          backgroundColor: AppColors.error,
         ),
       );
     }
@@ -240,11 +286,13 @@ class _LoginScreenState extends State<LoginScreen> {
                             alignment: Alignment.centerRight,
                             child: GestureDetector(
                               onTap: () {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text(
-                                        'Fitur reset kata sandi sedang disiapkan'),
-                                    duration: Duration(seconds: 2),
+                                Navigator.push(
+                                  context,
+                                  AgroPlanRouteTransitions.slideHorizontal(
+                                    ForgotPasswordScreen(
+                                      initialEmail: _emailController.text.trim(),
+                                    ),
+                                    duration: const Duration(milliseconds: 300),
                                   ),
                                 );
                               },
@@ -305,6 +353,12 @@ class _LoginScreenState extends State<LoginScreen> {
                                       ],
                                     ),
                             ),
+                          ),
+                          const SizedBox(height: 18),
+
+                          GoogleSignInButton(
+                            isLoading: isLoading,
+                            onPressed: _handleGoogleLogin,
                           ),
                           const SizedBox(height: 22),
 

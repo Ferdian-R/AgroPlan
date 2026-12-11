@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:agroplan/ui/auth/view_models/auth_provider.dart';
+import 'package:agroplan/ui/auth/widgets/google_sign_in_button.dart';
+import 'package:agroplan/ui/auth/widgets/verify_otp_screen.dart';
 import 'package:agroplan/ui/core/theme/app_colors.dart';
 import 'package:agroplan/ui/core/theme/page_transitions.dart';
 import 'package:agroplan/ui/core/widgets/main_shell.dart';
@@ -19,6 +21,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _formKey = GlobalKey<FormState>();
   final _namaController = TextEditingController();
   final _emailController = TextEditingController();
+  final _phoneController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
 
@@ -32,6 +35,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   void dispose() {
     _namaController.dispose();
     _emailController.dispose();
+    _phoneController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
     super.dispose();
@@ -53,7 +57,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (value == null || value.trim().isEmpty) {
       return 'Email wajib diisi';
     }
-    final emailRegex = RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$');
+    final emailRegex = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]{2,}$');
     if (!emailRegex.hasMatch(value.trim())) {
       return 'Format email tidak valid';
     }
@@ -95,26 +99,47 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final success = await authProvider.register(
       nama: _namaController.text.trim(),
       email: _emailController.text.trim(),
-      noTelepon: '-', // Default placeholder untuk kompatibilitas model
+      noTelepon: _phoneController.text.trim(),
       password: _passwordController.text,
     );
 
     if (!mounted) return;
 
     if (success) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Pendaftaran berhasil! Selamat datang di AgroPlan.'),
-          backgroundColor: Color(0xFF1B6B48),
-        ),
-      );
-      Navigator.pushReplacement(
-        context,
-        AgroPlanRouteTransitions.slideHorizontal(
-          const MainShell(),
-          duration: const Duration(milliseconds: 380),
-        ),
-      );
+      if (authProvider.requiresEmailVerification) {
+        final pendingEmail =
+            authProvider.pendingVerificationEmail ?? _emailController.text.trim();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              authProvider.infoMessage ??
+                  'Kode OTP verifikasi telah dikirim ke email Anda.',
+            ),
+            backgroundColor: const Color(0xFF1B6B48),
+          ),
+        );
+        Navigator.push(
+          context,
+          AgroPlanRouteTransitions.slideHorizontal(
+            VerifyOtpScreen(email: pendingEmail),
+            duration: const Duration(milliseconds: 350),
+          ),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Pendaftaran berhasil! Selamat datang di AgroPlan.'),
+            backgroundColor: Color(0xFF1B6B48),
+          ),
+        );
+        Navigator.pushReplacement(
+          context,
+          AgroPlanRouteTransitions.slideHorizontal(
+            const MainShell(),
+            duration: const Duration(milliseconds: 380),
+          ),
+        );
+      }
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -125,6 +150,31 @@ class _RegisterScreenState extends State<RegisterScreen> {
             textColor: Colors.white,
             onPressed: _handleRegister,
           ),
+        ),
+      );
+    }
+  }
+
+  Future<void> _handleGoogleRegister() async {
+    FocusScope.of(context).unfocus();
+    final authProvider = context.read<AuthProvider>();
+    final success = await authProvider.loginWithGoogle();
+
+    if (!mounted) return;
+
+    if (success) {
+      Navigator.pushReplacement(
+        context,
+        AgroPlanRouteTransitions.slideHorizontal(
+          const MainShell(),
+          duration: const Duration(milliseconds: 380),
+        ),
+      );
+    } else if (authProvider.errorMessage != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(authProvider.errorMessage!),
+          backgroundColor: AppColors.error,
         ),
       );
     }
@@ -217,6 +267,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               height: 1.4,
                             ),
                           ),
+                          const SizedBox(height: 18),
+
+                          GoogleSignInButton(
+                            label: 'Daftar dengan Google',
+                            isLoading: isLoading,
+                            onPressed: _handleGoogleRegister,
+                          ),
                           const SizedBox(height: 22),
 
                           // 1. Label Nama Lengkap
@@ -255,8 +312,27 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               color: const Color(0xFF1E293B),
                             ),
                             decoration: _inputDecoration(
-                              hintText: 'Masukkan email Anda',
+                              hintText: 'Masukkan email aktif (Gmail) untuk OTP',
                               prefixIcon: Icons.mail_outline_rounded,
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+
+                          // Label Nomor HP (Opsional)
+                          _buildFieldLabel('Nomor HP (Opsional)'),
+                          const SizedBox(height: 8),
+
+                          TextFormField(
+                            controller: _phoneController,
+                            keyboardType: TextInputType.phone,
+                            textInputAction: TextInputAction.next,
+                            style: GoogleFonts.inter(
+                              fontSize: 14,
+                              color: const Color(0xFF1E293B),
+                            ),
+                            decoration: _inputDecoration(
+                              hintText: 'Contoh: 081234567890',
+                              prefixIcon: Icons.phone_outlined,
                             ),
                           ),
                           const SizedBox(height: 16),
@@ -377,6 +453,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                       ],
                                     ),
                             ),
+                          ),
+                          const SizedBox(height: 18),
+
+                          GoogleSignInButton(
+                            label: 'Daftar dengan Google',
+                            isLoading: isLoading,
+                            onPressed: _handleGoogleRegister,
                           ),
                           const SizedBox(height: 22),
 

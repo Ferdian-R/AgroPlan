@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:agroplan/ui/auth/widgets/forgot_password_screen.dart';
 import 'package:agroplan/ui/auth/widgets/login_screen.dart';
 import 'package:agroplan/ui/auth/widgets/register_screen.dart';
 import 'package:agroplan/ui/home/widgets/home_screen.dart';
@@ -23,6 +24,7 @@ class AppRoutes {
     '/splash': (context) => const SplashScreen(),
     '/login': (context) => const LoginScreen(),
     '/register': (context) => const RegisterScreen(),
+    '/forgot-password': (context) => const ForgotPasswordScreen(),
     '/main': (context) => const MainShell(),
     '/home': (context) => const HomeScreen(),
     '/jadwal-perawatan': (context) => const JadwalListScreen(),

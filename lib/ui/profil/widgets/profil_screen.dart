@@ -141,23 +141,48 @@ class ProfilScreen extends StatelessWidget {
                         ),
                       ],
                       const SizedBox(height: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.chipGreenBg,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          auth.isAuthenticated ? 'Akun Petani Aktif' : 'Mode Tamu',
-                          style: const TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.primary,
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.chipGreenBg,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(
+                              auth.isAuthenticated ? 'Akun Petani Aktif' : 'Mode Tamu',
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.primary,
+                              ),
+                            ),
                           ),
-                        ),
+                          if (auth.isAuthenticated && auth.authProviderName == 'google')
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFEEF2FF),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: const Text(
+                                'Google',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF1D4ED8),
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                     ],
                   ),

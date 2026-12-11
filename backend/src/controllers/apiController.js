@@ -1,8 +1,13 @@
 const auth=require('../services/authService');const lahan=require('../services/lahanService');const siklus=require('../services/siklusService');const laporan=require('../services/laporanService');const jadwal=require('../services/perawatanService');const panen=require('../services/panenService');
 const {asyncRoute}=require('../middleware/errors');
 const respond=(res,data,message='Berhasil.',status=200)=>res.status(status).json({success:true,message,data:data??null});
-exports.register=asyncRoute(async(req,res)=>respond(res,await auth.register(req.body),'Registrasi berhasil.',201));
+exports.register=asyncRoute(async(req,res)=>respond(res,await auth.register(req.body),'Kode OTP verifikasi telah dikirim ke email Anda.',201));
+exports.verifyEmail=asyncRoute(async(req,res)=>respond(res,await auth.verifyEmail(req.body),'Email berhasil diverifikasi.'));
+exports.resendOtp=asyncRoute(async(req,res)=>respond(res,await auth.resendOtp(req.body),'Kode OTP berhasil dikirim ulang.'));
 exports.login=asyncRoute(async(req,res)=>respond(res,await auth.login(req.body),'Login berhasil.'));
+exports.googleLogin=asyncRoute(async(req,res)=>respond(res,await auth.googleLogin(req.body),'Login Google berhasil.'));
+exports.forgotPassword=asyncRoute(async(req,res)=>respond(res,await auth.forgotPassword(req.body),'Jika email terdaftar, kode OTP reset kata sandi telah dikirim.'));
+exports.resetPassword=asyncRoute(async(req,res)=>respond(res,await auth.resetPassword(req.body),'Kata sandi berhasil diperbarui. Silakan masuk.'));
 exports.profile=asyncRoute(async(req,res)=>respond(res,await auth.profile(req.userId)));
 exports.listLahan=asyncRoute(async(req,res)=>respond(res,await lahan.list(req.userId)));
 exports.getLahan=asyncRoute(async(req,res)=>respond(res,await lahan.get(req.userId,req.params.id)));
