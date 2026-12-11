@@ -65,6 +65,14 @@ class _SplashScreenState extends State<SplashScreen>
 
     _animController.forward();
 
+    // Cek sesi tersimpan di latar belakang sambil animasi splash berjalan (auto-login)
+    unawaited(
+      Future<void>.microtask(() async {
+        if (!mounted) return;
+        await context.read<AuthProvider>().restoreSession();
+      }),
+    );
+
     // Navigasi otomatis setelah durasi splash screen selesai (2.8 detik)
     _navTimer = Timer(const Duration(milliseconds: 2800), _navigateToNextScreen);
   }

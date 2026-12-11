@@ -4,6 +4,7 @@ import 'package:agroplan/data/repositories/auth_repository.dart';
 import 'package:agroplan/data/services/api_service.dart';
 import 'package:agroplan/data/services/fcm_service.dart';
 import 'package:agroplan/data/services/google_auth_service.dart';
+import 'package:agroplan/data/services/session_storage.dart';
 
 /// Provider pengelola status autentikasi pengguna (Login, Register + OTP, Google Sign-In, Reset Password, Logout).
 /// Terhubung ke REST API; kegagalan jaringan tidak pernah membuat sesi palsu.
@@ -11,11 +12,14 @@ class AuthProvider extends ChangeNotifier {
   AuthProvider({
     AuthRepository? repository,
     GoogleAuthService? googleAuthService,
+    SessionStorage? sessionStorage,
   }) : _repository = repository ?? AuthRepository(),
-       _googleAuthService = googleAuthService ?? GoogleAuthService();
+       _googleAuthService = googleAuthService ?? GoogleAuthService(),
+       _sessionStorage = sessionStorage ?? const SessionStorage();
 
   final AuthRepository _repository;
   final GoogleAuthService _googleAuthService;
+  final SessionStorage _sessionStorage;
 
   bool _isLoading = false;
   bool _isAuthenticated = false;
@@ -55,6 +59,7 @@ class AuthProvider extends ChangeNotifier {
     }
 
     ApiService.setToken(token);
+    unawaited(_sessionStorage.saveToken(token));
     _isAuthenticated = true;
     _requiresEmailVerification = false;
     _pendingVerificationEmail = null;
@@ -405,12 +410,51 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  /// Memulihkan sesi login terakhir saat aplikasi dibuka kembali (auto-login).
+  /// Memvalidasi token tersimpan ke GET /api/auth/me; jika kedaluwarsa, token dibersihkan.
+  Future<bool> restoreSession() async {
+    if (_isAuthenticated) return true;
+
+    final savedToken = await _sessionStorage.readToken();
+    if (savedToken == null) return false;
+
+    ApiService.setToken(savedToken);
+    try {
+      final response = await _repository.getProfile();
+      if (response.statusCode == 200) {
+        final data = response.body is Map ? response.body['data'] : null;
+        if (data is Map) {
+          _isAuthenticated = true;
+          _userId = data['id_pengguna'] as int?;
+          _userName = data['nama'] as String?;
+          _userEmail = data['email'] as String?;
+          _userPhone = data['nomor_hp'] as String?;
+          _authProviderName = data['auth_provider'] as String? ?? 'local';
+          _emailVerified = (data['email_verified'] as bool?) ?? true;
+          notifyListeners();
+          if (_userId != null) {
+            unawaited(FcmService.syncDeviceForUser(_userId!));
+          }
+          return true;
+        }
+      }
+    } catch (e) {
+      debugPrint('AuthProvider.restoreSession: $e');
+    }
+
+    // Token tidak valid/kedaluwarsa atau server tidak terjangkau -> bersihkan sesi lokal
+    ApiService.setToken(null);
+    await _sessionStorage.clearToken();
+    return false;
+  }
+
   /// Keluar dari sesi aplikasi
   void logout() {
     final previousAuthHeaders = Map<String, String>.from(
       ApiService.authorizationHeaders,
     );
     ApiService.setToken(null);
+    unawaited(_sessionStorage.clearToken());
     _isAuthenticated = false;
     _requiresEmailVerification = false;
     _pendingVerificationEmail = null;

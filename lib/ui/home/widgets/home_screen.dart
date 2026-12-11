@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:agroplan/data/services/fcm_service.dart';
 import 'package:agroplan/domain/models/lahan.dart';
 import 'package:agroplan/domain/models/push_notification_message.dart';
+import 'package:agroplan/ui/auth/view_models/auth_provider.dart';
 import 'package:agroplan/ui/lahan/view_models/lahan_provider.dart';
 import 'package:agroplan/ui/perawatan/view_models/perawatan_provider.dart';
 import 'package:agroplan/ui/lahan/view_models/siklus_provider.dart';
@@ -22,12 +23,11 @@ import 'package:agroplan/ui/lahan/widgets/detail_lahan_screen.dart';
 import 'package:agroplan/ui/lahan/widgets/daftar_siklus_screen.dart';
 import 'package:agroplan/ui/laporan/widgets/riwayat_laporan_screen.dart';
 
-/// Layar Beranda (Home Screen) AgroPlan modern dengan tata letak:
-/// 1. Top Header: Lokasi pertanian, Search bar, Notifikasi & Profil.
-/// 2. Hero Banner: Banner ilustratif "Bertani Lebih Terencana" dengan tombol aksi interaktif.
-/// 3. Layanan & Fitur (Menu Utama): Grid 8 menu berikon bergaya modern.
-/// 4. Lahan Pertanian: Daftar kartu lahan rekomendasi horizontal scroll dengan foto & badge.
-/// 5. Highlight Layanan di bagian bawah.
+/// Layar Beranda (Home Screen) AgroPlan:
+/// 1. Top Header: Sapaan petani aktif, tombol Notifikasi & Profil.
+/// 2. Hero Banner: "Bertani Lebih Terencana" dengan tombol aksi cepat.
+/// 3. Layanan & Fitur: Grid 8 menu inti sesuai PRD.
+/// 4. Lahan Pertanian: Daftar kartu lahan horizontal dengan foto & aksi cepat.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -378,9 +378,14 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   // ─────────────────────────────────────────────────────────────
-  // 1. TOP HEADER (Lokasi, Notifikasi, Profil - Tanpa Search Bar)
+  // 1. TOP HEADER (Sapaan Petani Aktif, Notifikasi, Profil)
   // ─────────────────────────────────────────────────────────────
   Widget _buildTopHeader(BuildContext context) {
+    final namaPetani = context.watch<AuthProvider>().userName;
+    final sapaan = (namaPetani != null && namaPetani.trim().isNotEmpty)
+        ? 'Halo, ${namaPetani.trim()}'
+        : 'Halo, Petani AgroPlan';
+
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
       decoration: const BoxDecoration(
@@ -404,7 +409,7 @@ class _HomeScreenState extends State<HomeScreen> {
               borderRadius: BorderRadius.circular(12),
             ),
             child: const Icon(
-              Icons.location_on_rounded,
+              Icons.eco_rounded,
               color: AppColors.primary,
               size: 22,
             ),
@@ -414,35 +419,25 @@ class _HomeScreenState extends State<HomeScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        'Padang Pariaman, Sumbar',
-                        style: AppTextStyles.cardTitle.copyWith(
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    const Icon(
-                      Icons.keyboard_arrow_down_rounded,
-                      size: 18,
-                      color: AppColors.textSecondary,
-                    ),
-                  ],
+                Text(
+                  sapaan,
+                  style: AppTextStyles.cardTitle.copyWith(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textPrimary,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Lokasi pertanian aktif • 28°C Cerah',
+                  'Kelola lahan, siklus tanam & panen Anda',
                   style: AppTextStyles.cardSubtitle.copyWith(
                     fontSize: 11.5,
                     color: AppColors.textSecondary,
                   ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ],
             ),
@@ -771,15 +766,47 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   // ─────────────────────────────────────────────────────────────
-  // 3. LAYANAN & FITUR (Menu 4 Kolom x 2 Baris - Jarak Simetris)
+  // 3. LAYANAN & FITUR (Menu 4 Kolom x 2 Baris - Ringkas & Mudah Dibaca)
   // ─────────────────────────────────────────────────────────────
   Widget _buildPopularServices(BuildContext context) {
+    final menuRow1 = [
+      ('Siklus Tanam', Icons.spa_outlined, const DaftarSiklusScreen()),
+      ('Laporan', Icons.assignment_outlined, const RiwayatLaporanScreen()),
+      ('Jadwal', Icons.calendar_month_outlined, const JadwalListScreen()),
+      ('Estimasi', Icons.trending_up_rounded, const EstimasiPanenScreen()),
+    ];
+    final menuRow2 = [
+      ('Riwayat Panen', Icons.inventory_2_outlined, const RiwayatPanenScreen()),
+      ('Tambah Lahan', Icons.add_location_alt_outlined, const TambahLahanScreen()),
+      ('Notifikasi', Icons.notifications_active_outlined, const PusatNotifikasiScreen()),
+      ('Daftar Lahan', Icons.grid_view_rounded, const DaftarLahanScreen()),
+    ];
+
+    Widget buildRow(List<(String, IconData, Widget)> items) {
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: items
+            .map(
+              (item) => Expanded(
+                child: _buildServiceItem(
+                  title: item.$1,
+                  icon: item.$2,
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => item.$3),
+                  ),
+                ),
+              ),
+            )
+            .toList(),
+      );
+    }
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Section Header
           Text(
             'Layanan & Fitur',
             style: AppTextStyles.cardTitle.copyWith(
@@ -788,136 +815,10 @@ class _HomeScreenState extends State<HomeScreen> {
               color: AppColors.textPrimary,
             ),
           ),
-
           const SizedBox(height: 14),
-
-          // Baris 1: 4 Menu
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: _buildServiceItem(
-                  title: 'Siklus Tanam',
-                  icon: Icons.spa_outlined,
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const DaftarSiklusScreen(),
-                      ),
-                    );
-                  },
-                ),
-              ),
-              Expanded(
-                child: _buildServiceItem(
-                  title: 'Laporan',
-                  icon: Icons.assignment_outlined,
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const RiwayatLaporanScreen(),
-                      ),
-                    );
-                  },
-                ),
-              ),
-              Expanded(
-                child: _buildServiceItem(
-                  title: 'Jadwal',
-                  icon: Icons.calendar_month_outlined,
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const JadwalListScreen(),
-                      ),
-                    );
-                  },
-                ),
-              ),
-              Expanded(
-                child: _buildServiceItem(
-                  title: 'Estimasi',
-                  icon: Icons.trending_up_rounded,
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const EstimasiPanenScreen(),
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ],
-          ),
-
+          buildRow(menuRow1),
           const SizedBox(height: 16),
-
-          // Baris 2: 4 Menu (Sejajar sempurna dengan Baris 1)
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: _buildServiceItem(
-                  title: 'Riwayat Panen',
-                  icon: Icons.inventory_2_outlined,
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const RiwayatPanenScreen(),
-                      ),
-                    );
-                  },
-                ),
-              ),
-              Expanded(
-                child: _buildServiceItem(
-                  title: 'Tambah Lahan',
-                  icon: Icons.add_location_alt_outlined,
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const TambahLahanScreen(),
-                      ),
-                    );
-                  },
-                ),
-              ),
-              Expanded(
-                child: _buildServiceItem(
-                  title: 'Notifikasi',
-                  icon: Icons.notifications_active_outlined,
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const PusatNotifikasiScreen(),
-                      ),
-                    );
-                  },
-                ),
-              ),
-              Expanded(
-                child: _buildServiceItem(
-                  title: 'Daftar Lahan',
-                  icon: Icons.grid_view_rounded,
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const DaftarLahanScreen(),
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ],
-          ),
+          buildRow(menuRow2),
         ],
       ),
     );

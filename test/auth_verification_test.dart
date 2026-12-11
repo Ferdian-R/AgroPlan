@@ -6,12 +6,47 @@ import 'package:provider/provider.dart';
 import 'package:agroplan/data/repositories/auth_repository.dart';
 import 'package:agroplan/data/services/api_service.dart';
 import 'package:agroplan/data/services/google_auth_service.dart';
+import 'package:agroplan/data/services/session_storage.dart';
 import 'package:agroplan/ui/auth/view_models/auth_provider.dart';
 import 'package:agroplan/ui/auth/widgets/forgot_password_screen.dart';
 import 'package:agroplan/ui/auth/widgets/login_screen.dart';
 
+class InMemorySessionStorage extends SessionStorage {
+  String? savedToken;
+
+  @override
+  Future<void> saveToken(String token) async => savedToken = token;
+
+  @override
+  Future<String?> readToken() async => savedToken;
+
+  @override
+  Future<void> clearToken() async => savedToken = null;
+}
+
 class MockAuthApiService extends ApiService {
   final List<String> paths = [];
+
+  @override
+  Future<http.Response> get(Uri uri) async {
+    paths.add(uri.path);
+    if (uri.path.endsWith('/auth/me') && ApiService.authorizationHeaders.isNotEmpty) {
+      return http.Response(
+        json.encode({
+          'success': true,
+          'data': {
+            'id_pengguna': 11,
+            'nama': 'Adinda Queen',
+            'email': 'adindaqueen1996@gmail.com',
+            'auth_provider': 'google',
+            'email_verified': true,
+          },
+        }),
+        200,
+      );
+    }
+    return http.Response(json.encode({'success': false}), 401);
+  }
 
   @override
   Future<http.Response> post(
@@ -218,5 +253,36 @@ void main() {
 
     expect(find.byType(ForgotPasswordScreen), findsOneWidget);
     expect(find.text('Kirim Kode OTP Reset'), findsOneWidget);
+  });
+
+  test('restoreSession memulihkan sesi auto-login dari token tersimpan dan dibersihkan saat logout', () async {
+    final storage = InMemorySessionStorage();
+    final api = MockAuthApiService();
+
+    // Sesi pertama: login Google menyimpan token ke SessionStorage
+    final vm1 = AuthProvider(
+      repository: AuthRepository(service: api),
+      googleAuthService: FakeGoogleAuthService(),
+      sessionStorage: storage,
+    );
+    expect(await vm1.loginWithGoogle(), isTrue);
+    expect(storage.savedToken, isNotNull);
+
+    // Simulasi aplikasi ditutup (RAM kosong, tapi storage masih punya token)
+    ApiService.setToken(null);
+    final vm2 = AuthProvider(
+      repository: AuthRepository(service: api),
+      googleAuthService: FakeGoogleAuthService(),
+      sessionStorage: storage,
+    );
+    expect(await vm2.restoreSession(), isTrue);
+    expect(vm2.isAuthenticated, isTrue);
+    expect(vm2.userEmail, 'adindaqueen1996@gmail.com');
+
+    // Logout menghapus token dari storage
+    vm2.logout();
+    expect(storage.savedToken, isNull);
+    vm1.dispose();
+    vm2.dispose();
   });
 }

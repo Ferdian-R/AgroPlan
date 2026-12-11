@@ -12,7 +12,28 @@
           "package_name": "com.example.agroplan"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "921428105862-4afd0cuhshjjo38okhsbdv7ogj1vsr2m.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.agroplan",
+            "certificate_hash": "b8419d05f254fc1d41eb37cb4c5fb9152b0357f6"
+          }
+        },
+        {
+          "client_id": "921428105862-dddlba869g6lt0cjq495ccvfbkl7ab4e.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.agroplan",
+            "certificate_hash": "83e2f7dc7a1e5a70ae17956a0d999b92e856e581"
+          }
+        },
+        {
+          "client_id": "921428105862-ejdvs5po4ais52a1vrbe8fu0e77i1r85.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyAPWHwB0ME4JA3W7thaSSJyoLx0Ea8DPa8"
@@ -20,7 +41,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "921428105862-ejdvs5po4ais52a1vrbe8fu0e77i1r85.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }
