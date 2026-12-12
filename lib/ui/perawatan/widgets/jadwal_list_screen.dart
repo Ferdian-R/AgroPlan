@@ -425,7 +425,7 @@ class _JadwalListScreenState extends State<JadwalListScreen> {
           IconButton(
             icon: const Icon(Icons.notifications_active_outlined,
                 color: AppColors.primary, size: 24),
-            tooltip: 'Kirim Notifikasi Pengingat ke HP (FR-19)',
+            tooltip: 'Kirim pengingat percobaan',
             onPressed: _kirimNotifikasiPengingat,
           ),
           // Tombol navigasi ke Estimasi Panen (FR-16)
@@ -808,7 +808,7 @@ class _JadwalListScreenState extends State<JadwalListScreen> {
         borderRadius: AppSpacing.roundedCard,
         child: InkWell(
           borderRadius: AppSpacing.roundedCard,
-          onTap: () => _bukaEditJadwal(jadwal),
+          onTap: () => _ubahStatusPelaksanaan(jadwal),
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.p16),
             child: Column(
@@ -861,33 +861,15 @@ class _JadwalListScreenState extends State<JadwalListScreen> {
                       ),
                     ),
 
-                    // Tombol status (FR-15: tap untuk ubah)
-                    GestureDetector(
-                      onTap: () => _ubahStatusPelaksanaan(jadwal),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 5),
-                        decoration: BoxDecoration(
-                          color: statusBgColor,
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                              color: statusColor.withValues(alpha: 0.3)),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(statusIcon, size: 14, color: statusColor),
-                            const SizedBox(width: 4),
-                            Text(
-                              jadwal.status.label,
-                              style: AppTextStyles.chipText.copyWith(
-                                fontSize: 11,
-                                color: statusColor,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+                    IconButton(
+                      icon: const Icon(Icons.edit_outlined, size: 20, color: AppColors.primary),
+                      tooltip: 'Edit Jadwal',
+                      onPressed: () => _bukaEditJadwal(jadwal),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.delete_outline, size: 20, color: AppColors.error),
+                      tooltip: 'Hapus Jadwal',
+                      onPressed: () => _konfirmasiHapus(jadwal),
                     ),
                   ],
                 ),
@@ -896,6 +878,11 @@ class _JadwalListScreenState extends State<JadwalListScreen> {
                 // Baris info tanggal dan aksi
                 Row(
                   children: [
+                    Expanded(child: Wrap(
+                      spacing: 4,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
                     // Tanggal pelaksanaan
                     Icon(
                       Icons.calendar_today_outlined,
@@ -949,29 +936,32 @@ class _JadwalListScreenState extends State<JadwalListScreen> {
                       ),
                     ],
 
-                    const Spacer(),
-
-                    // Tombol aksi: Edit & Hapus
-                    SizedBox(
-                      width: 32,
-                      height: 32,
-                      child: IconButton(
-                        padding: EdgeInsets.zero,
-                        icon: const Icon(Icons.edit_outlined,
-                            size: 18, color: AppColors.primary),
-                        tooltip: 'Edit Jadwal',
-                        onPressed: () => _bukaEditJadwal(jadwal),
-                      ),
-                    ),
-                    SizedBox(
-                      width: 32,
-                      height: 32,
-                      child: IconButton(
-                        padding: EdgeInsets.zero,
-                        icon: const Icon(Icons.delete_outline,
-                            size: 18, color: AppColors.error),
-                        tooltip: 'Hapus Jadwal',
-                        onPressed: () => _konfirmasiHapus(jadwal),
+                      ],
+                    )),
+                    const SizedBox(width: 8),
+                    Tooltip(
+                      message: 'Ubah status perawatan',
+                      child: Material(
+                        color: statusBgColor,
+                        borderRadius: BorderRadius.circular(20),
+                        child: InkWell(
+                          onTap: () => _ubahStatusPelaksanaan(jadwal),
+                          borderRadius: BorderRadius.circular(20),
+                          child: Container(
+                            constraints: const BoxConstraints(minHeight: 40),
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(color: statusColor.withValues(alpha: 0.3)),
+                            ),
+                            child: Row(mainAxisSize: MainAxisSize.min, children: [
+                              Icon(statusIcon, size: 14, color: statusColor),
+                              const SizedBox(width: 4),
+                              Text(jadwal.status.label, style: AppTextStyles.chipText.copyWith(fontSize: 11, color: statusColor)),
+                              Icon(Icons.arrow_drop_down, size: 18, color: statusColor),
+                            ]),
+                          ),
+                        ),
                       ),
                     ),
                   ],

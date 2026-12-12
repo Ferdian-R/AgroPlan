@@ -169,6 +169,24 @@ class DaftarLahanScreen extends StatelessWidget {
         builder: (context, provider, _) {
           final list = provider.lahanList;
 
+          if (list.isEmpty && provider.isLoading) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (list.isEmpty && provider.errorMessage != null) {
+            return Center(child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                const Icon(Icons.cloud_off_outlined, size: 42, color: AppColors.iconMuted),
+                const SizedBox(height: 12),
+                const Text('Data lahan belum dapat dimuat', textAlign: TextAlign.center),
+                const SizedBox(height: 8),
+                const Text('Periksa koneksi dan coba lagi. Data yang tersimpan tidak dihapus.', textAlign: TextAlign.center),
+                const SizedBox(height: 12),
+                FilledButton(onPressed: provider.loadDaftarLahan, child: const Text('Coba lagi')),
+              ]),
+            ));
+          }
+
           if (list.isEmpty) {
             return Center(
               child: Padding(

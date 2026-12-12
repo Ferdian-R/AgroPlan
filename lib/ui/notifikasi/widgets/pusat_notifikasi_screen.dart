@@ -142,7 +142,9 @@ class _PusatNotifikasiScreenState extends State<PusatNotifikasiScreen> {
           ),
           children: [
             // Banner Status FCM, Status Izin, & Firebase Installation ID (FID)
-            ValueListenableBuilder<AuthorizationStatus>(
+            ExpansionTile(
+              title: const Text('Info perangkat untuk pengujian'),
+              children: [ValueListenableBuilder<AuthorizationStatus>(
               valueListenable: FcmService.permissionStatusNotifier,
               builder: (context, authStatus, _) {
                 return ValueListenableBuilder<String?>(
@@ -150,15 +152,15 @@ class _PusatNotifikasiScreenState extends State<PusatNotifikasiScreen> {
                   builder: (context, fid, _) {
                     final isRegistered = fid != null && fid.isNotEmpty;
                     final statusIzinText = switch (authStatus) {
-                      AuthorizationStatus.authorized => 'Diizinkan (authorized)',
-                      AuthorizationStatus.provisional => 'Sementara (provisional)',
-                      AuthorizationStatus.denied => 'Ditolak (denied)',
+                      AuthorizationStatus.authorized => 'Diizinkan',
+                      AuthorizationStatus.provisional => 'Diizinkan sementara',
+                      AuthorizationStatus.denied => 'Tidak diizinkan',
                       AuthorizationStatus.deniedPermanently =>
-                        'Ditolak permanen (deniedPermanently)',
+                        'Tidak diizinkan di pengaturan perangkat',
                       AuthorizationStatus.notDetermined =>
                         FcmService.isFirebaseReady
                             ? 'Belum ditentukan'
-                            : 'Menunggu konfigurasi Firebase',
+                            : 'Belum siap',
                     };
 
                     return Container(
@@ -190,8 +192,8 @@ class _PusatNotifikasiScreenState extends State<PusatNotifikasiScreen> {
                                   children: [
                                     Text(
                                       isRegistered
-                                          ? 'Push Notification FCM Aktif'
-                                          : 'Pengingat Otomatis Berbasis FCM',
+                                          ? 'Perangkat terdaftar'
+                                          : 'Pengingat belum siap',
                                       style: AppTextStyles.cardTitle.copyWith(
                                         fontSize: 13.5,
                                         fontWeight: FontWeight.w700,
@@ -210,8 +212,8 @@ class _PusatNotifikasiScreenState extends State<PusatNotifikasiScreen> {
                                     const SizedBox(height: 3),
                                     Text(
                                       isRegistered
-                                          ? 'Perangkat terdaftar dengan Firebase Installation ID (FID). Pengingat dikirim otomatis oleh server atau dapat diuji melalui Firebase Console.'
-                                          : 'Pengingat rencana tanam, laporan kondisi lahan, dan jadwal perawatan dijadwalkan & dikirim melalui Firebase Cloud Messaging.',
+                                          ? 'Perangkat ini terdaftar untuk menerima pengingat.'
+                                          : 'Periksa koneksi dan izin notifikasi pada perangkat.',
                                       style: AppTextStyles.cardSubtitle.copyWith(
                                         fontSize: 12,
                                         color: AppColors.textPrimary,
@@ -301,6 +303,7 @@ class _PusatNotifikasiScreenState extends State<PusatNotifikasiScreen> {
                   },
                 );
               },
+            )],
             ),
             const SizedBox(height: AppSpacing.p20),
 
@@ -324,7 +327,7 @@ class _PusatNotifikasiScreenState extends State<PusatNotifikasiScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     _buildSectionHeader(
-                      'Riwayat Push Notification FCM',
+                      'Riwayat notifikasi',
                       badgeCount: combined.length,
                       badgeColor: const Color(0xFF019484),
                     ),
@@ -675,8 +678,8 @@ class _PusatNotifikasiScreenState extends State<PusatNotifikasiScreen> {
           const SizedBox(height: 12),
           Text(
             isHariIni
-                ? 'Hari ini (${siklus.formattedTanggalTanam}) adalah tanggal rencana penanaman ${siklus.komoditas}. Pengingat push FCM dijadwalkan oleh server.'
-                : 'Pengingat push FCM akan dikirim otomatis oleh server pada ${siklus.formattedTanggalTanam} (zona waktu Asia/Jakarta).',
+                ? 'Hari ini (${siklus.formattedTanggalTanam}) adalah tanggal rencana penanaman ${siklus.komoditas}.'
+                : 'Pengingat rencana tanam pada ${siklus.formattedTanggalTanam}.',
             style: AppTextStyles.cardSubtitle.copyWith(
               fontSize: 12.5,
               color: AppColors.textPrimary,
@@ -698,7 +701,7 @@ class _PusatNotifikasiScreenState extends State<PusatNotifikasiScreen> {
                   ),
                   icon: const Icon(Icons.send_rounded, size: 15),
                   label: const Text(
-                    'Uji Push FCM via Server',
+                    'Kirim pengingat percobaan',
                     style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
                   ),
                   onPressed: () => _kirimUjiFcm(
@@ -770,7 +773,7 @@ class _PusatNotifikasiScreenState extends State<PusatNotifikasiScreen> {
           ),
           const SizedBox(height: 6),
           Text(
-            'Buat siklus tanam baru dan tentukan tanggal rencana tanamnya agar server menjadwalkan pengingat FCM otomatis.',
+            'Buat siklus tanam dan tentukan tanggal rencana tanam untuk mendapatkan pengingat.',
             style: AppTextStyles.cardSubtitle.copyWith(fontSize: 12.5),
             textAlign: TextAlign.center,
           ),

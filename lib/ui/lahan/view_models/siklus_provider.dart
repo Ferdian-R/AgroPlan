@@ -11,6 +11,7 @@ class SiklusProvider extends ChangeNotifier {
   List<SiklusTanam> _siklusList = [];
   bool _isLoading = false;
   String? _errorMessage;
+  int _generation = 0;
 
   SiklusProvider({SiklusRepository? repository, bool autoLoad = true})
     : _repository = repository ?? MockSiklusRepository() {
@@ -20,6 +21,7 @@ class SiklusProvider extends ChangeNotifier {
   }
 
   void clearData() {
+    _generation++;
     _siklusList = [];
     _isLoading = false;
     _errorMessage = null;
@@ -32,15 +34,19 @@ class SiklusProvider extends ChangeNotifier {
 
   /// Memuat seluruh daftar siklus tanam dari repository
   Future<void> loadDaftarSiklus() async {
+    final generation = _generation;
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
 
     try {
-      _siklusList = await _repository.getDaftarSiklus();
+      final result = await _repository.getDaftarSiklus();
+      if (generation != _generation) return;
+      _siklusList = result;
       _isLoading = false;
       notifyListeners();
     } catch (e) {
+      if (generation != _generation) return;
       _isLoading = false;
       _errorMessage = 'Gagal memuat data siklus: $e';
       notifyListeners();

@@ -37,12 +37,14 @@ class PerawatanProvider extends ChangeNotifier {
   List<JadwalPerawatan> get _jadwalList => _repository.jadwalList;
   bool _isLoading = false;
   String? _errorMessage;
+  int _generation = 0;
 
   List<JadwalPerawatan> get jadwalList => List.unmodifiable(_jadwalList);
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
 
   void clearData() {
+    _generation++;
     _repository.clearData();
     _isLoading = false;
     _errorMessage = null;
@@ -66,19 +68,24 @@ class PerawatanProvider extends ChangeNotifier {
 
   /// Memuat jadwal perawatan langsung dari REST API MySQL backend
   Future<void> loadJadwalDariApi({int? idLahan, int? idSiklus}) async {
+    final generation = _generation;
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
 
     try {
       final data = await _repository.load(idLahan: idLahan, idSiklus: idSiklus);
+      if (generation != _generation) return;
       _repository.terapkanHasil(data);
     } catch (e) {
+      if (generation != _generation) return;
       debugPrint('⚠️ PerawatanProvider.loadJadwalDariApi fallback: $e');
       _errorMessage = 'Gagal memuat jadwal. Periksa koneksi atau sesi Anda.';
     } finally {
-      _isLoading = false;
-      notifyListeners();
+      if (generation == _generation) {
+        _isLoading = false;
+        notifyListeners();
+      }
     }
   }
 

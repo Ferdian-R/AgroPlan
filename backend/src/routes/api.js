@@ -34,9 +34,10 @@ router.get('/auth/me', c.profile);
 
 // ── 2. Modul 1: Manajemen Lahan & Siklus Tanam ──
 router.get('/lahan', c.listLahan);
+router.get('/lahan/:id/foto', c.getLahanFoto);
 router.get('/lahan/:id', c.getLahan);
-router.post('/lahan', c.createLahan);
-router.put('/lahan/:id', c.updateLahan);
+router.post('/lahan', upload.single('foto'), c.createLahan);
+router.put('/lahan/:id', upload.single('foto'), c.updateLahan);
 router.delete('/lahan/:id', c.deleteLahan);
 
 router.get('/siklus', c.listSiklus);

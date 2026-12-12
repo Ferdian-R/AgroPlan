@@ -40,6 +40,9 @@ class ApiLaporanRepository implements LaporanRepository {
   Future<bool> tambahLaporan(LaporanKondisi laporan) async {
     if (laporan.idSiklus == null) throw Exception('Pilih siklus tanam yang aktif.');
     try {
+      if (laporan.fotoUrl != null && laporan.fotoUrl!.isNotEmpty && !File(laporan.fotoUrl!).existsSync()) {
+        throw const FormatException('Foto tidak ditemukan. Pilih kembali foto Anda.');
+      }
       // Jika ada file foto lokal, kirim via multipart
       if (laporan.fotoUrl != null &&
           laporan.fotoUrl!.isNotEmpty &&
@@ -78,6 +81,8 @@ class ApiLaporanRepository implements LaporanRepository {
           return true;
         }
       }
+    } on FormatException {
+      rethrow;
     } catch (e) {
       debugPrint('⚠️ ApiLaporanRepository.tambahLaporan gagal: $e');
     }

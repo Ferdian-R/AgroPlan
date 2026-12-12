@@ -6,6 +6,8 @@ const select=queries.selectLaporanKondisi1;
 const safePath=(name)=>{if(!name || !/^[a-f0-9]{32}\.(jpg|png|webp)$/.test(name))return null;return path.join(dir,name);};
 const erase=async name=>{const p=safePath(name);if(p)await fs.unlink(p).catch(e=>{if(e.code!=='ENOENT')console.error('Gagal membersihkan foto:',e.code);});};
 exports.erase=erase;
+exports.savePhoto=save;
+exports.safePhotoPath=safePath;
 async function save(file){if(!file)return null;const b=file.buffer;let ext;if(b.length>=3&&b[0]===255&&b[1]===216&&b[2]===255)ext='jpg';else if(b.length>=8&&b.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])))ext='png';else if(b.length>=12&&b.toString('ascii',0,4)==='RIFF'&&b.toString('ascii',8,12)==='WEBP')ext='webp';else fail(400,'Isi foto harus JPEG, PNG, atau WebP.');if(file.mimetype!==({jpg:'image/jpeg',png:'image/png',webp:'image/webp'})[ext])fail(400,'Jenis foto tidak sesuai isi.');await fs.mkdir(dir,{recursive:true});const name=crypto.randomBytes(16).toString('hex')+'.'+ext;await fs.writeFile(safePath(name),b,{flag:'wx'});return name;}
 exports.list=async(user,f)=>{let sql=select;const p=[user];if(f.id_lahan){sql+=queries.andP1;p.push(v.id(f.id_lahan));}if(f.id_siklus){sql+=queries.andP2;p.push(v.id(f.id_siklus));}return query(sql+queries.orderBy1,p);};
 async function get(user,id,c){const rows=await query(select+queries.andP3+(c?queries.forUpdate1:''),[user,v.id(id)],c);if(!rows.length)fail(404,'Laporan tidak ditemukan.');return rows[0];}exports.get=get;

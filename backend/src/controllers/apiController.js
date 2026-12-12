@@ -48,11 +48,16 @@ exports.getLahan = asyncRoute(async (req, res) =>
   respond(res, await lahan.get(req.userId, req.params.id))
 );
 exports.createLahan = asyncRoute(async (req, res) =>
-  respond(res, await lahan.create(req.userId, req.body), 'Lahan ditambahkan.', 201)
+  respond(res, await lahan.create(req.userId, req.body, req.file), 'Lahan ditambahkan.', 201)
 );
 exports.updateLahan = asyncRoute(async (req, res) =>
-  respond(res, await lahan.update(req.userId, req.params.id, req.body), 'Lahan diperbarui.')
+  respond(res, await lahan.update(req.userId, req.params.id, req.body, req.file), 'Lahan diperbarui.')
 );
+exports.getLahanFoto = asyncRoute(async (req, res) => {
+  const filePath = await lahan.photo(req.userId, req.params.id);
+  res.set('Cache-Control', 'private, no-store');
+  res.sendFile(filePath);
+});
 exports.deleteLahan = asyncRoute(async (req, res) => {
   await lahan.remove(req.userId, req.params.id);
   respond(res, null, 'Lahan dihapus.');

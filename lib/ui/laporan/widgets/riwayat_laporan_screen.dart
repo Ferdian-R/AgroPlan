@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:agroplan/ui/core/widgets/load_error_view.dart';
 import 'package:agroplan/data/services/api_service.dart';
 import 'package:provider/provider.dart';
 import 'package:agroplan/domain/models/laporan_kondisi.dart';
@@ -44,6 +45,12 @@ class _RiwayatLaporanScreenState extends State<RiwayatLaporanScreen> {
       ),
       body: Consumer<LaporanProvider>(
         builder: (context, provider, _) {
+          if (provider.laporanList.isEmpty && provider.isLoading) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (provider.laporanList.isEmpty && provider.errorMessage != null) {
+            return LoadErrorView(label: 'Riwayat laporan', onRetry: provider.loadDaftarLaporan);
+          }
           List<SiklusTanam> daftarSiklus = const [];
           try {
             daftarSiklus = context.watch<SiklusProvider>().siklusList;

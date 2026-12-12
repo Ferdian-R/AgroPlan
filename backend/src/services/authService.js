@@ -419,5 +419,5 @@ exports.googleLogin = async (body) => {
 exports.profile = async (id) => {
   const rows = await store.query(queries.selectPengguna2, [id]);
   if (!rows.length) fail(401, 'Akun tidak ditemukan.');
-  return rows[0];
+  return sanitizeUser(rows[0]);
 };

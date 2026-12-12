@@ -47,6 +47,16 @@ class AuthProvider extends ChangeNotifier {
   String? get pendingVerificationEmail => _pendingVerificationEmail;
   bool get requiresEmailVerification => _requiresEmailVerification;
 
+  bool _verified(dynamic value, {bool fallback = true}) {
+    if (value is bool) return value;
+    if (value is num) return value != 0;
+    if (value is String) {
+      if (value == '1' || value.toLowerCase() == 'true') return true;
+      if (value == '0' || value.toLowerCase() == 'false') return false;
+    }
+    return fallback;
+  }
+
   void _applyAuthenticatedSession(
     Map<dynamic, dynamic>? userData, {
     String? fallbackName,
@@ -71,7 +81,7 @@ class AuthProvider extends ChangeNotifier {
         (_userEmail?.split('@').first);
     _userPhone = (userData?['nomor_hp'] as String?) ?? fallbackPhone;
     _authProviderName = userData?['auth_provider'] as String? ?? 'local';
-    _emailVerified = (userData?['email_verified'] as bool?) ?? true;
+    _emailVerified = _verified(userData?['email_verified']);
     _isLoading = false;
     notifyListeners();
 
@@ -398,7 +408,7 @@ class AuthProvider extends ChangeNotifier {
           _userEmail = data['email'] as String? ?? _userEmail;
           _userPhone = data['nomor_hp'] as String? ?? _userPhone;
           _authProviderName = data['auth_provider'] as String? ?? _authProviderName;
-          _emailVerified = (data['email_verified'] as bool?) ?? _emailVerified;
+          _emailVerified = _verified(data['email_verified'], fallback: _emailVerified);
           notifyListeners();
           return true;
         }
@@ -419,18 +429,19 @@ class AuthProvider extends ChangeNotifier {
     if (savedToken == null) return false;
 
     ApiService.setToken(savedToken);
+    var invalidToken = false;
     try {
       final response = await _repository.getProfile();
       if (response.statusCode == 200) {
         final data = response.body is Map ? response.body['data'] : null;
         if (data is Map) {
-          _isAuthenticated = true;
           _userId = data['id_pengguna'] as int?;
           _userName = data['nama'] as String?;
           _userEmail = data['email'] as String?;
           _userPhone = data['nomor_hp'] as String?;
           _authProviderName = data['auth_provider'] as String? ?? 'local';
-          _emailVerified = (data['email_verified'] as bool?) ?? true;
+          _emailVerified = _verified(data['email_verified']);
+          _isAuthenticated = true;
           notifyListeners();
           if (_userId != null) {
             unawaited(FcmService.syncDeviceForUser(_userId!));
@@ -438,13 +449,15 @@ class AuthProvider extends ChangeNotifier {
           return true;
         }
       }
+      invalidToken = response.statusCode == 401 || response.statusCode == 403;
     } catch (e) {
       debugPrint('AuthProvider.restoreSession: $e');
     }
 
-    // Token tidak valid/kedaluwarsa atau server tidak terjangkau -> bersihkan sesi lokal
+    // Gangguan jaringan tidak membuktikan token tidak valid; jangan hapus sesi tersimpan.
     ApiService.setToken(null);
-    await _sessionStorage.clearToken();
+    _isAuthenticated = false;
+    if (invalidToken) await _sessionStorage.clearToken();
     return false;
   }
 

@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:agroplan/data/services/api_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -555,7 +556,7 @@ class _TambahLahanScreenState extends State<TambahLahanScreen> {
       return Image.asset(path, fit: BoxFit.cover);
     }
     if (kIsWeb || path.startsWith('http://') || path.startsWith('https://') || path.startsWith('blob:')) {
-      return Image.network(path, fit: BoxFit.cover);
+      return Image.network(path, headers: ApiService.headersForUrl(path), fit: BoxFit.cover);
     }
     return Image.file(File(path), fit: BoxFit.cover);
   }

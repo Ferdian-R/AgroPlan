@@ -10,6 +10,7 @@ class LahanProvider extends ChangeNotifier {
   List<Lahan> _lahanList = [];
   bool _isLoading = false;
   String? _errorMessage;
+  int _generation = 0;
 
   LahanProvider({LahanRepository? repository, bool autoLoad = true})
       : _repository = repository ?? MockLahanRepository() {
@@ -19,6 +20,7 @@ class LahanProvider extends ChangeNotifier {
   }
 
   void clearData() {
+    _generation++;
     _lahanList = [];
     _isLoading = false;
     _errorMessage = null;
@@ -31,15 +33,19 @@ class LahanProvider extends ChangeNotifier {
 
   /// Memuat daftar lahan dari repository
   Future<void> loadDaftarLahan() async {
+    final generation = _generation;
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
 
     try {
-      _lahanList = await _repository.getDaftarLahan();
+      final result = await _repository.getDaftarLahan();
+      if (generation != _generation) return;
+      _lahanList = result;
       _isLoading = false;
       notifyListeners();
     } catch (e) {
+      if (generation != _generation) return;
       _isLoading = false;
       _errorMessage = 'Gagal memuat data lahan: ${e.toString()}';
       notifyListeners();

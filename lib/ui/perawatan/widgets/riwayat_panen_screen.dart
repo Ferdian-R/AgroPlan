@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:agroplan/ui/core/widgets/load_error_view.dart';
 import 'package:provider/provider.dart';
 import 'package:agroplan/domain/models/riwayat_panen.dart';
 import 'package:agroplan/ui/perawatan/view_models/panen_provider.dart';
@@ -150,6 +151,13 @@ class RiwayatPanenScreen extends StatelessWidget {
       body: Consumer<PanenProvider>(
         builder: (context, provider, _) {
           final list = provider.riwayatList;
+
+          if (list.isEmpty && provider.isLoading) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (list.isEmpty && provider.errorMessage != null) {
+            return LoadErrorView(label: 'Riwayat panen', onRetry: provider.loadRiwayatPanen);
+          }
 
           if (list.isEmpty) {
             return _buildEmptyState(context);

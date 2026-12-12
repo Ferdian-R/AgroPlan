@@ -74,13 +74,14 @@ class Lahan {
     };
   }
 
+  static const _unchanged = Object();
   Lahan copyWith({
     int? idLahan,
     String? namaLahan,
     double? luasLahan,
     String? komoditasUtama,
     String? lokasi,
-    String? fotoUrl,
+    Object? fotoUrl = _unchanged,
     DateTime? tanggalDibuat,
     DateTime? tanggalDiubah,
   }) {
@@ -90,7 +91,7 @@ class Lahan {
       luasLahan: luasLahan ?? this.luasLahan,
       komoditasUtama: komoditasUtama ?? this.komoditasUtama,
       lokasi: lokasi ?? this.lokasi,
-      fotoUrl: fotoUrl ?? this.fotoUrl,
+      fotoUrl: identical(fotoUrl, _unchanged) ? this.fotoUrl : fotoUrl as String?,
       tanggalDibuat: tanggalDibuat ?? this.tanggalDibuat,
       tanggalDiubah: tanggalDiubah ?? this.tanggalDiubah,
     );

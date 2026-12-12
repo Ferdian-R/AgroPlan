@@ -19,6 +19,7 @@ class PanenProvider extends ChangeNotifier {
   List<RiwayatPanen> _riwayatList = [];
   bool _isLoading = false;
   String? _errorMessage;
+  int _generation = 0;
   int _idCounter = 10;
 
   PanenProvider({PanenRepository? repository, bool autoLoad = true})
@@ -29,6 +30,7 @@ class PanenProvider extends ChangeNotifier {
   }
 
   void clearData() {
+    _generation++;
     _riwayatList = [];
     _isLoading = false;
     _errorMessage = null;
@@ -48,16 +50,19 @@ class PanenProvider extends ChangeNotifier {
 
   /// Memuat daftar riwayat panen dari repository
   Future<void> loadRiwayatPanen() async {
+    final generation = _generation;
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
 
     try {
       final list = await _repository.getRiwayatPanen();
+      if (generation != _generation) return;
       _riwayatList = List<RiwayatPanen>.from(list);
       _isLoading = false;
       notifyListeners();
     } catch (e) {
+      if (generation != _generation) return;
       _isLoading = false;
       _errorMessage = 'Gagal memuat riwayat panen: $e';
       notifyListeners();

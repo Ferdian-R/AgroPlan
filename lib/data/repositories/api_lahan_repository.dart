@@ -1,5 +1,9 @@
 import 'package:agroplan/data/services/api_service.dart';
 import 'dart:convert';
+import 'dart:io';
+import 'package:flutter/services.dart';
+import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
 import 'package:flutter/foundation.dart';
 import 'package:agroplan/domain/models/lahan.dart';
 import 'package:agroplan/config/api_config.dart';
@@ -11,6 +15,47 @@ class ApiLahanRepository implements LahanRepository {
   ApiLahanRepository({ApiService? service}) : _service = service ?? const ApiService();
   final ApiService _service;
 
+  Lahan _parseLahan(Map<String, dynamic> json) {
+    final row = Map<String, dynamic>.from(json);
+    if (row['foto_lahan'] != null && row['foto_lahan'].toString().isNotEmpty) {
+      row['foto_url'] = '${ApiConfig.lahan}/${row['id_lahan']}/foto?v=${Uri.encodeComponent(row['foto_lahan'].toString())}';
+    }
+    return Lahan.fromJson(row);
+  }
+
+  Future<bool> _simpan(Lahan lahan, {required bool edit}) async {
+    final uri = Uri.parse(edit ? '${ApiConfig.lahan}/${lahan.idLahan}' : ApiConfig.lahan);
+    final request = _service.multipart(edit ? 'PUT' : 'POST', uri);
+    request.fields.addAll({
+      'nama_lahan': lahan.namaLahan,
+      'lokasi': lahan.lokasi ?? 'Lokasi',
+      'luas_lahan': lahan.luasLahan.toString(),
+      'komoditas_utama': lahan.komoditasUtama,
+      if (!edit) 'jenis_tanah': 'Aluvial',
+    });
+    final photo = lahan.fotoUrl;
+    if (photo == null || photo.isEmpty) {
+      if (edit) request.fields['hapus_foto'] = 'true';
+    } else if (photo.startsWith('assets/')) {
+      final data = await rootBundle.load(photo);
+      final bytes = data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+      request.files.add(http.MultipartFile.fromBytes('foto', bytes,
+          filename: 'lahan.webp', contentType: MediaType('image', 'webp')));
+    } else if (!photo.startsWith('http://') && !photo.startsWith('https://')) {
+      final bytes = await File(photo).readAsBytes();
+      final type = bytes.length >= 12 && ascii.decode(bytes.sublist(0, 4), allowInvalid: true) == 'RIFF'
+          ? 'webp' : bytes.length >= 8 && bytes[0] == 137 && bytes[1] == 80 ? 'png' : 'jpeg';
+      request.files.add(http.MultipartFile.fromBytes('foto', bytes,
+          filename: 'lahan.$type', contentType: MediaType('image', type)));
+    }
+    final response = await request.send().timeout(const Duration(seconds: 15));
+    if (response.statusCode == 200 || response.statusCode == 201) return true;
+    if (response.statusCode == 401) {
+      throw Exception('Sesi login tidak valid atau sudah berakhir. Silakan keluar dan masuk kembali.');
+    }
+    throw Exception('Gagal menyimpan lahan (HTTP ${response.statusCode}).');
+  }
+
 
   @override
   Future<List<Lahan>> getDaftarLahan() async {
@@ -21,10 +66,10 @@ class ApiLahanRepository implements LahanRepository {
       if (response.statusCode == 200) {
         final jsonBody = json.decode(response.body);
         final List<dynamic> data = jsonBody['data'] ?? [];
-        return data.map((item) => Lahan.fromJson(item as Map<String, dynamic>)).toList();
+        return data.map((item) => _parseLahan(item as Map<String, dynamic>)).toList();
       }
     } catch (e) {
-      debugPrint('⚠️ ApiLahanRepository.getDaftarLahan gagal: $e');
+      debugPrint('âš ï¸ ApiLahanRepository.getDaftarLahan gagal: $e');
     }
     throw Exception('Gagal mengakses server. Periksa koneksi atau sesi Anda.');
   }
@@ -37,61 +82,22 @@ class ApiLahanRepository implements LahanRepository {
 
       if (response.statusCode == 200) {
         final jsonBody = json.decode(response.body);
-        return Lahan.fromJson(jsonBody['data'] as Map<String, dynamic>);
+        return _parseLahan(jsonBody['data'] as Map<String, dynamic>);
       }
     } catch (e) {
-      debugPrint('⚠️ ApiLahanRepository.getDetailLahan gagal: $e');
+      debugPrint('âš ï¸ ApiLahanRepository.getDetailLahan gagal: $e');
     }
     throw Exception('Gagal mengakses server. Periksa koneksi atau sesi Anda.');
   }
 
   @override
   Future<bool> tambahLahan(Lahan lahan) async {
-    try {
-      final response = await _service.post(
-            Uri.parse(ApiConfig.lahan),
-            headers: {'Content-Type': 'application/json'},
-            body: json.encode({
-              'nama_lahan': lahan.namaLahan,
-              'lokasi': lahan.lokasi ?? 'Lokasi',
-              'luas_lahan': lahan.luasLahan,
-              'jenis_tanah': 'Aluvial',
-              'komoditas_utama': lahan.komoditasUtama,
-                          }),
-          )
-          .timeout(const Duration(seconds: 4));
-
-      if (response.statusCode == 201 || response.statusCode == 200) {
-        return true;
-      }
-    } catch (e) {
-      debugPrint('⚠️ ApiLahanRepository.tambahLahan gagal: $e');
-    }
-    throw Exception('Gagal mengakses server. Periksa koneksi atau sesi Anda.');
+    return _simpan(lahan, edit: false);
   }
 
   @override
   Future<bool> updateLahan(Lahan lahan) async {
-    try {
-      final response = await _service.put(
-            Uri.parse('${ApiConfig.lahan}/${lahan.idLahan}'),
-            headers: {'Content-Type': 'application/json'},
-            body: json.encode({
-              'nama_lahan': lahan.namaLahan,
-              'lokasi': lahan.lokasi,
-              'luas_lahan': lahan.luasLahan,
-              'komoditas_utama': lahan.komoditasUtama,
-            }),
-          )
-          .timeout(const Duration(seconds: 4));
-
-      if (response.statusCode == 200) {
-        return true;
-      }
-    } catch (e) {
-      debugPrint('⚠️ ApiLahanRepository.updateLahan gagal: $e');
-    }
-    throw Exception('Gagal mengakses server. Periksa koneksi atau sesi Anda.');
+    return _simpan(lahan, edit: true);
   }
 
   @override
@@ -104,7 +110,7 @@ class ApiLahanRepository implements LahanRepository {
         return true;
       }
     } catch (e) {
-      debugPrint('⚠️ ApiLahanRepository.hapusLahan gagal: $e');
+      debugPrint('âš ï¸ ApiLahanRepository.hapusLahan gagal: $e');
     }
     throw Exception('Gagal mengakses server. Periksa koneksi atau sesi Anda.');
   }

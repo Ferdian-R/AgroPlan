@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:agroplan/data/services/api_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'dart:async';
@@ -212,12 +213,12 @@ class DetailLahanScreen extends StatelessWidget {
         actions: [
           IconButton(
             icon: const Icon(Icons.edit_outlined, color: AppColors.primary),
-            tooltip: 'Ubah Data Lahan (FR-03)',
+            tooltip: 'Ubah data lahan',
             onPressed: () => _bukaEdit(context, currentLahan),
           ),
           IconButton(
             icon: const Icon(Icons.delete_outline, color: AppColors.error),
-            tooltip: 'Hapus Lahan (FR-04)',
+            tooltip: 'Hapus lahan',
             onPressed: () => _konfirmasiHapus(context, currentLahan),
           ),
         ],
@@ -708,7 +709,7 @@ class DetailLahanScreen extends StatelessWidget {
       return Image.asset(path, fit: BoxFit.cover);
     }
     if (kIsWeb || path.startsWith('http://') || path.startsWith('https://') || path.startsWith('blob:')) {
-      return Image.network(path, fit: BoxFit.cover);
+      return Image.network(path, headers: ApiService.headersForUrl(path), fit: BoxFit.cover);
     }
     return Image.file(File(path), fit: BoxFit.cover);
   }

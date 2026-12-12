@@ -26,9 +26,12 @@ class InMemorySessionStorage extends SessionStorage {
 
 class MockAuthApiService extends ApiService {
   final List<String> paths = [];
+  Object emailVerified = true;
+  bool networkDown = false;
 
   @override
   Future<http.Response> get(Uri uri) async {
+    if (networkDown) throw Exception('Jaringan terputus');
     paths.add(uri.path);
     if (uri.path.endsWith('/auth/me') && ApiService.authorizationHeaders.isNotEmpty) {
       return http.Response(
@@ -39,7 +42,7 @@ class MockAuthApiService extends ApiService {
             'nama': 'Adinda Queen',
             'email': 'adindaqueen1996@gmail.com',
             'auth_provider': 'google',
-            'email_verified': true,
+            'email_verified': emailVerified,
           },
         }),
         200,
@@ -270,6 +273,7 @@ void main() {
 
     // Simulasi aplikasi ditutup (RAM kosong, tapi storage masih punya token)
     ApiService.setToken(null);
+    api.emailVerified = 1; // MySQL dapat mengembalikan TINYINT sebagai angka.
     final vm2 = AuthProvider(
       repository: AuthRepository(service: api),
       googleAuthService: FakeGoogleAuthService(),
@@ -278,11 +282,26 @@ void main() {
     expect(await vm2.restoreSession(), isTrue);
     expect(vm2.isAuthenticated, isTrue);
     expect(vm2.userEmail, 'adindaqueen1996@gmail.com');
+    expect(vm2.emailVerified, isTrue);
+    expect(ApiService.authorizationHeaders['Authorization'], 'Bearer jwt-google-token');
 
     // Logout menghapus token dari storage
     vm2.logout();
     expect(storage.savedToken, isNull);
     vm1.dispose();
     vm2.dispose();
+  });
+
+  test('gangguan jaringan saat restore tidak menghapus token tersimpan', () async {
+    final storage = InMemorySessionStorage()..savedToken = 'token-tersimpan';
+    final api = MockAuthApiService()..networkDown = true;
+    final vm = AuthProvider(repository: AuthRepository(service: api), sessionStorage: storage);
+    expect(await vm.restoreSession(), isFalse);
+    expect(vm.isAuthenticated, isFalse);
+    expect(storage.savedToken, 'token-tersimpan');
+    api.networkDown = false;
+    expect(await vm.restoreSession(), isTrue);
+    expect(vm.isAuthenticated, isTrue);
+    vm.dispose();
   });
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:agroplan/ui/core/widgets/load_error_view.dart';
 import 'package:provider/provider.dart';
 import 'package:agroplan/domain/models/siklus_tanam.dart';
 import 'package:agroplan/ui/lahan/view_models/siklus_provider.dart';
@@ -45,6 +46,12 @@ class DaftarSiklusScreen extends StatelessWidget {
         body: Consumer<SiklusProvider>(
           builder: (context, provider, _) {
             final semuaSiklus = provider.siklusList;
+            if (semuaSiklus.isEmpty && provider.isLoading) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            if (semuaSiklus.isEmpty && provider.errorMessage != null) {
+              return LoadErrorView(label: 'Data siklus', onRetry: provider.loadDaftarSiklus);
+            }
             final aktifList = semuaSiklus.where((s) => s.isBerjalan).toList();
             final selesaiList = semuaSiklus.where((s) => !s.isBerjalan).toList();
 
@@ -309,7 +316,7 @@ class DaftarSiklusScreen extends StatelessWidget {
                           child: Text(
                             siklus.isJadwalTanamHariIni
                                 ? 'Pengingat aktif: Jadwal rencana tanam hari ini!'
-                                : 'Pengingat push FCM terjadwal pada ${siklus.formattedTanggalTanam} (Asia/Jakarta)',
+                                : 'Pengingat tanam pada ${siklus.formattedTanggalTanam}',
                             style: TextStyle(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w600,

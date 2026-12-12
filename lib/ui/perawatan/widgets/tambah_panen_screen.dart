@@ -313,7 +313,7 @@ class _TambahPanenScreenState extends State<TambahPanenScreen> {
                           const SizedBox(width: 10),
                           Expanded(
                             child: Text(
-                              'Pencatatan hasil panen akan otomatis menutup status siklus tanam aktif menjadi Selesai (FR-18).',
+                              'Setelah hasil panen disimpan, siklus tanam ini akan selesai.',
                               style: AppTextStyles.cardSubtitle.copyWith(
                                 color: AppColors.primary,
                                 fontSize: 12,

@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:agroplan/data/services/api_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:agroplan/domain/models/lahan.dart';
@@ -149,6 +150,7 @@ class LandCard extends StatelessWidget {
         url.startsWith('blob:')) {
       return Image.network(
         url,
+        headers: ApiService.headersForUrl(url),
         fit: BoxFit.cover,
         errorBuilder: (_, _, _) => _buildPhotoFallback(),
       );

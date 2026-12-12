@@ -340,7 +340,11 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Pusat Notifikasi'), findsOneWidget);
+      await tester.tap(find.text('Info perangkat untuk pengujian'));
+      await tester.pumpAndSettle();
       expect(find.text('Salin Installation ID'), findsOneWidget);
+      await tester.tap(find.text('Info perangkat untuk pengujian'));
+      await tester.pumpAndSettle();
       final listScrollable = find.byType(Scrollable).first;
       await tester.scrollUntilVisible(
         find.text('Rencana Tanam Tomat'),

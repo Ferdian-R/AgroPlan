@@ -10,6 +10,7 @@ class LaporanProvider extends ChangeNotifier {
   List<LaporanKondisi> _laporanList = [];
   bool _isLoading = false;
   String? _errorMessage;
+  int _generation = 0;
 
   LaporanProvider({LaporanRepository? repository, bool autoLoad = true})
       : _repository = repository ?? MockLaporanRepository() {
@@ -19,6 +20,7 @@ class LaporanProvider extends ChangeNotifier {
   }
 
   void clearData() {
+    _generation++;
     _laporanList = [];
     _isLoading = false;
     _errorMessage = null;
@@ -51,15 +53,19 @@ class LaporanProvider extends ChangeNotifier {
 
   /// Memuat riwayat laporan kondisi dari repository
   Future<void> loadDaftarLaporan() async {
+    final generation = _generation;
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
 
     try {
-      _laporanList = await _repository.getDaftarLaporan();
+      final result = await _repository.getDaftarLaporan();
+      if (generation != _generation) return;
+      _laporanList = result;
       _isLoading = false;
       notifyListeners();
     } catch (e) {
+      if (generation != _generation) return;
       _isLoading = false;
       _errorMessage = 'Gagal memuat riwayat laporan: $e';
       notifyListeners();

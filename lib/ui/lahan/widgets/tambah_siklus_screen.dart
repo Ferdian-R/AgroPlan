@@ -166,9 +166,9 @@ class _TambahSiklusScreenState extends State<TambahSiklusScreen> {
     if (success) {
       final isHariIni = siklusBaru.isJadwalTanamHariIni;
       final infoPengingat = isHariIni
-          ? 'Pengingat push notification FCM untuk rencana tanam hari ini dikelola oleh server AgroPlan.'
+          ? 'Pengingat akan dikirim saat jadwal pengingat diperiksa.'
           : (siklusBaru.isRencanaTanamMendatang
-              ? 'Pengingat push notification FCM otomatis dijadwalkan oleh server pada ${siklusBaru.formattedTanggalTanam} (Asia/Jakarta).'
+              ? 'Pengingat rencana tanam akan dikirim pada ${siklusBaru.formattedTanggalTanam}.'
               : 'Jadwal perawatan otomatis telah dibuat sesuai panduan budidaya.');
 
       // ──────────────── 4. FEEDBACK: Dialog Sukses ────────────────
@@ -541,10 +541,10 @@ class _TambahSiklusScreenState extends State<TambahSiklusScreen> {
     final String pesan;
     if (selected == today) {
       pesan =
-          'Pengingat otomatis: Notifikasi rencana tanam hari ini akan langsung dikirim saat siklus disimpan.';
+          'Pengingat tanam hari ini akan dikirim saat jadwal pengingat diperiksa.';
     } else if (selected.isAfter(today)) {
       pesan =
-          'Pengingat otomatis (FR-06): Notifikasi akan dikirim pada ${_formatTanggal(selected)} pukul 07:00 dan H-1 pukul 19:00.';
+          'Pengingat rencana tanam akan dikirim pada ${_formatTanggal(selected)}.';
     } else {
       pesan =
           'Tanggal rencana tanam sudah lewat; siklus akan langsung dihitung sebagai HST berjalan.';

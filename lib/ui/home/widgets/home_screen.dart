@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:agroplan/data/services/api_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -206,8 +207,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 icon: const Icon(Icons.send_rounded, size: 18),
                 label: Text(
                   siklusAktif.isNotEmpty
-                      ? 'Uji Push FCM Tanam "${siklusAktif.first.komoditas}"'
-                      : 'Uji Push Notification FCM via Server',
+                      ? 'Kirim pengingat percobaan "${siklusAktif.first.komoditas}"'
+                      : 'Kirim pengingat percobaan',
                 ),
                 onPressed: () async {
                   final first = siklusAktif.isNotEmpty ? siklusAktif.first : null;
@@ -220,7 +221,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         : 'Pengingat Tanam AgroPlan',
                     body: first != null
                         ? 'Rencana tanam ${first.komoditas} di ${first.namaLahan} (${first.formattedTanggalTanam}).'
-                        : 'Push notification FCM siap aktif saat Anda menjadwalkan siklus tanam baru.',
+                        : 'Ini adalah pengingat percobaan dari AgroPlan.',
                   );
                   if (ctx.mounted) {
                     Navigator.pop(ctx);
@@ -939,7 +940,25 @@ class _HomeScreenState extends State<HomeScreen> {
 
         const SizedBox(height: 12),
 
-        if (daftarLahan.isEmpty)
+        if (daftarLahan.isEmpty && context.watch<LahanProvider>().isLoading)
+          const Padding(
+            padding: EdgeInsets.all(24),
+            child: Center(child: CircularProgressIndicator()),
+          )
+        else if (daftarLahan.isEmpty && context.watch<LahanProvider>().errorMessage != null)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Card(child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(children: [
+                const Icon(Icons.cloud_off_outlined, color: AppColors.iconMuted),
+                const SizedBox(height: 8),
+                const Text('Data lahan belum dapat dimuat. Periksa koneksi Anda.', textAlign: TextAlign.center),
+                TextButton(onPressed: () => context.read<LahanProvider>().loadDaftarLahan(), child: const Text('Coba lagi')),
+              ]),
+            )),
+          )
+        else if (daftarLahan.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Container(
@@ -1010,10 +1029,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
   /// Kartu Lahan Modern dengan foto, badge, status, dan tombol aksi
   Widget _buildModernLandCard(BuildContext context, Lahan lahan) {
-    final bool isPadi = lahan.komoditasUtama.toLowerCase().contains('padi');
     final String imageAsset = (lahan.fotoUrl != null && lahan.fotoUrl!.isNotEmpty)
         ? lahan.fotoUrl!
-        : (isPadi ? 'assets/images/lahan_padi.webp' : 'assets/images/lahan_jagung.webp');
+        : '';
 
     return Container(
       width: 220,
@@ -1244,6 +1262,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
 
   Widget _buildCardImage(String path) {
+    if (path.isEmpty) {
+      return Container(color: AppColors.chipGreenBg, child: const Icon(Icons.image_outlined, color: AppColors.primary, size: 36));
+    }
     if (path.startsWith('assets/')) {
       return Image.asset(
         path,
@@ -1260,6 +1281,7 @@ class _HomeScreenState extends State<HomeScreen> {
         path.startsWith('blob:')) {
       return Image.network(
         path,
+        headers: ApiService.headersForUrl(path),
         fit: BoxFit.cover,
         errorBuilder: (_, _, _) => Container(
           color: AppColors.chipGreenBg,
