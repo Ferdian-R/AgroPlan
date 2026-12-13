@@ -17,7 +17,7 @@ class ApiLaporanRepository implements LaporanRepository {
   Future<List<LaporanKondisi>> getDaftarLaporan() async {
     try {
       final response = await _service.get(Uri.parse(ApiConfig.laporan))
-          .timeout(const Duration(seconds: 4));
+          .timeout(const Duration(seconds: 15));
 
       if (response.statusCode == 200) {
         final jsonBody = json.decode(response.body);
@@ -56,7 +56,7 @@ class ApiLaporanRepository implements LaporanRepository {
         request.fields['catatan'] = laporan.catatan;
 
         request.files.add(await _service.fileFromPath('foto', laporan.fotoUrl!));
-        final streamedResponse = await request.send().timeout(const Duration(seconds: 8));
+        final streamedResponse = await request.send().timeout(const Duration(seconds: 25));
         ApiService.checkUnauthorized(streamedResponse.statusCode, Uri.parse(ApiConfig.laporan), ApiService.currentToken);
         if (streamedResponse.statusCode == 201 || streamedResponse.statusCode == 200) {
           await _service.invalidateReadCache();
@@ -77,9 +77,10 @@ class ApiLaporanRepository implements LaporanRepository {
                 'foto_url': laporan.fotoUrl,
               }),
             )
-            .timeout(const Duration(seconds: 4));
+            .timeout(const Duration(seconds: 15));
 
         if (response.statusCode == 201 || response.statusCode == 200) {
+          await _service.invalidateReadCache();
           return true;
         }
       }
@@ -103,7 +104,7 @@ class ApiLaporanRepository implements LaporanRepository {
           'tanggal_lapor': laporan.tanggalLapor.toIso8601String().split('T')[0],
         });
         request.files.add(await _service.fileFromPath('foto', laporan.fotoUrl!));
-        final response = await request.send().timeout(const Duration(seconds: 8));
+        final response = await request.send().timeout(const Duration(seconds: 25));
         ApiService.checkUnauthorized(response.statusCode, Uri.parse('${ApiConfig.laporan}/${laporan.id}'), ApiService.currentToken);
         if (response.statusCode == 200) {
           await _service.invalidateReadCache();
@@ -122,9 +123,10 @@ class ApiLaporanRepository implements LaporanRepository {
               if (laporan.fotoUrl == null) 'hapus_foto': true,
             }),
           )
-          .timeout(const Duration(seconds: 4));
+          .timeout(const Duration(seconds: 15));
 
       if (response.statusCode == 200) {
+        await _service.invalidateReadCache();
         return true;
       }
     } catch (e) {
@@ -137,9 +139,10 @@ class ApiLaporanRepository implements LaporanRepository {
   Future<bool> hapusLaporan(int id) async {
     try {
       final response = await _service.delete(Uri.parse('${ApiConfig.laporan}/$id'))
-          .timeout(const Duration(seconds: 4));
+          .timeout(const Duration(seconds: 15));
 
       if (response.statusCode == 200) {
+        await _service.invalidateReadCache();
         return true;
       }
     } catch (e) {

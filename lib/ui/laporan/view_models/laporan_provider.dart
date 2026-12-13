@@ -20,14 +20,32 @@ class LaporanProvider extends ChangeNotifier {
 
   LaporanProvider({LaporanRepository? repository, this.offline, bool autoLoad = true})
       : _repository = repository ?? MockLaporanRepository() {
-    offline?.addListener(notifyListeners);
+    offline?.addListener(_onOfflineChanged);
     if (autoLoad) {
       loadDaftarLaporan();
     }
   }
 
   @override
-  void dispose() { offline?.removeListener(notifyListeners); super.dispose(); }
+  void dispose() {
+    offline?.removeListener(_onOfflineChanged);
+    super.dispose();
+  }
+
+  void _onOfflineChanged() {
+    notifyListeners();
+    final serverIds = _laporanList.map((item) => item.id).toSet();
+    final hasNewlySynced = (offline?.rows ?? const <Map<String, Object?>>[]).any(
+      (row) =>
+          row['kind'] == 'laporan' &&
+          row['state'] == 'synced' &&
+          row['server_id'] is int &&
+          !serverIds.contains(row['server_id']),
+    );
+    if (hasNewlySynced && !_isLoading) {
+      unawaited(loadDaftarLaporan());
+    }
+  }
 
   void clearData() {
     _generation++;
@@ -44,7 +62,10 @@ class LaporanProvider extends ChangeNotifier {
       if (row['kind'] != 'laporan' || (row['state'] == 'synced' && serverIds.contains(row['server_id']))) continue;
       try {
         final data = Map<String, dynamic>.from(jsonDecode(row['payload'] as String) as Map);
-        data['id'] = -(row['local_id'] as int);
+        final serverId = row['server_id'];
+        data['id'] = (row['state'] == 'synced' && serverId is int && serverId > 0)
+            ? serverId
+            : -(row['local_id'] as int);
         data['foto_url'] = row['photo_path'];
         local.add(LaporanKondisi.fromJson(data));
       } catch (_) { /* Data rusak tidak boleh menghentikan daftar server. */ }
@@ -122,8 +143,12 @@ class LaporanProvider extends ChangeNotifier {
           'tingkat_keparahan': laporan.tingkatKeparahan, 'catatan': laporan.catatan,
         }, laporan.fotoUrl);
         _lastSavedOffline = !syncedNow;
-        _isLoading = false;
-        notifyListeners();
+        if (syncedNow) {
+          await loadDaftarLaporan();
+        } else {
+          _isLoading = false;
+          notifyListeners();
+        }
         return true;
       }
       final success = await _repository.tambahLaporan(laporan);

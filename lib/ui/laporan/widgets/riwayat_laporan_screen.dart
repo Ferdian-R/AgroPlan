@@ -381,6 +381,46 @@ class _RiwayatLaporanScreenState extends State<RiwayatLaporanScreen> {
                   ),
                 ),
                 const SizedBox(height: 20),
+                if (laporan.id > 0) ...[
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () {
+                            Navigator.pop(ctx);
+                            _editLaporan(laporan);
+                          },
+                          icon: const Icon(Icons.edit_outlined, size: 18),
+                          label: const Text('Ubah'),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AppColors.primary,
+                            side: const BorderSide(color: AppColors.primary),
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () {
+                            Navigator.pop(ctx);
+                            _konfirmasiHapusLaporan(laporan);
+                          },
+                          icon: const Icon(Icons.delete_outline, size: 18),
+                          label: const Text('Hapus'),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AppColors.error,
+                            side: const BorderSide(color: AppColors.error),
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                ],
                 SizedBox(
                   width: double.infinity,
                   height: 46,
@@ -429,12 +469,20 @@ class _RiwayatLaporanScreenState extends State<RiwayatLaporanScreen> {
     );
 
     if (confirmed == true && mounted) {
-      final success = await context.read<LaporanProvider>().hapusLaporan(laporan.id);
-      if (success && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Laporan berhasil dihapus.'), behavior: SnackBarBehavior.floating),
-        );
-      }
+      final provider = context.read<LaporanProvider>();
+      final success = await provider.hapusLaporan(laporan.id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            success
+                ? 'Laporan berhasil dihapus.'
+                : (provider.errorMessage ?? 'Gagal menghapus laporan.'),
+          ),
+          backgroundColor: success ? AppColors.primary : AppColors.error,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
     }
   }
 }
