@@ -13,6 +13,7 @@ import 'package:agroplan/ui/core/theme/app_text_styles.dart';
 import 'package:agroplan/ui/perawatan/widgets/jadwal_list_screen.dart';
 import 'package:agroplan/ui/lahan/widgets/tambah_lahan_screen.dart';
 import 'package:agroplan/ui/lahan/widgets/tambah_siklus_screen.dart';
+import 'package:agroplan/ui/laporan/widgets/tambah_laporan_screen.dart';
 
 /// Layar Detail Data Lahan (Modul 1: FR-02).
 ///
@@ -664,7 +665,7 @@ class DetailLahanScreen extends StatelessWidget {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (_) => const JadwalListScreen(),
+                        builder: (_) => JadwalListScreen(initialSiklusId: siklusAktif.idSiklus),
                       ),
                     );
                   },
@@ -686,6 +687,20 @@ class DetailLahanScreen extends StatelessWidget {
                 icon: const Icon(Icons.check_circle_outline, color: AppColors.textSecondary, size: 22),
               ),
             ],
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: () => Navigator.push(context, MaterialPageRoute(
+                builder: (_) => TambahLaporanScreen(
+                  initialLahanId: siklusAktif.idLahan,
+                  initialSiklusId: siklusAktif.idSiklus,
+                ),
+              )),
+              icon: const Icon(Icons.edit_note_rounded),
+              label: const Text('Lapor Kondisi'),
+            ),
           ),
         ],
       ),

@@ -17,10 +17,15 @@ async function runMigrations() {
     password: process.env.DB_PASSWORD || '',
     multipleStatements: true,
     dateStrings: true,
+    ...(String(process.env.DB_SSL || '').toLowerCase() === 'true' ? {
+      ssl: { rejectUnauthorized: String(process.env.DB_SSL_REJECT_UNAUTHORIZED || 'true').toLowerCase() !== 'false' },
+    } : {}),
   });
 
   try {
-    await conn.query(`CREATE DATABASE IF NOT EXISTS \`${dbName.replace(/`/g, '')}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`);
+    if (process.env.DB_SKIP_CREATE !== 'true') {
+      await conn.query(`CREATE DATABASE IF NOT EXISTS \`${dbName.replace(/`/g, '')}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`);
+    }
     await conn.changeUser({ database: dbName });
 
     const migrationsDir = path.resolve(__dirname, '../database/migrations');

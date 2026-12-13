@@ -68,7 +68,11 @@ class _SplashScreenState extends State<SplashScreen>
     // Tunggu pemulihan sesi dan durasi animasi sebelum menentukan tujuan.
     final restoration = context.read<AuthProvider>().restoreSession();
     _navTimer = Timer(const Duration(milliseconds: 2800), () async {
-      await restoration;
+      try {
+        await restoration;
+      } catch (_) {
+        // Kesalahan pemulihan tidak boleh meninggalkan splash tanpa navigasi.
+      }
       if (mounted) _navigateToNextScreen();
     });
   }

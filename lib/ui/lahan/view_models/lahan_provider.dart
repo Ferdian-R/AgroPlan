@@ -72,7 +72,10 @@ class LahanProvider extends ChangeNotifier {
         if (state == 'synced' && serverIds.contains(row['server_id'])) continue;
         try {
           final payload = Map<String, dynamic>.from(jsonDecode(row['payload'] as String) as Map);
-          payload['id_lahan'] = -(row['local_id'] as int);
+          final serverId = row['server_id'];
+          payload['id_lahan'] = state == 'synced' && serverId is int && serverId > 0
+              ? serverId
+              : -(row['local_id'] as int);
           payload['foto_url'] = row['photo_path'];
           localCreated.add(Lahan.fromJson(payload));
         } catch (_) {}

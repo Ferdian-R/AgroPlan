@@ -20,6 +20,29 @@ async function req(url, options = {}) {
   return { status: r.status, body: await r.json() };
 }
 
+test('login membedakan email belum terdaftar dan kata sandi salah', async () => {
+  const originalQuery = store.query;
+  const hash = await bcrypt.hash('sandibenar', 4);
+  store.query = async (_sql, params) => params[0] === 'petani@example.com'
+    ? [{ id_pengguna: 1, email: params[0], password: hash, auth_provider: 'local', email_verified: 1 }]
+    : [];
+  try {
+    const send = (email, password) => req('/api/auth/login', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password }),
+    });
+    const unknown = await send('baru@example.com', 'sandi');
+    assert.equal(unknown.status, 401);
+    assert.equal(unknown.body.code, 'EMAIL_NOT_REGISTERED');
+    const incorrect = await send('petani@example.com', 'sandi');
+    assert.equal(incorrect.status, 401);
+    assert.equal(incorrect.body.code, 'INCORRECT_PASSWORD');
+    assert.equal((await send('petani@example.com', 'sandibenar')).status, 200);
+  } finally {
+    store.query = originalQuery;
+  }
+});
+
 function createInMemoryAuthStore() {
   const users = [];
   const otps = [];

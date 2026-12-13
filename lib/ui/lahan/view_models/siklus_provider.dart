@@ -66,7 +66,10 @@ class SiklusProvider extends ChangeNotifier {
         if (state == 'synced' && serverIds.contains(row['server_id'])) continue;
         try {
           final payload = Map<String, dynamic>.from(jsonDecode(row['payload'] as String) as Map);
-          payload['id_siklus'] = -(row['local_id'] as int);
+          final serverId = row['server_id'];
+          payload['id_siklus'] = state == 'synced' && serverId is int && serverId > 0
+              ? serverId
+              : -(row['local_id'] as int);
           payload['status_siklus'] = 'Berjalan';
           localCreated.add(SiklusTanam.fromJson(payload));
         } catch (_) {}

@@ -308,14 +308,17 @@ exports.resendOtp = async (body) => {
 exports.login = async (body) => {
   const email = normalizeEmail(body.email);
   const password = typeof body.password === 'string' ? body.password : '';
-  if (!password || Buffer.byteLength(password, 'utf8') > 72) {
-    fail(401, 'Email atau kata sandi tidak sesuai.');
-  }
-
   const rows = await store.query(queries.selectPengguna1, [email]);
   const user = rows[0];
-  if (!user || !/^\$2[aby]\$\d\d\$/.test(user.password)) {
-    fail(401, 'Email atau kata sandi tidak sesuai.');
+  if (!user) {
+    fail(401, 'Email belum terdaftar. Periksa kembali email atau buat akun baru.', 'EMAIL_NOT_REGISTERED');
+  }
+  if (!password || Buffer.byteLength(password, 'utf8') > 72 ||
+      typeof user.password !== 'string' || !/^\$2[aby]\$\d\d\$/.test(user.password)) {
+    if (user.auth_provider === 'google') {
+      fail(401, 'Akun ini terdaftar via Google. Silakan masuk dengan Google atau reset kata sandi.');
+    }
+    fail(401, 'Kata sandi salah. Periksa kembali atau pilih Lupa Kata Sandi.', 'INCORRECT_PASSWORD');
   }
 
   const passwordValid = await bcrypt.compare(password, user.password);
@@ -323,7 +326,7 @@ exports.login = async (body) => {
     if (user.auth_provider === 'google') {
       fail(401, 'Akun ini terdaftar via Google. Silakan masuk dengan Google atau reset kata sandi.');
     }
-    fail(401, 'Email atau kata sandi tidak sesuai.');
+    fail(401, 'Kata sandi salah. Periksa kembali atau pilih Lupa Kata Sandi.', 'INCORRECT_PASSWORD');
   }
 
   if (Number(user.email_verified ?? 1) === 0) {

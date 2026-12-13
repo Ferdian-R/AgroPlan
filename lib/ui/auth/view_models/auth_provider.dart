@@ -26,6 +26,7 @@ class AuthProvider extends ChangeNotifier {
 
   bool _isLoading = false;
   bool _isAuthenticated = false;
+  int _sessionGeneration = 0;
   bool _isOfflineSession = false;
   String? _userName;
   String? _userEmail;
@@ -112,6 +113,7 @@ class AuthProvider extends ChangeNotifier {
 
   /// Melakukan login pengguna ke REST API MySQL (POST /api/auth/login)
   Future<bool> login(String email, String password) async {
+    _sessionGeneration++;
     ApiService.setToken(null);
     _isAuthenticated = false;
     _requiresEmailVerification = false;
@@ -142,6 +144,11 @@ class AuthProvider extends ChangeNotifier {
         body,
         'Email atau kata sandi tidak sesuai.',
       );
+      if (response.statusCode == 401 &&
+          _errorMessage == 'Email atau kata sandi tidak sesuai.') {
+        _errorMessage = 'Email atau kata sandi salah, atau akun belum terdaftar. '
+            'Periksa kembali atau pilih Daftar untuk membuat akun.';
+      }
       _isLoading = false;
       notifyListeners();
       return false;
@@ -161,6 +168,7 @@ class AuthProvider extends ChangeNotifier {
     required String noTelepon,
     required String password,
   }) async {
+    _sessionGeneration++;
     ApiService.setToken(null);
     _isAuthenticated = false;
     _requiresEmailVerification = false;
@@ -293,6 +301,7 @@ class AuthProvider extends ChangeNotifier {
 
   /// Masuk atau daftar menggunakan akun Google/Gmail (POST /api/auth/google)
   Future<bool> loginWithGoogle() async {
+    _sessionGeneration++;
     ApiService.setToken(null);
     _isAuthenticated = false;
     _requiresEmailVerification = false;
@@ -438,14 +447,23 @@ class AuthProvider extends ChangeNotifier {
   /// Memvalidasi token tersimpan ke GET /api/auth/me; jika kedaluwarsa, token dibersihkan.
   Future<bool> restoreSession() async {
     if (_isAuthenticated) return true;
+    final generation = _sessionGeneration;
 
-    final savedToken = await _sessionStorage.readToken();
+    String? savedToken;
+    try {
+      savedToken = await _sessionStorage.readToken().timeout(const Duration(seconds: 5));
+    } catch (_) {
+      // Penyimpanan yang lambat tidak boleh membuat layar pembuka macet.
+      return false;
+    }
+    if (generation != _sessionGeneration) return false;
     if (savedToken == null) return false;
 
     ApiService.setToken(savedToken);
     var invalidToken = false;
     try {
-      final response = await _repository.getProfile();
+      final response = await _repository.getProfile().timeout(const Duration(seconds: 8));
+      if (generation != _sessionGeneration) return false;
       if (response.statusCode == 200) {
         final data = response.body is Map ? response.body['data'] : null;
         if (data is Map) {
@@ -468,9 +486,16 @@ class AuthProvider extends ChangeNotifier {
       invalidToken = response.statusCode == 401 || response.statusCode == 403;
     } catch (e) {
       debugPrint('AuthProvider.restoreSession: $e');
-      final cached = (e is SocketException || e is TimeoutException || e is http.ClientException)
-          ? await _sessionStorage.readVerifiedSession(savedToken, ApiConfig.baseUrl)
-          : null;
+      Map<String, dynamic>? cached;
+      if (e is SocketException || e is TimeoutException || e is http.ClientException) {
+        try {
+          cached = await _sessionStorage.readVerifiedSession(savedToken, ApiConfig.baseUrl)
+              .timeout(const Duration(seconds: 5));
+        } catch (_) {
+          // Sesi offline tidak dapat diverifikasi; biarkan pengguna masuk lagi.
+        }
+      }
+      if (generation != _sessionGeneration) return false;
       if (cached != null && cached['id_pengguna'] is int) {
         _userId = cached['id_pengguna'] as int;
         _userName = cached['nama'] as String?;
@@ -489,7 +514,9 @@ class AuthProvider extends ChangeNotifier {
     ApiService.setToken(null);
     _isAuthenticated = false;
     _isOfflineSession = false;
-    if (invalidToken) await _sessionStorage.clearToken();
+    if (invalidToken) {
+      try { await _sessionStorage.clearToken().timeout(const Duration(seconds: 5)); } catch (_) {}
+    }
     return false;
   }
 
@@ -612,6 +639,7 @@ class AuthProvider extends ChangeNotifier {
 
   /// Keluar dari sesi aplikasi
   void logout() {
+    _sessionGeneration++;
     final previousAuthHeaders = Map<String, String>.from(
       ApiService.authorizationHeaders,
     );

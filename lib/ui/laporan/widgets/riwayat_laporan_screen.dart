@@ -269,10 +269,16 @@ class _RiwayatLaporanScreenState extends State<RiwayatLaporanScreen> {
 
  
   Future<void> _tambahLaporanBaru() async {
+    final siklus = context.read<SiklusProvider>().siklusList
+        .where((item) => item.idSiklus == _selectedSiklusId && item.isBerjalan)
+        .firstOrNull;
     await Navigator.push<LaporanKondisi>(
       context,
       MaterialPageRoute(
-        builder: (_) => const TambahLaporanScreen(),
+        builder: (_) => TambahLaporanScreen(
+          initialLahanId: siklus?.idLahan,
+          initialSiklusId: siklus?.idSiklus,
+        ),
       ),
     );
   }

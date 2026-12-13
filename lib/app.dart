@@ -30,7 +30,7 @@ import 'package:agroplan/ui/core/theme/app_theme.dart';
 class AgroPlanApp extends StatefulWidget {
   final String initialRoute;
 
-  const AgroPlanApp({super.key, this.initialRoute = '/splash'});
+  const AgroPlanApp({super.key, this.initialRoute = '/'});
 
   @override
   State<AgroPlanApp> createState() => _AgroPlanAppState();
@@ -185,6 +185,13 @@ class _AgroPlanAppState extends State<AgroPlanApp> {
         debugShowCheckedModeBanner: false,
         theme: AppTheme.lightTheme,
         initialRoute: widget.initialRoute,
+        // Navigator default membentuk '/' dan '/login' sekaligus. Karena '/'
+        // adalah splash, timer tersembunyi dapat mengubah layar setelah masuk.
+        onGenerateInitialRoutes: (name) {
+          final builder = AppRoutes.routes[name];
+          if (builder == null) return [AppRoutes.unknown(RouteSettings(name: name))];
+          return [MaterialPageRoute<void>(settings: RouteSettings(name: name), builder: builder)];
+        },
         routes: AppRoutes.routes,
         onUnknownRoute: AppRoutes.unknown,
       ),

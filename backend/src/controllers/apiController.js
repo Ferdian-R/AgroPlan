@@ -88,7 +88,8 @@ exports.updateLahan = asyncRoute(async (req, res) =>
 exports.getLahanFoto = asyncRoute(async (req, res) => {
   const filePath = await lahan.photo(req.userId, req.params.id);
   res.set('Cache-Control', 'private, no-store');
-  res.sendFile(filePath);
+  if (typeof filePath === 'string') res.sendFile(filePath);
+  else res.type(filePath.name).send(filePath.data);
 });
 exports.deleteLahan = asyncRoute(async (req, res) => {
   await lahan.remove(req.userId, req.params.id);
@@ -119,7 +120,8 @@ exports.getLaporan = asyncRoute(async (req, res) =>
 exports.getFoto = asyncRoute(async (req, res) => {
   const filePath = await laporan.photo(req.userId, req.params.id);
   res.set('Cache-Control', 'private, no-store');
-  res.sendFile(filePath);
+  if (typeof filePath === 'string') res.sendFile(filePath);
+  else res.type(filePath.name).send(filePath.data);
 });
 exports.createLaporan = asyncRoute(async (req, res) =>
   respond(res, await laporan.create(req.userId, req.body, req.file), 'Laporan dibuat.', 201)

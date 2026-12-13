@@ -601,14 +601,14 @@ class _ProfilScreenState extends State<ProfilScreen> {
     ]),
   );
 
-  Widget _action(IconData icon, String title, String subtitle, VoidCallback? onTap) => ListTile(
+  Widget _action(IconData icon, String title, String subtitle, VoidCallback? onTap) => Material(color: Colors.transparent, child: ListTile(
     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 3),
     leading: _icon(icon),
     title: Text(title, style: AppTextStyles.cardTitle.copyWith(fontSize: 13)),
     subtitle: Text(subtitle, style: AppTextStyles.cardSubtitle.copyWith(fontSize: 11.5)),
     trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.iconMuted),
     onTap: onTap,
-  );
+  ));
 
   Widget _icon(IconData icon) => Container(
     width: 36, height: 36,

@@ -12,6 +12,7 @@ import 'package:agroplan/ui/core/widgets/jadwal_success_dialog.dart';
 import 'package:agroplan/ui/core/widgets/offline_info_dialog.dart';
 import 'package:agroplan/ui/perawatan/widgets/tambah_jadwal_screen.dart';
 import 'package:agroplan/ui/perawatan/widgets/estimasi_panen_screen.dart';
+import 'package:agroplan/ui/lahan/widgets/ringkasan_umur_tanaman.dart';
 
 /// Layar Daftar Jadwal Perawatan (Modul 3: FR-13, FR-14, FR-15).
 ///
@@ -432,6 +433,11 @@ class _JadwalListScreenState extends State<JadwalListScreen> {
         foregroundColor: AppColors.textPrimary,
         elevation: 0.5,
         actions: [
+          IconButton(
+            icon: const Icon(Icons.info_outline, color: AppColors.primary),
+            tooltip: 'Dasar jadwal perawatan',
+            onPressed: () => tampilkanPenjelasanHst(context),
+          ),
           // FR-19: Tombol kirim notifikasi pengingat ke status bar / control panel HP
           IconButton(
             icon: const Icon(Icons.notifications_active_outlined,
@@ -489,6 +495,8 @@ class _JadwalListScreenState extends State<JadwalListScreen> {
     try {
       daftarSiklus = context.watch<SiklusProvider>().siklusList;
     } catch (_) {}
+
+    final selectedSiklus = daftarSiklus.where((s) => s.idSiklus == _selectedSiklusId).firstOrNull;
 
     // Filter siklus terlebih dahulu (FR-14)
     final baseList = _selectedSiklusId == null
@@ -573,6 +581,19 @@ class _JadwalListScreenState extends State<JadwalListScreen> {
                   ),
                 ],
                 onChanged: (val) => setState(() => _selectedSiklusId = val),
+              ),
+            ),
+          ),
+
+        if (selectedSiklus != null)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 6, 20, 4),
+              child: Text(
+                '${selectedSiklus.komoditas} • ${selectedSiklus.namaLahan} · '
+                'Tanggal tanam ${selectedSiklus.formattedTanggalTanam}'
+                '${selectedSiklus.isBerjalan ? (selectedSiklus.isRencanaTanamMendatang ? ' · Tanam ${selectedSiklus.hariMenujuTanam} hari lagi' : ' · ${selectedSiklus.hst} HST') : ''}',
+                style: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
               ),
             ),
           ),

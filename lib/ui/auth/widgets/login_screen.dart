@@ -57,6 +57,7 @@ class _LoginScreenState extends State<LoginScreen> {
   /// Proses masuk ke aplikasi
   Future<void> _handleLogin() async {
     FocusScope.of(context).unfocus();
+    ScaffoldMessenger.of(context).clearSnackBars();
 
     if (!_formKey.currentState!.validate()) {
       return;
@@ -101,11 +102,7 @@ class _LoginScreenState extends State<LoginScreen> {
         SnackBar(
           content: Text(authProvider.errorMessage ?? 'Gagal masuk ke aplikasi'),
           backgroundColor: AppColors.error,
-          action: SnackBarAction(
-            label: 'Coba Lagi',
-            textColor: Colors.white,
-            onPressed: _handleLogin,
-          ),
+          duration: const Duration(seconds: 5),
         ),
       );
     }
@@ -113,6 +110,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _handleGoogleLogin() async {
     FocusScope.of(context).unfocus();
+    ScaffoldMessenger.of(context).clearSnackBars();
     final authProvider = context.read<AuthProvider>();
     final success = await authProvider.loginWithGoogle();
 

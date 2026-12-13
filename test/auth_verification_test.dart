@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -23,6 +24,17 @@ class InMemorySessionStorage extends SessionStorage {
 
   @override
   Future<void> clearToken() async => savedToken = null;
+}
+
+class DelayedProfileApi extends ApiService {
+  final response = Completer<http.Response>();
+  @override
+  Future<http.Response> get(Uri uri) => response.future;
+}
+
+class StuckSessionStorage extends InMemorySessionStorage {
+  @override
+  Future<String?> readToken() => Completer<String?>().future;
 }
 
 class OfflineSessionStorage extends InMemorySessionStorage {
@@ -161,7 +173,57 @@ class FakeGoogleAuthService extends GoogleAuthService {
   }
 }
 
+class FailedLoginProvider extends AuthProvider {
+  @override
+  String? get errorMessage => 'Email atau kata sandi tidak sesuai.';
+
+  @override
+  Future<bool> login(String email, String password) async => false;
+
+  @override
+  Future<bool> loginWithGoogle() async => false;
+}
+
 void main() {
+  testWidgets('pesan login hilang saat mencoba masuk kembali', (tester) async {
+    final vm = FailedLoginProvider();
+    await tester.pumpWidget(ChangeNotifierProvider<AuthProvider>.value(
+      value: vm,
+      child: const MaterialApp(home: LoginScreen()),
+    ));
+    await tester.enterText(find.byType(TextFormField).at(0), 'petani@example.com');
+    await tester.enterText(find.byType(TextFormField).at(1), 'sandi');
+    await tester.ensureVisible(find.text('Masuk').last);
+    await tester.tap(find.text('Masuk').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Email atau kata sandi tidak sesuai.'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+    expect(find.text('Email atau kata sandi tidak sesuai.'), findsNothing);
+  });
+
+  testWidgets('pemulihan sesi yang macet tidak menahan aplikasi selamanya', (tester) async {
+    final vm = AuthProvider(sessionStorage: StuckSessionStorage());
+    final restoring = vm.restoreSession();
+    await tester.pump(const Duration(seconds: 6));
+    expect(await restoring, isFalse);
+    expect(vm.isAuthenticated, isFalse);
+    vm.dispose();
+  });
+
+  test('respons pemulihan yang terlambat tidak menghidupkan kembali sesi setelah logout', () async {
+    final storage = InMemorySessionStorage()..savedToken = 'token-tersimpan';
+    final api = DelayedProfileApi();
+    final vm = AuthProvider(repository: AuthRepository(service: api), sessionStorage: storage);
+    final restoring = vm.restoreSession();
+    await Future<void>.delayed(Duration.zero);
+    vm.logout();
+    api.response.complete(http.Response(jsonEncode({'data': {'id_pengguna': 1, 'nama': 'Petani'}}), 200));
+    expect(await restoring, isFalse);
+    expect(vm.isAuthenticated, isFalse);
+    expect(ApiService.currentToken, isNull);
+    vm.dispose();
+  });
   test('sesi terverifikasi dapat dibuka secara offline saat jaringan terputus', () async {
     final storage = OfflineSessionStorage()..savedToken = 'stored-token';
     final vm = AuthProvider(repository: AuthRepository(service: OfflineAuthApi()), sessionStorage: storage);

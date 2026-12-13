@@ -9,6 +9,7 @@ import 'package:agroplan/data/services/photo_cache_service.dart';
 import 'package:agroplan/ui/auth/view_models/auth_provider.dart';
 import 'package:agroplan/ui/core/theme/app_colors.dart';
 import 'package:agroplan/ui/core/widgets/floating_nav_bar.dart';
+import 'package:agroplan/ui/core/widgets/offline_info_dialog.dart';
 import 'package:agroplan/ui/home/widgets/home_screen.dart';
 import 'package:agroplan/ui/lahan/view_models/lahan_provider.dart';
 import 'package:agroplan/ui/lahan/view_models/siklus_provider.dart';
@@ -40,6 +41,9 @@ class _MainShellState extends State<MainShell> {
       if (!mounted) return;
       final auth = context.read<AuthProvider>();
       if (auth.isAuthenticated) {
+        if (auth.isOfflineSession) {
+          OfflineInfoDialog.notifyCachedModeOnce(context);
+        }
         final accountKey = auth.userId == null ? null : '${ApiConfig.baseUrl}|${auth.userId}';
         unawaited(context.read<OfflineManager?>()?.activate(accountKey));
         context.read<CachedApiService?>()?.setAccount(accountKey);
@@ -97,18 +101,10 @@ class _MainShellState extends State<MainShell> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.homeBackground,
-      body: Column(children: [
-        if (context.watch<AuthProvider>().isOfflineSession)
-          const SafeArea(bottom: false, child: Material(
-            color: Color(0xfffff4d7),
-            child: Padding(padding: EdgeInsets.all(12),
-              child: Text('Mode offline: membuka data tersimpan. Akses akun belum dapat diperiksa kembali oleh server.', textAlign: TextAlign.center)),
-          )),
-        Expanded(child: IndexedStack(
+      body: IndexedStack(
         index: _currentIndex,
         children: _screens,
-      )),
-      ]),
+      ),
       // Sembunyikan bottom nav bawaan; gunakan floating nav via bottomNavigationBar
       bottomNavigationBar: FloatingNavBar(
         currentIndex: _currentIndex,

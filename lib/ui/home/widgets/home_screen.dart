@@ -22,6 +22,8 @@ import 'package:agroplan/ui/lahan/widgets/daftar_lahan_screen.dart';
 import 'package:agroplan/ui/lahan/widgets/detail_lahan_screen.dart';
 import 'package:agroplan/ui/lahan/widgets/daftar_siklus_screen.dart';
 import 'package:agroplan/ui/laporan/widgets/riwayat_laporan_screen.dart';
+import 'package:agroplan/ui/laporan/widgets/tambah_laporan_screen.dart';
+import 'package:agroplan/ui/lahan/widgets/ringkasan_umur_tanaman.dart';
 
 /// Layar Beranda (Home Screen) AgroPlan:
 /// 1. Top Header: Sapaan petani aktif, tombol Notifikasi & Profil.
@@ -355,6 +357,38 @@ class _HomeScreenState extends State<HomeScreen> {
               // ═════════════════════════════════════════════════
               _buildHeroBanner(context),
 
+              const SizedBox(height: 16),
+              _buildUmurTanaman(context),
+              const SizedBox(height: 16),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Material(
+                  color: AppColors.chipGreenBg,
+                  borderRadius: BorderRadius.circular(16),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(16),
+                    onTap: () => Navigator.push(context, MaterialPageRoute(
+                      builder: (_) => const TambahLaporanScreen(),
+                    )),
+                    child: const Padding(
+                      padding: EdgeInsets.all(16),
+                      child: Row(children: [
+                        Icon(Icons.edit_note_rounded, color: AppColors.primary, size: 30),
+                        SizedBox(width: 12),
+                        Expanded(child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Catat kondisi hari ini', style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.primary)),
+                            SizedBox(height: 3),
+                            Text('Buat laporan kondisi tanaman', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                          ],
+                        )),
+                        Icon(Icons.chevron_right, color: AppColors.primary),
+                      ]),
+                    ),
+                  ),
+                ),
+              ),
               const SizedBox(height: 22),
 
               // ═════════════════════════════════════════════════
@@ -374,6 +408,65 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildUmurTanaman(BuildContext context) {
+    final provider = context.watch<SiklusProvider>();
+    final aktif = provider.siklusList.where((s) => s.isBerjalan).toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Row(children: [
+            Expanded(child: Text('Tanaman Saya', style: AppTextStyles.sectionTitle.copyWith(fontSize: 16))),
+            TextButton.icon(
+              onPressed: () => tampilkanPenjelasanHst(context),
+              icon: const Icon(Icons.info_outline, size: 18),
+              label: const Text('Apa itu HST?'),
+            ),
+          ]),
+        ),
+        if (aktif.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: provider.isLoading
+                ? const Text('Memuat tanaman…')
+                : provider.errorMessage != null
+                    ? const Text('Data tanaman belum dapat dimuat.')
+                    : TextButton.icon(
+                        onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DaftarSiklusScreen())),
+                        icon: const Icon(Icons.add_circle_outline),
+                        label: const Text('Belum ada siklus aktif. Mulai siklus tanam'),
+                      ),
+          )
+        else
+          SizedBox(
+            height: 210,
+            child: ListView.separated(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              scrollDirection: Axis.horizontal,
+              itemCount: aktif.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 12),
+              itemBuilder: (context, index) {
+                final siklus = aktif[index];
+                return SizedBox(
+                  width: 270,
+                  child: RingkasanUmurTanaman(
+                    siklus: siklus,
+                    onJadwal: () => Navigator.push(context, MaterialPageRoute(
+                      builder: (_) => JadwalListScreen(initialSiklusId: siklus.idSiklus),
+                    )),
+                    onLapor: () => Navigator.push(context, MaterialPageRoute(
+                      builder: (_) => TambahLaporanScreen(initialLahanId: siklus.idLahan, initialSiklusId: siklus.idSiklus),
+                    )),
+                  ),
+                );
+              },
+            ),
+          ),
+      ],
     );
   }
 

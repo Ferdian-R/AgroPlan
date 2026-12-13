@@ -1,7 +1,7 @@
 const queries = require('../repositories/lahanQueries');
 const store = require('../repositories/store');
-const { erase, savePhoto, safePhotoPath } = require('./laporanService');
-const fs = require('fs/promises');
+const { erase, savePhoto } = require('./laporanService');
+const photoStorage = require('./photoStorage');
 const v = require('./validation');
 const { fail } = require('../middleware/errors');
 const query = (...args) => store.query(...args);
@@ -46,10 +46,7 @@ exports.update = async (user, id, body, file) => {
 };
 exports.photo = async (user, id) => {
   const row = await exports.get(user, id);
-  const p = safePhotoPath(row.foto_lahan);
-  if (!p) fail(404, 'Foto tidak ditemukan.');
-  try { await fs.access(p); } catch (_) { fail(404, 'Foto tidak ditemukan.'); }
-  return p;
+  return photoStorage.read(row.foto_lahan);
 };
 exports.remove = async (user, id) => {
   const photos = await store.transaction(async c => {

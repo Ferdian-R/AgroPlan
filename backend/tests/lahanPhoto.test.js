@@ -43,3 +43,37 @@ test('foto lahan tersimpan, hanya pemilik dapat membaca, dan dapat dihapus', asy
     store.query = oldQuery; store.transaction = oldTransaction;
   }
 });
+
+test('foto bucket hanya dikirim kepada pemilik melalui API terproteksi', async () => {
+  const storage = require('../src/services/photoStorage');
+  const { GetObjectCommand } = require('@aws-sdk/client-s3');
+  const oldQuery = store.query;
+  const env = { PHOTO_STORAGE: 's3', S3_BUCKET: 'test', S3_ENDPOINT: 'https://storage.example.com',
+    S3_REGION: 'auto', S3_ACCESS_KEY_ID: 'test', S3_SECRET_ACCESS_KEY: 'test' };
+  const previous = Object.fromEntries(Object.keys(env).map(key => [key, process.env[key]]));
+  Object.assign(process.env, env);
+  const bytes = Buffer.from('isi-foto');
+  let reads = 0;
+  storage.setClientForTest({ send: async command => {
+    assert.ok(command instanceof GetObjectCommand);
+    reads++;
+    return { Body: { transformToByteArray: async () => bytes } };
+  }});
+  store.query = async (_sql, params) => params[0] === 9 && params[1] === 1
+    ? [{ id_lahan: 9, id_pengguna: 1, foto_lahan: `${'a'.repeat(32)}.png` }] : [];
+  try {
+    assert.equal((await fetch(url('/api/lahan/9/foto'), { headers: headers(2) })).status, 404);
+    assert.equal(reads, 0);
+    const photo = await fetch(url('/api/lahan/9/foto'), { headers: headers(1) });
+    assert.equal(photo.status, 200);
+    assert.match(photo.headers.get('content-type'), /^image\/png/);
+    assert.deepEqual(Buffer.from(await photo.arrayBuffer()), bytes);
+    assert.equal(reads, 1);
+  } finally {
+    storage.setClientForTest(null);
+    store.query = oldQuery;
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[key]; else process.env[key] = value;
+    }
+  }
+});
