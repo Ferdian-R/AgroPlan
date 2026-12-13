@@ -5,6 +5,12 @@ import 'package:agroplan/ui/laporan/view_models/laporan_provider.dart';
 import 'package:agroplan/utils/validators.dart';
 
 void main() {
+  test('pemuatan laporan yang selesai setelah provider ditutup tidak memperbarui layar', () async {
+    final provider = LaporanProvider(autoLoad: false);
+    final loading = provider.loadDaftarLaporan();
+    provider.dispose();
+    await loading;
+  });
   group('Validators - Workflow Laporan Kondisi Lahan (Modul 2)', () {
     test('requiredDropdown: memvalidasi pilihan lahan dan jenis kondisi', () {
       expect(

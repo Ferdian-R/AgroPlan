@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:agroplan/utils/validators.dart';
 import 'package:agroplan/data/services/api_cache_service.dart';
 import 'package:agroplan/data/services/offline_manager.dart';
 import 'package:agroplan/data/services/photo_cache_service.dart';
@@ -230,12 +231,12 @@ class _ProfilScreenState extends State<ProfilScreen> {
                   obscureText: true,
                   decoration: const InputDecoration(
                     labelText: 'Kata Sandi Baru (min. 8 karakter)',
+                    helperText: 'Huruf kecil, huruf besar, angka, dan simbol',
                     prefixIcon: Icon(Icons.key_outlined),
                   ),
                   validator: (val) {
-                    if (val == null || val.length < 8) {
-                      return 'Kata sandi baru minimal 8 karakter.';
-                    }
+                    final error = Validators.newPassword(val);
+                    if (error != null) return error;
                     if (val == currentController.text) {
                       return 'Kata sandi baru harus berbeda.';
                     }

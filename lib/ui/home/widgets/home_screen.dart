@@ -310,6 +310,18 @@ class _HomeScreenState extends State<HomeScreen> {
                 title: const Text('Hapus Lahan', style: TextStyle(color: AppColors.error)),
                 onTap: () async {
                   Navigator.pop(ctx);
+                  final confirmed = await showDialog<bool>(
+                    context: context,
+                    builder: (dialogContext) => AlertDialog(
+                      title: const Text('Hapus Lahan?'),
+                      content: Text('Hapus "${lahan.namaLahan}" beserta siklus dan data terkait?'),
+                      actions: [
+                        TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Batal')),
+                        FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Hapus')),
+                      ],
+                    ),
+                  );
+                  if (confirmed != true || !context.mounted) return;
                   await context.read<SiklusProvider>().batalkanPengingatUntukLahan(lahan.idLahan);
                   if (!context.mounted) return;
                   final success =
@@ -322,6 +334,12 @@ class _HomeScreenState extends State<HomeScreen> {
                         behavior: SnackBarBehavior.floating,
                       ),
                     );
+                  } else if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                      content: Text(context.read<LahanProvider>().errorMessage ?? 'Lahan belum dapat dihapus. Coba lagi.'),
+                      backgroundColor: AppColors.error,
+                      behavior: SnackBarBehavior.floating,
+                    ));
                   }
                 },
               ),

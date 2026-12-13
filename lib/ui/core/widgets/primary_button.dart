@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:agroplan/ui/core/widgets/saving_indicator.dart';
 import 'package:agroplan/ui/core/theme/app_colors.dart';
 import 'package:agroplan/ui/core/theme/app_spacing.dart';
 import 'package:agroplan/ui/core/theme/app_text_styles.dart';
@@ -14,6 +15,7 @@ class PrimaryButton extends StatelessWidget {
   final TextStyle? textStyle;
   final Widget? prefixIcon;
   final bool hasShadow;
+  final bool showSavingLabel;
 
   const PrimaryButton({
     super.key,
@@ -26,6 +28,7 @@ class PrimaryButton extends StatelessWidget {
     this.textStyle,
     this.prefixIcon,
     this.hasShadow = false,
+    this.showSavingLabel = false,
   });
 
   /// Varian tombol untuk halaman Auth (radius 10, authPrimary)
@@ -102,14 +105,14 @@ class PrimaryButton extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.p16),
           ),
           child: isLoading
-              ? const SizedBox(
+              ? (showSavingLabel ? const SavingIndicator() : const SizedBox(
                   width: 20,
                   height: 20,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
                     valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                   ),
-                )
+                ))
               : Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   mainAxisSize: MainAxisSize.min,

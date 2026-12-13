@@ -175,10 +175,10 @@ class OfflineOutbox {
   }
 
   Future<void> setState(String account, int localId, String state, {String? error, int? serverId}) async {
-    if (!['pending', 'sending', 'failed', 'conflict', 'synced', 'archived'].contains(state)) {
+    if (!['pending', 'sending', 'failed', 'conflict', 'synced', 'archived', 'removed'].contains(state)) {
       throw ArgumentError('Status antrean tidak valid.');
     }
-    await database.update('offline_outbox', {'state': state, 'error': error, 'server_id': serverId},
+    await database.update('offline_outbox', {'state': state, 'error': error, 'server_id': ?serverId},
         where: 'account = ? AND local_id = ?', whereArgs: [account, localId]);
   }
 

@@ -266,7 +266,7 @@ class _TambahPanenScreenState extends State<TambahPanenScreen> {
           autoOpenQueue: false,
           title: 'Data Berhasil Diinputkan',
           message:
-              'Catatan panen berhasil disimpan di HP, namun belum terkirim ke server karena sedang offline. Data akan otomatis disinkronkan dan menyelesaikan siklus saat koneksi kembali.',
+              'Catatan panen tersimpan di HP dan menunggu dikirim. Siklus diselesaikan setelah data diterima server. Periksa statusnya di Perubahan di HP.',
         );
       } else {
         await JadwalSuccessDialog.show(
@@ -456,6 +456,7 @@ class _TambahPanenScreenState extends State<TambahPanenScreen> {
                     PrimaryButton(
                       text: 'Simpan & Selesaikan Siklus',
                       isLoading: _isLoading,
+                      showSavingLabel: true,
                       onPressed: _isLoading ? null : _konfirmasiDanSimpan,
                       prefixIcon: const Icon(Icons.check_circle_outline, color: Colors.white, size: 20),
                     ),

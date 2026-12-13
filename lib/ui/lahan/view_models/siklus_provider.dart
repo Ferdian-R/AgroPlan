@@ -54,7 +54,7 @@ class SiklusProvider extends ChangeNotifier {
     for (final row in rows) {
       final kind = row['kind'];
       final state = row['state'];
-      if (state == 'archived') continue;
+      if (state == 'archived' || state == 'removed') continue;
       if (kind == 'panen_baru' && state != 'synced') {
         try {
           final payload = jsonDecode(row['payload'] as String) as Map;

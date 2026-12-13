@@ -16,7 +16,7 @@ class ApiSiklusRepository implements SiklusRepository {
   Future<List<SiklusTanam>> getDaftarSiklus() async {
     try {
       final response = await _service.get(Uri.parse(ApiConfig.siklus))
-          .timeout(const Duration(seconds: 4));
+          .timeout(const Duration(seconds: 15));
 
       if (response.statusCode == 200) {
         final jsonBody = json.decode(response.body);
@@ -33,7 +33,7 @@ class ApiSiklusRepository implements SiklusRepository {
   Future<List<SiklusTanam>> getSiklusByLahan(int idLahan) async {
     try {
       final response = await _service.get(Uri.parse('${ApiConfig.siklus}?id_lahan=$idLahan'))
-          .timeout(const Duration(seconds: 4));
+          .timeout(const Duration(seconds: 15));
 
       if (response.statusCode == 200) {
         final jsonBody = json.decode(response.body);
@@ -60,7 +60,7 @@ class ApiSiklusRepository implements SiklusRepository {
   Future<List<SiklusTanam>> getSiklusAktifByLahan(int idLahan) async {
     try {
       final response = await _service.get(Uri.parse('${ApiConfig.siklus}?id_lahan=$idLahan&status=Berjalan'))
-          .timeout(const Duration(seconds: 4));
+          .timeout(const Duration(seconds: 15));
 
       if (response.statusCode == 200) {
         final jsonBody = json.decode(response.body);
@@ -87,7 +87,7 @@ class ApiSiklusRepository implements SiklusRepository {
               'catatan': siklus.catatan ?? '',
             }),
           )
-          .timeout(const Duration(seconds: 4));
+          .timeout(const Duration(seconds: 15));
 
       if (response.statusCode == 201 || response.statusCode == 200) {
         return true;
@@ -105,7 +105,7 @@ class ApiSiklusRepository implements SiklusRepository {
             Uri.parse('${ApiConfig.siklus}/$idSiklus/selesai'),
             headers: {'Content-Type': 'application/json'},
           )
-          .timeout(const Duration(seconds: 4));
+          .timeout(const Duration(seconds: 15));
 
       if (response.statusCode == 200) {
         return true;
@@ -126,7 +126,7 @@ class ApiSiklusRepository implements SiklusRepository {
               'tanggal_tanam_baru': tanggalBaru.toIso8601String().split('T')[0],
             }),
           )
-          .timeout(const Duration(seconds: 4));
+          .timeout(const Duration(seconds: 15));
 
       if (response.statusCode == 200) {
         return true;

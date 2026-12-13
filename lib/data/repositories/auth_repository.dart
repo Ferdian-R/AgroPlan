@@ -16,7 +16,7 @@ class AuthRepository {
     : _service = service ?? const ApiService();
   final ApiService _service;
 
-  static const Duration _timeout = Duration(seconds: 15);
+  static const Duration _timeout = Duration(seconds: 25);
 
   dynamic _decodeBody(http.Response response) {
     if (response.body.isEmpty) return <String, dynamic>{};

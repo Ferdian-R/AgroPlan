@@ -100,6 +100,12 @@ class DaftarLahanScreen extends StatelessWidget {
             ),
           ),
         );
+      } else if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(context.read<LahanProvider>().errorMessage ?? 'Lahan belum dapat dihapus. Coba lagi.'),
+          backgroundColor: AppColors.error,
+          behavior: SnackBarBehavior.floating,
+        ));
       }
     }
   }

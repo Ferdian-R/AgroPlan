@@ -7,6 +7,13 @@ async function req(url,options={}){const r=await fetch(`http://127.0.0.1:${serve
 const authorization=(id)=>({Authorization:`Bearer ${jwt.sign({},process.env.JWT_SECRET,{subject:String(id),expiresIn:'1h'})}`});
 test('health dan token tidak valid, kedaluwarsa atau hilang',async()=>{assert.equal((await req('/api/health')).status,200);assert.equal((await req('/api/lahan')).status,401);assert.equal((await req('/api/lahan',{headers:{Authorization:'Bearer salah'}})).status,401);const expired=jwt.sign({},process.env.JWT_SECRET,{subject:'1',expiresIn:-1});assert.equal((await req('/api/lahan',{headers:{Authorization:`Bearer ${expired}`}})).status,401);});
 test('body kosong ditolak sebagai input salah',async()=>{assert.equal((await req('/api/auth/register',{method:'POST'})).status,400);});
+test('pendaftaran menolak kata sandi tanpa huruf besar, kecil, angka, atau simbol',async()=>{
+ const headers={'Content-Type':'application/json'};
+ for (const password of ['password123!', 'PASSWORD123!', 'Password!!!', 'Password123']) {
+  const result=await req('/api/auth/register',{method:'POST',headers,body:JSON.stringify({nama:'Petani',email:'test@example.com',password})});
+  assert.equal(result.status,400);
+ }
+});
 test('registrasi menyimpan hash, verifikasi OTP, login memverifikasi sandi dan duplikasi ditolak',async()=>{
  const originalQuery=store.query;const originalTx=store.transaction;const emailService=require('../src/services/emailService');
  let saved;let savedOtp;emailService.setMailTransportForTest({sendMail:async(msg)=>{const m=String(msg.text).match(/\b(\d{6})\b/);savedOtp=m?m[1]:null;}});
@@ -22,14 +29,14 @@ test('registrasi menyimpan hash, verifikasi OTP, login memverifikasi sandi dan d
   throw Error('unexpected: '+sql);
  };
  try{
-  const body=JSON.stringify({nama:'Petani',email:'p@example.com',password:'sandiku123'});const headers={'Content-Type':'application/json'};
+  const body=JSON.stringify({nama:'Petani',email:'p@example.com',password:'Sandiku123!'});const headers={'Content-Type':'application/json'};
   assert.equal((await req('/api/auth/register',{method:'POST',headers,body})).status,201);
-  assert.notEqual(saved.password,'sandiku123');assert.equal(await bcrypt.compare('sandiku123',saved.password),true);assert.equal(saved.email_verified,0);
-  assert.equal((await req('/api/auth/login',{method:'POST',headers,body:JSON.stringify({email:'p@example.com',password:'sandiku123'})})).status,403);
+  assert.notEqual(saved.password,'Sandiku123!');assert.equal(await bcrypt.compare('Sandiku123!',saved.password),true);assert.equal(saved.email_verified,0);
+  assert.equal((await req('/api/auth/login',{method:'POST',headers,body:JSON.stringify({email:'p@example.com',password:'Sandiku123!'})})).status,403);
   assert.equal((await req('/api/auth/verify-email',{method:'POST',headers,body:JSON.stringify({email:'p@example.com',otp:savedOtp})})).status,200);
   assert.equal((await req('/api/auth/register',{method:'POST',headers,body})).status,409);
   assert.equal((await req('/api/auth/login',{method:'POST',headers,body:JSON.stringify({email:'p@example.com',password:'salah'})})).status,401);
-  assert.equal((await req('/api/auth/login',{method:'POST',headers,body:JSON.stringify({email:'p@example.com',password:'sandiku123'})})).status,200);
+  assert.equal((await req('/api/auth/login',{method:'POST',headers,body:JSON.stringify({email:'p@example.com',password:'Sandiku123!'})})).status,200);
  }finally{store.query=originalQuery;store.transaction=originalTx;emailService.setMailTransportForTest(null);}
 });
 test('pemilik lain tidak dapat membaca lahan dan validasi input',async()=>{

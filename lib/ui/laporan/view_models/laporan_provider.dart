@@ -28,6 +28,7 @@ class LaporanProvider extends ChangeNotifier {
 
   @override
   void dispose() {
+    _generation++;
     offline?.removeListener(_onOfflineChanged);
     super.dispose();
   }
@@ -59,7 +60,7 @@ class LaporanProvider extends ChangeNotifier {
     final serverIds = _laporanList.map((item) => item.id).toSet();
     final local = <LaporanKondisi>[];
     for (final row in offline?.rows ?? <Map<String, Object?>>[]) {
-      if (row['kind'] != 'laporan' || (row['state'] == 'synced' && serverIds.contains(row['server_id']))) continue;
+      if (row['kind'] != 'laporan' || row['state'] == 'archived' || row['state'] == 'removed' || (row['state'] == 'synced' && serverIds.contains(row['server_id']))) continue;
       try {
         final data = Map<String, dynamic>.from(jsonDecode(row['payload'] as String) as Map);
         final serverId = row['server_id'];
@@ -191,6 +192,7 @@ class LaporanProvider extends ChangeNotifier {
     try {
       final success = await _repository.hapusLaporan(id);
       if (success) {
+        await offline?.archiveDeleted(kind: 'laporan', serverId: id);
         await loadDaftarLaporan();
       }
       return success;

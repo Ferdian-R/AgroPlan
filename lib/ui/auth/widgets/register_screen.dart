@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:agroplan/utils/validators.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:agroplan/ui/auth/view_models/auth_provider.dart';
@@ -66,13 +67,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   /// Validasi kata sandi (minimal 8 karakter sesuai aturan keamanan backend)
   String? _validatePassword(String? value) {
-    if (value == null || value.isEmpty) {
-      return 'Kata sandi wajib diisi';
-    }
-    if (value.length < 8) {
-      return 'Kata sandi minimal 8 karakter';
-    }
-    return null;
+    return Validators.newPassword(value);
   }
 
   /// Validasi konfirmasi kata sandi
@@ -368,7 +363,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                   });
                                 },
                               ),
-                            ),
+                            ).copyWith(helperText: 'Min. 8 karakter; gunakan huruf besar, kecil, angka & simbol'),
                           ),
                           const SizedBox(height: 16),
 

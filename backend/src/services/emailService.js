@@ -85,15 +85,16 @@ async function sendOtpEmail({ to, otp, purpose, nama }) {
     const fromAddr = process.env.SMTP_FROM || 'AgroPlan <onboarding@resend.dev>';
     const r = await fetch('https://api.resend.com/emails', {
       method: 'POST',
+      signal: AbortSignal.timeout(10000),
       headers: {
         Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({ from: fromAddr, to: [to], subject, html, text }),
-    });
+    }).catch(() => fail(503, 'Layanan email belum dapat dihubungi. Silakan coba lagi nanti.'));
     if (!r.ok) {
-      const msg = await r.text().catch(() => '');
-      fail(502, `Gagal mengirim email verifikasi via Resend (${r.status}): ${msg}`);
+      console.error(`Layanan email Resend menolak permintaan (HTTP ${r.status}).`);
+      fail(503, 'Kode verifikasi belum dapat dikirim. Silakan coba lagi nanti.');
     }
     return { delivered: true, mode: 'resend_https' };
   }
@@ -102,6 +103,7 @@ async function sendOtpEmail({ to, otp, purpose, nama }) {
     const senderEmail = process.env.SMTP_USER || 'no-reply@agroplan.app';
     const r = await fetch('https://api.brevo.com/v3/smtp/email', {
       method: 'POST',
+      signal: AbortSignal.timeout(10000),
       headers: {
         'api-key': process.env.BREVO_API_KEY,
         'Content-Type': 'application/json',
@@ -113,10 +115,10 @@ async function sendOtpEmail({ to, otp, purpose, nama }) {
         htmlContent: html,
         textContent: text,
       }),
-    });
+    }).catch(() => fail(503, 'Layanan email belum dapat dihubungi. Silakan coba lagi nanti.'));
     if (!r.ok) {
-      const msg = await r.text().catch(() => '');
-      fail(502, `Gagal mengirim email verifikasi via Brevo (${r.status}): ${msg}`);
+      console.error(`Layanan email Brevo menolak permintaan (HTTP ${r.status}).`);
+      fail(503, 'Kode verifikasi belum dapat dikirim. Silakan coba lagi nanti.');
     }
     return { delivered: true, mode: 'brevo_https' };
   }

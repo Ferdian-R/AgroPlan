@@ -182,7 +182,7 @@ test('Alur OTP register, blokir login sebelum verifikasi, batas salah OTP, dan r
       body: JSON.stringify({
         nama: 'Budi Petani',
         email: 'budi.petani@gmail.com',
-        password: 'password123',
+        password: 'Password123!',
         nomor_hp: '081234567890',
       }),
     });
@@ -197,7 +197,7 @@ test('Alur OTP register, blokir login sebelum verifikasi, batas salah OTP, dan r
       headers,
       body: JSON.stringify({
         email: 'budi.petani@gmail.com',
-        password: 'password123',
+        password: 'Password123!',
       }),
     });
     assert.equal(unverifiedLogin.status, 403);
@@ -251,18 +251,18 @@ test('Alur OTP register, blokir login sebelum verifikasi, batas salah OTP, dan r
       body: JSON.stringify({
         email: 'budi.petani@gmail.com',
         otp: lastSentOtp,
-        new_password: 'passwordBaru456',
+        new_password: 'PasswordBaru456!',
       }),
     });
     assert.equal(resetRes.status, 200);
-    assert.equal(await bcrypt.compare('passwordBaru456', mem.users[0].password), true);
+    assert.equal(await bcrypt.compare('PasswordBaru456!', mem.users[0].password), true);
 
     const loginAfterReset = await req('/api/auth/login', {
       method: 'POST',
       headers,
       body: JSON.stringify({
         email: 'budi.petani@gmail.com',
-        password: 'passwordBaru456',
+        password: 'PasswordBaru456!',
       }),
     });
     assert.equal(loginAfterReset.status, 200);

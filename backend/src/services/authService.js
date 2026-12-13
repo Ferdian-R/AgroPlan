@@ -56,6 +56,10 @@ function validatePassword(rawPassword, fieldName = 'Password') {
   ) {
     fail(400, `${fieldName} harus minimal 8 karakter dan maksimal 72 byte.`);
   }
+  if (!/[a-z]/.test(rawPassword) || !/[A-Z]/.test(rawPassword) ||
+      !/[0-9]/.test(rawPassword) || !/[^A-Za-z0-9\s]/.test(rawPassword)) {
+    fail(400, `${fieldName} harus memuat huruf kecil, huruf besar, angka, dan simbol.`);
+  }
   return rawPassword;
 }
 

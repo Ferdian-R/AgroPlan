@@ -12,7 +12,7 @@ test('integrasi MySQL terisolasi: seed, kepemilikan, relasi dan panen bersamaan'
  const app=require('../src/app');const db=require('../src/config/db');const server=app.listen(0,'127.0.0.1');await new Promise(resolve=>server.once('listening',resolve));
  const call=async(route,method='GET',body,token)=>{const r=await fetch(`http://127.0.0.1:${server.address().port}/api${route}`,{method,headers:{...(body?{'Content-Type':'application/json'}:{}),...(token?{Authorization:`Bearer ${token}`}:{})},body:body?JSON.stringify(body):undefined});return {status:r.status,body:await r.json()};};
  try{
-  const a=await call('/auth/register','POST',{nama:'Satu',email:'satu@example.com',password:'katasandi123'});const b=await call('/auth/register','POST',{nama:'Dua',email:'dua@example.com',password:'katasandi123'});assert.equal(a.status,201);assert.equal(b.status,201);const at=a.body.data.token,bt=b.body.data.token;
+  const a=await call('/auth/register','POST',{nama:'Satu',email:'satu@example.com',password:'Katasandi123!'});const b=await call('/auth/register','POST',{nama:'Dua',email:'dua@example.com',password:'Katasandi123!'});assert.equal(a.status,201);assert.equal(b.status,201);const at=a.body.data.token,bt=b.body.data.token;
   const land=await call('/lahan','POST',{nama_lahan:'Sawah',lokasi:'Padang',luas_lahan:2},at);assert.equal(land.status,201);const lid=land.body.data.id_lahan;
   assert.equal((await call('/lahan','POST',{nama_lahan:'Invalid',lokasi:'Padang',luas_lahan:1.001},at)).status,400);
   const otherLand=await call('/lahan','POST',{nama_lahan:'Kebun',lokasi:'Padang',luas_lahan:1},at);const otherLid=otherLand.body.data.id_lahan;

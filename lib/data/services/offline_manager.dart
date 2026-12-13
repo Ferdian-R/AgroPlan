@@ -18,6 +18,9 @@ class OfflineManager extends ChangeNotifier {
   String? _account;
   Timer? _timer;
   bool _sending = false;
+  Completer<void>? _syncCompletion;
+  final Set<int> _awaitingResults = {};
+  final Set<int> _confirmedResults = {};
   List<Map<String, Object?>> _rows = [];
   int _generation = 0;
   bool _disposed = false;
@@ -25,14 +28,20 @@ class OfflineManager extends ChangeNotifier {
 
   List<Map<String, Object?>> get rows => List.unmodifiable(_rows);
   bool get sending => _sending;
-  int get pendingCount => _rows.where((r) => r['state'] != 'synced' && r['state'] != 'archived').length;
+  int get pendingCount => _rows.where((r) => r['state'] != 'synced' && r['state'] != 'archived' && r['state'] != 'removed').length;
 
   Future<void> setQueueState(int id, String state) async {
     final account = _account;
     if (account == null || _outbox == null) return;
     await _outbox!.setState(account, id, state);
     await refresh();
-    if (state == 'pending') unawaited(sync());
+    if (state == 'pending' || state == 'archived') {
+      final inFlight = _syncCompletion?.future;
+      unawaited(() async {
+        if (inFlight != null) await inFlight;
+        if (_account == account) await sync();
+      }());
+    }
   }
 
   Future<void> activate(String? account) async {
@@ -69,6 +78,26 @@ class OfflineManager extends ChangeNotifier {
     final account = _account;
     if (account == null || _outbox == null) return;
     await _outbox!.removeSynced(account, ids);
+    await refresh();
+  }
+
+  /// Sembunyikan hanya salinan operasi yang sudah terkirim saat data server
+  /// dihapus. Operasi yang masih menunggu tetap disimpan untuk ditinjau.
+  Future<void> archiveDeleted({required String kind, required int serverId, bool includeLahanChildren = false}) async {
+    final account = _account;
+    if (account == null || _outbox == null) return;
+    for (final row in _rows) {
+      if (row['state'] != 'synced') continue;
+      var matches = row['kind'] == kind && row['server_id'] == serverId;
+      if (!matches && includeLahanChildren) {
+        try {
+          final payload = jsonDecode(row['payload'] as String);
+          matches = payload is Map && payload['id_lahan'] == serverId &&
+              ['laporan', 'siklus_baru', 'lahan_edit', 'panen_baru'].contains(row['kind']);
+        } catch (_) { /* Pertahankan data yang tidak dapat dibaca. */ }
+      }
+      if (matches) await _outbox!.setState(account, row['local_id'] as int, 'removed');
+    }
     await refresh();
   }
 
@@ -118,9 +147,23 @@ class OfflineManager extends ChangeNotifier {
     final account = _account;
     if (account == null || _outbox == null) throw StateError('Sesi offline belum siap.');
     final localId = await enqueue();
-    await refresh();
-    await sync().timeout(const Duration(seconds: 6), onTimeout: () {});
-    return _rows.any((r) => r['local_id'] == localId && r['state'] == 'synced');
+    _awaitingResults.add(localId);
+    try {
+      await refresh();
+      await (() async {
+        await sync();
+        // A sync that was already running may have taken its queue snapshot
+        // before this row was inserted. Start another pass in that case.
+        if (_account == account && _rows.any((r) => r['local_id'] == localId && r['state'] == 'pending')) {
+          await sync();
+        }
+      })().timeout(const Duration(seconds: 10), onTimeout: () {});
+      return _confirmedResults.contains(localId) ||
+          _rows.any((r) => r['local_id'] == localId && r['state'] == 'synced');
+    } finally {
+      _awaitingResults.remove(localId);
+      _confirmedResults.remove(localId);
+    }
   }
 
   static String _endpointForKind(String kind) => switch (kind) {
@@ -143,14 +186,23 @@ class OfflineManager extends ChangeNotifier {
   };
 
   Future<void> sync() async {
+    if (_sending) {
+      await _syncCompletion?.future;
+      return;
+    }
     final account = _account;
     final usedToken = ApiService.currentToken;
     final token = ApiService.authorizationHeaders['Authorization'];
-    if (_sending || account == null || token == null || _outbox == null) return;
+    if (account == null || token == null || _outbox == null) return;
     _sending = true;
+    final completion = Completer<void>();
+    _syncCompletion = completion;
     _notify();
     try {
       final sync = OfflineSync(outbox: _outbox!, currentAccount: () => _account,
+        onSynced: (id) {
+          if (_account == account && _awaitingResults.contains(id)) _confirmedResults.add(id);
+        },
         sender: (kind, operationId, payload, photo) async {
           if (_account != account || ApiService.authorizationHeaders['Authorization'] != token) throw StateError('Sesi berubah');
           if (!account.startsWith('${ApiConfig.baseUrl}|')) throw StateError('Server berubah');
@@ -204,7 +256,12 @@ class OfflineManager extends ChangeNotifier {
       await sync.sync(account);
     } finally {
       _sending = false;
-      await refresh();
+      try {
+        await refresh();
+      } finally {
+        if (!completion.isCompleted) completion.complete();
+        if (identical(_syncCompletion, completion)) _syncCompletion = null;
+      }
     }
   }
 

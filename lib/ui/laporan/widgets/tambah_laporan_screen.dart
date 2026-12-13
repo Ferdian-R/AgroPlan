@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:agroplan/ui/core/widgets/saving_indicator.dart';
 import 'package:agroplan/ui/core/widgets/app_photo_image.dart';
 import 'package:agroplan/ui/core/widgets/offline_queue_dialog.dart';
 import 'package:agroplan/ui/lahan/view_models/siklus_provider.dart';
@@ -289,7 +290,7 @@ class _TambahLaporanScreenState extends State<TambahLaporanScreen> {
               const SizedBox(height: 8),
               Text(
                 savedOffline
-                    ? 'Laporan berhasil disimpan di HP, namun belum terkirim ke server karena sedang offline. Data akan otomatis dikirim saat koneksi internet kembali.'
+                    ? 'Laporan tersimpan di HP dan masih menunggu dikirim. Periksa statusnya di Perubahan di HP.'
                     : 'Data kondisi lahan telah disimpan untuk memantau siklus tanam Anda.',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
@@ -608,11 +609,7 @@ class _TambahLaporanScreenState extends State<TambahLaporanScreen> {
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                       ),
                       child: _isLoading
-                          ? const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
-                            )
+                          ? const SavingIndicator()
                           : Text(
                               widget.laporanToEdit != null ? 'Simpan Perubahan' : 'Kirim Laporan Kondisi',
                               style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white),

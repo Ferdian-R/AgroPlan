@@ -39,4 +39,11 @@ void main() {
     provider.dispose();
     offline.dispose();
   });
+
+  test('hapus lahan yang belum terkirim memberi penjelasan dan tidak mengirim penghapusan', () async {
+    final provider = LahanProvider(autoLoad: false);
+    expect(await provider.hapusLahan(-4), isFalse);
+    expect(provider.errorMessage, contains('belum terkirim'));
+    provider.dispose();
+  });
 }

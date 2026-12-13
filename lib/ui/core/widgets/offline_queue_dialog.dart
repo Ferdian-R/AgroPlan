@@ -41,7 +41,7 @@ class OfflineQueueDialog extends StatelessWidget {
   Widget build(BuildContext context) => AlertDialog(
     title: const Text('Perubahan di HP'),
     content: SizedBox(width: 360, child: Consumer<OfflineManager>(builder: (context, manager, _) {
-      final rows = manager.rows.where((r) => r['state'] != 'synced').toList();
+      final rows = manager.rows.where((r) => r['state'] != 'synced' && r['state'] != 'removed').toList();
       if (rows.isEmpty) return const Text('Tidak ada perubahan yang menunggu.');
       return ListView(shrinkWrap: true, children: rows.map((row) {
         final kind = row['kind'] as String? ?? '';

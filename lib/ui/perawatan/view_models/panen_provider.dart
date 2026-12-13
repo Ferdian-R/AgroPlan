@@ -57,7 +57,7 @@ class PanenProvider extends ChangeNotifier {
     final serverIds = _riwayatList.map((p) => p.idPanen).toSet();
     final local = <RiwayatPanen>[];
     for (final row in rows) {
-      if (row['kind'] != 'panen_baru' || row['state'] == 'archived') continue;
+      if (row['kind'] != 'panen_baru' || row['state'] == 'archived' || row['state'] == 'removed') continue;
       if (row['state'] == 'synced' && serverIds.contains(row['server_id'])) continue;
       try {
         final data = Map<String, dynamic>.from(jsonDecode(row['payload'] as String) as Map);

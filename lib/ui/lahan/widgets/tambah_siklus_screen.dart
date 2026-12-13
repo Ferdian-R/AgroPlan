@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:agroplan/ui/core/widgets/saving_indicator.dart';
 import 'dart:async';
 import 'package:provider/provider.dart';
 import 'package:agroplan/domain/models/lahan.dart';
@@ -173,7 +174,7 @@ class _TambahSiklusScreenState extends State<TambahSiklusScreen> {
           autoOpenQueue: false,
           title: 'Data Berhasil Diinputkan',
           message:
-              'Siklus tanam $_selectedKomoditas di ${_selectedLahan!.namaLahan} berhasil disimpan di HP, namun belum terkirim ke server karena sedang offline. Jadwal perawatan otomatis akan dibuat di server saat koneksi kembali.',
+              'Siklus tanam $_selectedKomoditas di ${_selectedLahan!.namaLahan} tersimpan di HP dan menunggu dikirim. Jadwal otomatis dibuat setelah data diterima server. Periksa Perubahan di HP untuk statusnya.',
         );
       } else {
         final isHariIni = siklusBaru.isJadwalTanamHariIni;
@@ -530,14 +531,7 @@ class _TambahSiklusScreenState extends State<TambahSiklusScreen> {
                     ),
                   ),
                   child: _isLoading
-                      ? const SizedBox(
-                          width: 22,
-                          height: 22,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.5,
-                            color: Colors.white,
-                          ),
-                        )
+                      ? const SavingIndicator()
                       : Text(
                           'Mulai Siklus Tanam',
                           style: AppTextStyles.authButton.copyWith(fontSize: 16),

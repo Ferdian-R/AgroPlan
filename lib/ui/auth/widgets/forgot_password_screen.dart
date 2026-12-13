@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:agroplan/utils/validators.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:agroplan/ui/auth/view_models/auth_provider.dart';
@@ -263,11 +264,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                       TextFormField(
                         controller: _newPasswordController,
                         obscureText: _obscureNew,
-                        validator: (v) {
-                          if (v == null || v.isEmpty) return 'Kata sandi baru wajib diisi';
-                          if (v.length < 8) return 'Minimal 8 karakter';
-                          return null;
-                        },
+                        validator: Validators.newPassword,
                         decoration: _decoration(
                           hint: 'Kata sandi baru (min. 8 karakter)',
                           icon: Icons.lock_outline_rounded,
@@ -279,7 +276,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                             ),
                             onPressed: () => setState(() => _obscureNew = !_obscureNew),
                           ),
-                        ),
+                        ).copyWith(helperText: 'Huruf kecil, huruf besar, angka, dan simbol'),
                       ),
                       const SizedBox(height: 16),
                       TextFormField(

@@ -81,7 +81,7 @@ class ApiLahanRepository implements LahanRepository {
   Future<List<Lahan>> getDaftarLahan() async {
     try {
       final response = await _service.get(Uri.parse(ApiConfig.lahan))
-          .timeout(const Duration(seconds: 4));
+          .timeout(const Duration(seconds: 15));
 
       if (response.statusCode == 200) {
         final jsonBody = json.decode(response.body);
@@ -103,7 +103,7 @@ class ApiLahanRepository implements LahanRepository {
   Future<Lahan> getDetailLahan(int idLahan) async {
     try {
       final response = await _service.get(Uri.parse('${ApiConfig.lahan}/$idLahan'))
-          .timeout(const Duration(seconds: 4));
+          .timeout(const Duration(seconds: 15));
 
       if (response.statusCode == 200) {
         final jsonBody = json.decode(response.body);
@@ -127,16 +127,20 @@ class ApiLahanRepository implements LahanRepository {
 
   @override
   Future<bool> hapusLahan(int idLahan) async {
+    int? status;
     try {
       final response = await _service.delete(Uri.parse('${ApiConfig.lahan}/$idLahan'))
-          .timeout(const Duration(seconds: 4));
+          .timeout(const Duration(seconds: 15));
+      status = response.statusCode;
 
-      if (response.statusCode == 200) {
+      if (response.statusCode == 200 || response.statusCode == 404) {
         return true;
       }
     } catch (e) {
       debugPrint('âš ï¸ ApiLahanRepository.hapusLahan gagal: $e');
     }
-    throw Exception('Gagal mengakses server. Periksa koneksi atau sesi Anda.');
+    if (status == 401 || status == 403) throw Exception('Sesi tidak berlaku. Masuk kembali lalu coba lagi.');
+    if (status != null) throw Exception('Server belum dapat menghapus lahan (HTTP $status). Coba lagi.');
+    throw Exception('Tidak dapat menghubungi server. Periksa koneksi lalu coba lagi.');
   }
 }

@@ -189,7 +189,7 @@ class PerawatanRepository extends ChangeNotifier {
     }
     final response = await _service
         .get(Uri.parse(url))
-        .timeout(const Duration(seconds: 4));
+        .timeout(const Duration(seconds: 15));
     if (response.statusCode != 200) throw Exception('Gagal memuat jadwal.');
     final data = json.decode(response.body)['data'] as List<dynamic>? ?? [];
     return data
@@ -236,7 +236,7 @@ class PerawatanRepository extends ChangeNotifier {
             'catatan': jadwal.catatan ?? '',
           }),
         )
-        .timeout(const Duration(seconds: 4))
+        .timeout(const Duration(seconds: 15))
         .catchError((e) {
           debugPrint('⚠️ Gagal sync tambah jadwal ke API: $e');
           return http.Response('', 500);
@@ -246,7 +246,7 @@ class PerawatanRepository extends ChangeNotifier {
   void hapus(int id) {
     _service
         .delete(Uri.parse('${ApiConfig.jadwal}/$id'))
-        .timeout(const Duration(seconds: 4))
+        .timeout(const Duration(seconds: 15))
         .catchError((e) {
           debugPrint('⚠️ Gagal sync hapus jadwal ke API: $e');
           return http.Response('', 500);
@@ -264,7 +264,7 @@ class PerawatanRepository extends ChangeNotifier {
               'tanggal_ditunda': tanggalBaru.toIso8601String().split('T')[0],
           }),
         )
-        .timeout(const Duration(seconds: 4))
+        .timeout(const Duration(seconds: 15))
         .catchError((e) {
           debugPrint('⚠️ Gagal sync status ${status.toLowerCase()} ke API: $e');
           return http.Response('', 500);

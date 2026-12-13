@@ -46,7 +46,7 @@ class PerawatanProvider extends ChangeNotifier {
   List<JadwalPerawatan> get _jadwalList {
     final items = _repository.jadwalList.toList();
     for (final row in offline?.rows ?? <Map<String, Object?>>[]) {
-      if (row['kind'] != 'jadwal' || row['state'] == 'archived') continue;
+      if (row['kind'] != 'jadwal' || row['state'] == 'archived' || row['state'] == 'removed') continue;
       try {
         final data = jsonDecode(row['payload'] as String) as Map;
         final index = items.indexWhere((j) => j.id == data['id_jadwal']);
@@ -76,7 +76,7 @@ class PerawatanProvider extends ChangeNotifier {
   String? statusLokal(int id) {
     String? status;
     for (final row in offline?.rows ?? <Map<String, Object?>>[]) {
-      if (row['kind'] != 'jadwal' || row['state'] == 'archived') continue;
+      if (row['kind'] != 'jadwal' || row['state'] == 'archived' || row['state'] == 'removed') continue;
       try {
         final payload = jsonDecode(row['payload'] as String) as Map;
         if (payload['id_jadwal'] == id) status = row['state'] as String?;

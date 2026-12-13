@@ -462,7 +462,7 @@ class AuthProvider extends ChangeNotifier {
     ApiService.setToken(savedToken);
     var invalidToken = false;
     try {
-      final response = await _repository.getProfile().timeout(const Duration(seconds: 8));
+      final response = await _repository.getProfile().timeout(const Duration(seconds: 20));
       if (generation != _sessionGeneration) return false;
       if (response.statusCode == 200) {
         final data = response.body is Map ? response.body['data'] : null;

@@ -16,7 +16,7 @@ class ApiPanenRepository implements PanenRepository {
   Future<List<RiwayatPanen>> getRiwayatPanen() async {
     try {
       final response = await _service.get(Uri.parse(ApiConfig.panen))
-          .timeout(const Duration(seconds: 4));
+          .timeout(const Duration(seconds: 15));
 
       if (response.statusCode == 200) {
         final jsonBody = json.decode(response.body);
@@ -37,7 +37,7 @@ class ApiPanenRepository implements PanenRepository {
             headers: {'Content-Type': 'application/json'},
             body: json.encode(panen.toJson()),
           )
-          .timeout(const Duration(seconds: 4));
+          .timeout(const Duration(seconds: 15));
 
       if (response.statusCode == 201 || response.statusCode == 200) {
         return true;

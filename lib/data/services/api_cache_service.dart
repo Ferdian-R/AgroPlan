@@ -104,7 +104,7 @@ class CachedApiService extends ApiService {
     bool active() => version == _version && token == ApiService.authorizationHeaders['Authorization'];
     try {
       final response = await (fetch != null ? fetch!(uri) : super.get(uri))
-          .timeout(const Duration(seconds: 3));
+          .timeout(const Duration(seconds: 12));
       if (!active()) return response;
       if (response.statusCode == 200) {
         _mark(resource, false);

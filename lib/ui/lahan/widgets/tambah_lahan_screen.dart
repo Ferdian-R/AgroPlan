@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:agroplan/ui/core/widgets/saving_indicator.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:agroplan/domain/models/lahan.dart';
@@ -299,8 +300,8 @@ class _TambahLahanScreenState extends State<TambahLahanScreen> {
           autoOpenQueue: false,
           title: 'Data Berhasil Diinputkan',
           message: isEdit
-              ? 'Perubahan data lahan berhasil disimpan di HP, namun belum terkirim ke server karena sedang offline. Akan otomatis dikirim saat koneksi kembali.'
-              : 'Data lahan baru berhasil disimpan di HP, namun belum terkirim ke server karena sedang offline. Akan otomatis dikirim saat koneksi kembali.',
+              ? 'Perubahan lahan tersimpan di HP dan masih menunggu dikirim. Periksa statusnya di Perubahan di HP.'
+              : 'Lahan tersimpan di HP dan masih menunggu dikirim. Periksa statusnya di Perubahan di HP.',
         );
       } else {
         await JadwalSuccessDialog.show(
@@ -438,14 +439,7 @@ class _TambahLahanScreenState extends State<TambahLahanScreen> {
                     ),
                   ),
                   child: _isLoading
-                      ? const SizedBox(
-                          width: 22,
-                          height: 22,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.5,
-                            color: Colors.white,
-                          ),
-                        )
+                      ? const SavingIndicator()
                       : Text(
                           isEdit ? 'Simpan Perubahan' : 'Simpan Lahan',
                           style: AppTextStyles.authButton.copyWith(fontSize: 16),

@@ -347,7 +347,7 @@ class _JadwalListScreenState extends State<JadwalListScreen> {
         context,
         title: 'Status Berhasil Diinputkan',
         message:
-            'Status perawatan "$status" berhasil disimpan di perangkat, namun belum terkirim ke server karena Anda sedang offline. Perubahan akan otomatis dikirim saat koneksi internet kembali.',
+            'Status perawatan "$status" tersimpan di HP dan menunggu dikirim. Periksa statusnya di Perubahan di HP.',
       );
       return;
     }

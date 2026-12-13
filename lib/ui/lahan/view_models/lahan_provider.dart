@@ -66,7 +66,7 @@ class LahanProvider extends ChangeNotifier {
     for (final row in rows) {
       final kind = row['kind'];
       final state = row['state'];
-      if (state == 'archived') continue;
+      if (state == 'archived' || state == 'removed') continue;
 
       if (kind == 'lahan_baru') {
         if (state == 'synced' && serverIds.contains(row['server_id'])) continue;
@@ -199,6 +199,7 @@ class LahanProvider extends ChangeNotifier {
         await loadDaftarLahan();
       } else {
         _isLoading = false;
+        _errorMessage ??= pesanError;
         notifyListeners();
       }
       return success;
@@ -248,10 +249,20 @@ class LahanProvider extends ChangeNotifier {
   Future<bool> updateLahan(Lahan lahan) async {
     _lastSavedOffline = false;
     if (lahan.idLahan < 0) {
-      _errorMessage =
-          'Lahan baru ini masih menunggu dikirim ke server. Hubungkan internet terlebih dahulu untuk mengubahnya.';
-      notifyListeners();
-      return false;
+      final localId = -lahan.idLahan;
+      if (offline != null) {
+        await offline!.sync();
+        final row = offline!.rows.where((r) => r['kind'] == 'lahan_baru' && r['local_id'] == localId).firstOrNull;
+        final serverId = row?['server_id'];
+        if (row?['state'] == 'synced' && serverId is int && serverId > 0) {
+          lahan = lahan.copyWith(idLahan: serverId);
+        }
+      }
+      if (lahan.idLahan < 0) {
+        _errorMessage = 'Lahan ini belum terkirim. Buka Profil → Perubahan di HP untuk melihat status pengiriman, lalu coba lagi.';
+        notifyListeners();
+        return false;
+      }
     }
     if (offline != null) {
       final current = lahanList.where((l) => l.idLahan == lahan.idLahan).firstOrNull;
@@ -295,6 +306,16 @@ class LahanProvider extends ChangeNotifier {
   }
 
   /// Menghapus data lahan (FR-03)
-  Future<bool> hapusLahan(int idLahan) =>
-      _kelolaAksi(() => _repository.hapusLahan(idLahan), 'Gagal menghapus lahan');
+  Future<bool> hapusLahan(int idLahan) async {
+    if (idLahan < 0) {
+      _errorMessage = 'Lahan ini belum terkirim ke server. Periksa menu Perubahan di HP dan selesaikan perubahan yang bermasalah terlebih dahulu.';
+      notifyListeners();
+      return false;
+    }
+    return _kelolaAksi(() async {
+    final success = await _repository.hapusLahan(idLahan);
+    if (success) await offline?.archiveDeleted(kind: 'lahan_baru', serverId: idLahan, includeLahanChildren: true);
+    return success;
+  }, 'Gagal menghapus lahan');
+  }
 }

@@ -89,15 +89,24 @@ class DetailLahanScreen extends StatelessWidget {
       await context.read<SiklusProvider>().batalkanPengingatUntukLahan(currentLahan.idLahan);
       if (!context.mounted) return;
       final success = await context.read<LahanProvider>().hapusLahan(currentLahan.idLahan);
-      if (context.mounted && success) {
+      if (!context.mounted) return;
+      final messenger = ScaffoldMessenger.of(context);
+      final error = context.read<LahanProvider>().errorMessage;
+      if (success) {
         Navigator.pop(context); // Kembali ke daftar lahan
-        ScaffoldMessenger.of(context).showSnackBar(
+        messenger.showSnackBar(
           SnackBar(
             content: Text('Lahan "${currentLahan.namaLahan}" berhasil dihapus'),
             backgroundColor: AppColors.textPrimary,
             behavior: SnackBarBehavior.floating,
           ),
         );
+      } else {
+        messenger.showSnackBar(SnackBar(
+          content: Text(error ?? 'Lahan belum dapat dihapus. Coba lagi.'),
+          backgroundColor: AppColors.error,
+          behavior: SnackBarBehavior.floating,
+        ));
       }
     }
   }
