@@ -119,7 +119,7 @@ class OfflineManager extends ChangeNotifier {
     if (account == null || _outbox == null) throw StateError('Sesi offline belum siap.');
     final localId = await enqueue();
     await refresh();
-    await sync().timeout(const Duration(milliseconds: 1200), onTimeout: () {});
+    await sync().timeout(const Duration(seconds: 6), onTimeout: () {});
     return _rows.any((r) => r['local_id'] == localId && r['state'] == 'synced');
   }
 
