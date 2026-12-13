@@ -36,9 +36,12 @@ test('Seed 001_referensi.sql berisi 6 komoditas resmi & 36 template jadwal sesua
   }
 });
 
-test('Query perubahan tanggal tanam hanya menghitung ulang jadwal Belum (tidak mereset Ditunda/Selesai)', () => {
+test('Perubahan tanggal menghitung ulang Belum dan Ditunda, tetapi tidak menyentuh jadwal selesai atau manual', () => {
   const q = siklusQueries.updateJadwalPerawatan1;
   assert.match(q, /status_pelaksanaan='Belum'/i);
-  assert.doesNotMatch(q, /Ditunda/i);
-  assert.doesNotMatch(q, /tanggal_ditunda=NULL/i);
+  assert.match(q, /IN\s*\('Belum','Ditunda'\)/i);
+  assert.match(q, /tanggal_ditunda=NULL/i);
+  assert.match(q, /hst_pengingat IS NOT NULL/i);
+  assert.match(q, /id_template IS NOT NULL/i);
+  assert.match(q, /id_siklus=\?/i);
 });

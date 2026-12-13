@@ -29,7 +29,8 @@ Aplikasi Flutter mengikuti arsitektur berlapis MVVM ala panduan resmi Flutter:
 - `backend/database/` — Skema awal (`migrations/001_initial.sql`), tabel FCM (`migrations/002_fcm_notifications.sql`), dan seed referensi 6 komoditas & 36 kegiatan sesuai PRD Tabel 2.5.3 (`seeds/001_referensi.sql`).
 
 ## 4. Kesesuaian PRD v2.0 & Pembaruan Keputusan Tim
-- **FR-01 s.d. FR-19** terimplementasi penuh, termasuk filter riwayat laporan & jadwal per siklus (FR-09 & FR-14), estimasi panen berbasis siklus aktif (FR-16), penyesuaian jadwal perubahan tanggal tanam yang mempertahankan status `Ditunda` & `Selesai` (FR-13 / PRD 2.5.3), serta opsi coba lagi / simpan tanpa foto saat upload gagal (Flow 7a).
+- Aplikasi menyediakan pengelolaan lahan dan siklus, laporan, jadwal, estimasi, serta riwayat panen. Kesesuaian seluruh FR dan alur perangkat masih perlu diverifikasi terhadap PRD dan hasil pengujian terkini.
+- Saat tanggal tanam berubah, jadwal otomatis `Belum` dihitung ulang; jadwal otomatis `Ditunda` dihitung ulang dan kembali ke `Belum`. Jadwal manual dan `Selesai` tetap. Perubahan hanya berlaku pada siklus yang dipilih.
 - **Pembaruan Kebijakan Tim (untuk dicatat pada PRD v2.1):**
   1. Sistem notifikasi dimigrasikan dari local notification ke **Firebase Cloud Messaging (FCM)** berbasis FID dengan backend scheduler (`Asia/Jakarta`).
   2. **FR-05** mendukung banyak siklus tanam aktif pada satu lahan (multi-komoditas / tumpang sari).

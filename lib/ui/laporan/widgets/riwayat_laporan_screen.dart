@@ -164,9 +164,18 @@ class _RiwayatLaporanScreenState extends State<RiwayatLaporanScreen> {
               else
                 ...filteredList.map((item) => LaporanCard(
                       laporan: item,
+                      syncStatus: switch (provider.statusLokal(item.id)) {
+                        'pending' => 'Menunggu dikirim',
+                        'sending' => 'Sedang mengirim',
+                        'failed' => 'Gagal dikirim — coba lagi',
+                        'conflict' => 'Perlu perhatian: data di server berubah',
+                        'synced' => 'Berhasil dikirim',
+                        'archived' => 'Disimpan di HP — tidak dikirim',
+                        _ => null,
+                      },
                       onTap: () => _bukaDetailLaporan(item),
-                      onEdit: () => _editLaporan(item),
-                      onDelete: () => _konfirmasiHapusLaporan(item),
+                      onEdit: item.id < 0 ? null : () => _editLaporan(item),
+                      onDelete: item.id < 0 ? null : () => _konfirmasiHapusLaporan(item),
                     )),
               const SizedBox(height: 70), // Ruang untuk FAB
             ],

@@ -170,6 +170,7 @@ class JadwalPerawatan {
     );
   }
 
+  static const _unchanged = Object();
   JadwalPerawatan copyWith({
     int? id,
     int? idSiklus,
@@ -181,7 +182,7 @@ class JadwalPerawatan {
     String? catatan,
     DateTime? tanggalDibuat,
     StatusPelaksanaan? status,
-    DateTime? tanggalDitunda,
+    Object? tanggalDitunda = _unchanged,
     String? waktuSumber,
     int? hstPengingat,
     String? komoditas,
@@ -198,7 +199,7 @@ class JadwalPerawatan {
       catatan: catatan ?? this.catatan,
       tanggalDibuat: tanggalDibuat ?? this.tanggalDibuat,
       status: status ?? this.status,
-      tanggalDitunda: tanggalDitunda ?? this.tanggalDitunda,
+      tanggalDitunda: identical(tanggalDitunda, _unchanged) ? this.tanggalDitunda : tanggalDitunda as DateTime?,
       waktuSumber: waktuSumber ?? this.waktuSumber,
       hstPengingat: hstPengingat ?? this.hstPengingat,
       komoditas: komoditas ?? this.komoditas,

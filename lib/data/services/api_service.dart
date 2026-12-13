@@ -29,6 +29,7 @@ class ApiService {
     Object? body,
   }) => http.put(uri, headers: {...?headers, ...authorizationHeaders}, body: body);
   Future<http.Response> delete(Uri uri) => http.delete(uri, headers: authorizationHeaders);
+  Future<void> invalidateReadCache() async {}
   http.MultipartRequest multipart(String method, Uri uri) =>
       http.MultipartRequest(method, uri)..headers.addAll(authorizationHeaders);
   Future<http.MultipartFile> fileFromPath(String field, String path) async {

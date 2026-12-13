@@ -2,6 +2,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:agroplan/data/services/fcm_service.dart';
+import 'package:agroplan/config/api_config.dart';
+import 'package:agroplan/data/services/api_cache_service.dart';
+import 'package:agroplan/data/services/offline_manager.dart';
 import 'package:agroplan/ui/auth/view_models/auth_provider.dart';
 import 'package:agroplan/ui/core/theme/app_colors.dart';
 import 'package:agroplan/ui/core/widgets/floating_nav_bar.dart';
@@ -36,6 +39,15 @@ class _MainShellState extends State<MainShell> {
       if (!mounted) return;
       final auth = context.read<AuthProvider>();
       if (auth.isAuthenticated) {
+        unawaited(context.read<OfflineManager?>()?.activate(
+          auth.userId == null ? null : '${ApiConfig.baseUrl}|${auth.userId}',
+        ));
+        context.read<CachedApiService?>()?.setAccount(
+          auth.userId == null ? null : '${ApiConfig.baseUrl}|${auth.userId}',
+        );
+        context.read<LahanProvider>().setCacheAccount(
+          auth.userId == null ? null : '${ApiConfig.baseUrl}|${auth.userId}',
+        );
         unawaited(context.read<LahanProvider>().loadDaftarLahan());
         unawaited(context.read<SiklusProvider>().loadDaftarSiklus());
         unawaited(context.read<LaporanProvider>().loadDaftarLaporan());
@@ -88,10 +100,18 @@ class _MainShellState extends State<MainShell> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.homeBackground,
-      body: IndexedStack(
+      body: Column(children: [
+        if (context.watch<AuthProvider>().isOfflineSession)
+          const SafeArea(bottom: false, child: Material(
+            color: Color(0xfffff4d7),
+            child: Padding(padding: EdgeInsets.all(12),
+              child: Text('Mode offline: membuka data tersimpan. Akses akun belum dapat diperiksa kembali oleh server.', textAlign: TextAlign.center)),
+          )),
+        Expanded(child: IndexedStack(
         index: _currentIndex,
         children: _screens,
-      ),
+      )),
+      ]),
       // Sembunyikan bottom nav bawaan; gunakan floating nav via bottomNavigationBar
       bottomNavigationBar: FloatingNavBar(
         currentIndex: _currentIndex,

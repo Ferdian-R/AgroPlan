@@ -1,10 +1,13 @@
 import 'dart:async';
+import 'dart:io';
+import 'package:http/http.dart' as http;
 import 'package:flutter/foundation.dart';
 import 'package:agroplan/data/repositories/auth_repository.dart';
 import 'package:agroplan/data/services/api_service.dart';
 import 'package:agroplan/data/services/fcm_service.dart';
 import 'package:agroplan/data/services/google_auth_service.dart';
 import 'package:agroplan/data/services/session_storage.dart';
+import 'package:agroplan/config/api_config.dart';
 
 /// Provider pengelola status autentikasi pengguna (Login, Register + OTP, Google Sign-In, Reset Password, Logout).
 /// Terhubung ke REST API; kegagalan jaringan tidak pernah membuat sesi palsu.
@@ -23,6 +26,7 @@ class AuthProvider extends ChangeNotifier {
 
   bool _isLoading = false;
   bool _isAuthenticated = false;
+  bool _isOfflineSession = false;
   String? _userName;
   String? _userEmail;
   String? _userPhone;
@@ -36,6 +40,7 @@ class AuthProvider extends ChangeNotifier {
 
   bool get isLoading => _isLoading;
   bool get isAuthenticated => _isAuthenticated;
+  bool get isOfflineSession => _isOfflineSession;
   String? get userName => _userName;
   String? get userEmail => _userEmail;
   String? get userPhone => _userPhone;
@@ -71,6 +76,7 @@ class AuthProvider extends ChangeNotifier {
     ApiService.setToken(token);
     unawaited(_sessionStorage.saveToken(token));
     _isAuthenticated = true;
+    _isOfflineSession = false;
     _requiresEmailVerification = false;
     _pendingVerificationEmail = null;
     _userId = userData?['id_pengguna'] as int?;
@@ -82,6 +88,13 @@ class AuthProvider extends ChangeNotifier {
     _userPhone = (userData?['nomor_hp'] as String?) ?? fallbackPhone;
     _authProviderName = userData?['auth_provider'] as String? ?? 'local';
     _emailVerified = _verified(userData?['email_verified']);
+    if (_userId != null) {
+      unawaited(_sessionStorage.saveVerifiedSession(token, ApiConfig.baseUrl, {
+        'id_pengguna': _userId, 'nama': _userName, 'email': _userEmail,
+        'nomor_hp': _userPhone, 'auth_provider': _authProviderName,
+        'email_verified': _emailVerified,
+      }));
+    }
     _isLoading = false;
     notifyListeners();
 
@@ -409,6 +422,7 @@ class AuthProvider extends ChangeNotifier {
           _userPhone = data['nomor_hp'] as String? ?? _userPhone;
           _authProviderName = data['auth_provider'] as String? ?? _authProviderName;
           _emailVerified = _verified(data['email_verified'], fallback: _emailVerified);
+          _isOfflineSession = false;
           notifyListeners();
           return true;
         }
@@ -442,6 +456,8 @@ class AuthProvider extends ChangeNotifier {
           _authProviderName = data['auth_provider'] as String? ?? 'local';
           _emailVerified = _verified(data['email_verified']);
           _isAuthenticated = true;
+          _isOfflineSession = false;
+          unawaited(_sessionStorage.saveVerifiedSession(savedToken, ApiConfig.baseUrl, Map<String, dynamic>.from(data)));
           notifyListeners();
           if (_userId != null) {
             unawaited(FcmService.syncDeviceForUser(_userId!));
@@ -452,11 +468,27 @@ class AuthProvider extends ChangeNotifier {
       invalidToken = response.statusCode == 401 || response.statusCode == 403;
     } catch (e) {
       debugPrint('AuthProvider.restoreSession: $e');
+      final cached = (e is SocketException || e is TimeoutException || e is http.ClientException)
+          ? await _sessionStorage.readVerifiedSession(savedToken, ApiConfig.baseUrl)
+          : null;
+      if (cached != null && cached['id_pengguna'] is int) {
+        _userId = cached['id_pengguna'] as int;
+        _userName = cached['nama'] as String?;
+        _userEmail = cached['email'] as String?;
+        _userPhone = cached['nomor_hp'] as String?;
+        _authProviderName = cached['auth_provider'] as String?;
+        _emailVerified = _verified(cached['email_verified']);
+        _isAuthenticated = true;
+        _isOfflineSession = true;
+        notifyListeners();
+        return true;
+      }
     }
 
     // Gangguan jaringan tidak membuktikan token tidak valid; jangan hapus sesi tersimpan.
     ApiService.setToken(null);
     _isAuthenticated = false;
+    _isOfflineSession = false;
     if (invalidToken) await _sessionStorage.clearToken();
     return false;
   }
@@ -469,6 +501,7 @@ class AuthProvider extends ChangeNotifier {
     ApiService.setToken(null);
     unawaited(_sessionStorage.clearToken());
     _isAuthenticated = false;
+    _isOfflineSession = false;
     _requiresEmailVerification = false;
     _pendingVerificationEmail = null;
     _userId = null;

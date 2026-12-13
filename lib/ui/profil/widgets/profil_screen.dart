@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:agroplan/data/services/api_cache_service.dart';
+import 'package:agroplan/data/services/offline_manager.dart';
+import 'package:agroplan/ui/core/widgets/offline_queue_dialog.dart';
 import 'package:provider/provider.dart';
 import 'package:agroplan/data/services/fcm_service.dart';
 import 'package:agroplan/ui/auth/view_models/auth_provider.dart';
@@ -57,11 +60,15 @@ class _ProfilScreenState extends State<ProfilScreen> {
   }
 
   Future<void> _logout() async {
+    final offline = context.read<OfflineManager?>();
+    final pending = offline?.pendingCount ?? 0;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Keluar dari akun?'),
-        content: const Text('Anda akan keluar dari sesi ini dan pengingat perangkat akan dilepas dari akun.'),
+        content: Text(pending > 0
+          ? 'Ada $pending perubahan belum terkirim. Data tetap tersimpan di HP dan hanya dapat dikirim setelah Anda masuk lagi dengan akun ini.'
+          : 'Anda akan keluar dari sesi ini dan pengingat perangkat akan dilepas dari akun.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Batal')),
           FilledButton(
@@ -73,6 +80,9 @@ class _ProfilScreenState extends State<ProfilScreen> {
       ),
     );
     if (confirmed != true || !mounted) return;
+    await offline?.activate(null);
+    if (!mounted) return;
+    context.read<CachedApiService?>()?.setAccount(null);
     context.read<LahanProvider>().clearData();
     context.read<SiklusProvider>().clearData();
     context.read<LaporanProvider>().clearData();
@@ -147,7 +157,13 @@ class _ProfilScreenState extends State<ProfilScreen> {
               _action(Icons.sync_rounded, 'Muat ulang data', _refreshing ? 'Memperbarui data...' : 'Perbarui data dari server', _refreshing ? null : _refresh),
             ]),
             const SizedBox(height: 24),
-            OutlinedButton.icon(
+              OutlinedButton.icon(
+                onPressed: () => showDialog<void>(context: context, builder: (_) => const OfflineQueueDialog()),
+                icon: const Icon(Icons.sync),
+                label: const Text('Perubahan di HP'),
+              ),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
               onPressed: _logout,
               icon: const Icon(Icons.logout_rounded, size: 20),
               label: const Text('Keluar dari akun'),

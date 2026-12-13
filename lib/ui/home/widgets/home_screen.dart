@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:agroplan/data/services/api_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:agroplan/ui/lahan/widgets/lahan_cache_banner.dart';
 import 'package:provider/provider.dart';
 import 'package:agroplan/data/services/fcm_service.dart';
 import 'package:agroplan/domain/models/lahan.dart';
@@ -940,6 +941,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
         const SizedBox(height: 12),
 
+        const LahanCacheBanner(),
         if (daftarLahan.isEmpty && context.watch<LahanProvider>().isLoading)
           const Padding(
             padding: EdgeInsets.all(24),

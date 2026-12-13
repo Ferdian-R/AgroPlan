@@ -69,25 +69,30 @@ class PerawatanRepository extends ChangeNotifier {
   /// - Jadwal berstatus [StatusPelaksanaan.belum] dihitung ulang:
   ///   `tanggalPelaksanaan = tanggalTanamBaru + Duration(days: hstPengingat)`
   /// - Jadwal berstatus [StatusPelaksanaan.selesai] tetap sebagai riwayat.
-  /// - Jadwal berstatus [StatusPelaksanaan.ditunda] tetap memakai tanggal baru yang dipilih pengguna.
+  /// - Jadwal otomatis yang ditunda kembali ke Belum mengikuti tanggal tanam baru.
   void sesuaikanTanggalTanam({
     required int idLahan,
     required DateTime tanggalTanamBaru,
     String? komoditas,
+    int? idSiklus,
   }) {
     for (int i = 0; i < _jadwalList.length; i++) {
       final j = _jadwalList[i];
       final cocokKomoditas =
           komoditas == null || j.komoditas == null || j.komoditas == komoditas;
       if (j.idLahan == idLahan &&
+          (idSiklus == null || j.idSiklus == idSiklus) &&
           cocokKomoditas &&
-          j.status == StatusPelaksanaan.belum &&
+          j.status != StatusPelaksanaan.selesai &&
+          j.isOtomatis &&
           j.hstPengingat != null) {
         final tanggalPelaksanaanBaru = tanggalTanamBaru.add(
           Duration(days: j.hstPengingat!),
         );
         _jadwalList[i] = j.copyWith(
           tanggalPelaksanaan: tanggalPelaksanaanBaru,
+          status: StatusPelaksanaan.belum,
+          tanggalDitunda: null,
         );
       }
     }
@@ -166,22 +171,9 @@ class PerawatanRepository extends ChangeNotifier {
   void tandaiBelum(int id) {
     final index = _jadwalList.indexWhere((j) => j.id == id);
     if (index != -1) {
-      // Buat ulang tanpa tanggalDitunda
-      _jadwalList[index] = JadwalPerawatan(
-        id: _jadwalList[index].id,
-        idSiklus: _jadwalList[index].idSiklus,
-        namaKegiatan: _jadwalList[index].namaKegiatan,
-        idLahan: _jadwalList[index].idLahan,
-        namaLahan: _jadwalList[index].namaLahan,
-        jenisPerawatan: _jadwalList[index].jenisPerawatan,
-        tanggalPelaksanaan: _jadwalList[index].tanggalPelaksanaan,
-        catatan: _jadwalList[index].catatan,
-        tanggalDibuat: _jadwalList[index].tanggalDibuat,
+      _jadwalList[index] = _jadwalList[index].copyWith(
         status: StatusPelaksanaan.belum,
-        waktuSumber: _jadwalList[index].waktuSumber,
-        hstPengingat: _jadwalList[index].hstPengingat,
-        komoditas: _jadwalList[index].komoditas,
-        isOtomatis: _jadwalList[index].isOtomatis,
+        tanggalDitunda: null,
       );
       notifyListeners();
     }

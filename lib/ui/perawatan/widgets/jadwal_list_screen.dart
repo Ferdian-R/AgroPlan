@@ -342,7 +342,9 @@ class _JadwalListScreenState extends State<JadwalListScreen> {
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Status diperbarui menjadi "$status"'),
+        content: Text(context.read<PerawatanProvider>().offline == null
+          ? 'Status diperbarui menjadi "$status"'
+          : 'Status tersimpan di HP dan akan dikirim ke server.'),
         duration: const Duration(seconds: 2),
         behavior: SnackBarBehavior.floating,
         backgroundColor: AppColors.primaryNav,
@@ -874,6 +876,17 @@ class _JadwalListScreenState extends State<JadwalListScreen> {
                   ],
                 ),
                 const SizedBox(height: AppSpacing.p8),
+
+                if (context.watch<PerawatanProvider>().statusLokal(jadwal.id) case final String state)
+                  Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(
+                    switch (state) {
+                      'pending' => 'Menunggu dikirim',
+                      'sending' => 'Sedang mengirim',
+                      'failed' => 'Gagal dikirim — coba lagi',
+                      'conflict' => 'Perlu perhatian: jadwal berubah di server',
+                      'synced' => 'Berhasil dikirim',
+                      _ => 'Tersimpan di HP',
+                    }, style: const TextStyle(color: Colors.deepOrange, fontWeight: FontWeight.w600))),
 
                 // Baris info tanggal dan aksi
                 Row(

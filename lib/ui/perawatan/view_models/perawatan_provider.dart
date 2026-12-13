@@ -7,6 +7,9 @@ import 'package:agroplan/domain/models/lahan.dart';
 import 'package:agroplan/domain/models/siklus_tanam.dart';
 import 'package:agroplan/data/services/fcm_service.dart';
 import 'package:agroplan/domain/models/push_notification_message.dart';
+import 'package:agroplan/data/services/offline_manager.dart';
+import 'package:agroplan/data/services/api_cache_service.dart';
+import 'dart:convert';
 
 /// Provider pengelola state Jadwal Perawatan & Estimasi Panen (Modul 3).
 ///
@@ -19,22 +22,47 @@ class PerawatanProvider extends ChangeNotifier {
   PerawatanProvider({
     PerawatanRepository? repository,
     bool ownsRepository = false,
+    this.offline,
+    this.cacheService,
   }) : _repository = repository ?? PerawatanRepository(),
        _ownsRepository = repository == null || ownsRepository {
     _repository.addListener(notifyListeners);
+    offline?.addListener(notifyListeners);
   }
   final bool _ownsRepository;
+  final OfflineManager? offline;
+  final CachedApiService? cacheService;
 
   @override
   void dispose() {
     _repository.removeListener(notifyListeners);
+    offline?.removeListener(notifyListeners);
     if (_ownsRepository) _repository.dispose();
     super.dispose();
   }
 
   final PerawatanRepository _repository;
   // ─────────────── STATE ───────────────
-  List<JadwalPerawatan> get _jadwalList => _repository.jadwalList;
+  List<JadwalPerawatan> get _jadwalList {
+    final items = _repository.jadwalList.toList();
+    for (final row in offline?.rows ?? <Map<String, Object?>>[]) {
+      if (row['kind'] != 'jadwal' || row['state'] == 'archived') continue;
+      try {
+        final data = jsonDecode(row['payload'] as String) as Map;
+        final index = items.indexWhere((j) => j.id == data['id_jadwal']);
+        if (index < 0) continue;
+        final change = data['perubahan'] as Map;
+        final status = switch (change['status_pelaksanaan']) {
+          'Selesai' => StatusPelaksanaan.selesai,
+          'Ditunda' => StatusPelaksanaan.ditunda,
+          _ => StatusPelaksanaan.belum,
+        };
+        items[index] = items[index].copyWith(status: status,
+          tanggalDitunda: change['tanggal_ditunda'] == null ? null : DateTime.parse(change['tanggal_ditunda'] as String));
+      } catch (_) { /* Antrean rusak tetap tersimpan untuk pemeriksaan. */ }
+    }
+    return items;
+  }
   bool _isLoading = false;
   String? _errorMessage;
   int _generation = 0;
@@ -42,6 +70,18 @@ class PerawatanProvider extends ChangeNotifier {
   List<JadwalPerawatan> get jadwalList => List.unmodifiable(_jadwalList);
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
+
+  String? statusLokal(int id) {
+    String? status;
+    for (final row in offline?.rows ?? <Map<String, Object?>>[]) {
+      if (row['kind'] != 'jadwal' || row['state'] == 'archived') continue;
+      try {
+        final payload = jsonDecode(row['payload'] as String) as Map;
+        if (payload['id_jadwal'] == id) status = row['state'] as String?;
+      } catch (_) {}
+    }
+    return status;
+  }
 
   void clearData() {
     _generation++;
@@ -62,6 +102,20 @@ class PerawatanProvider extends ChangeNotifier {
   }
 
   Future<void> ubahStatusServer(int id, String status, {DateTime? tanggal}) async {
+    if (offline != null) {
+      final old = _jadwalList.firstWhere((j) => j.id == id);
+      if (status == 'Ditunda' && tanggal == null) throw ArgumentError('Pilih tanggal tunda.');
+      String date(DateTime value) => value.toIso8601String().split('T')[0];
+      await offline!.addStatus({
+        'id_jadwal': id,
+        'sebelum': {'status_pelaksanaan': old.status.label,
+          'tanggal_pelaksanaan': date(old.tanggalPelaksanaan),
+          'tanggal_ditunda': old.tanggalDitunda == null ? null : date(old.tanggalDitunda!)},
+        'perubahan': {'status_pelaksanaan': status,
+          'tanggal_ditunda': tanggal == null ? null : date(tanggal)},
+      });
+      return;
+    }
     await _repository.ubahStatusDiServer(id, status, tanggal: tanggal);
     await loadJadwalDariApi();
   }
@@ -69,6 +123,8 @@ class PerawatanProvider extends ChangeNotifier {
   /// Memuat jadwal perawatan langsung dari REST API MySQL backend
   Future<void> loadJadwalDariApi({int? idLahan, int? idSiklus}) async {
     final generation = _generation;
+    final syncedBeforeLoad = (offline?.rows ?? <Map<String, Object?>>[])
+        .where((row) => row['kind'] == 'jadwal' && row['state'] == 'synced').toList();
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
@@ -77,6 +133,20 @@ class PerawatanProvider extends ChangeNotifier {
       final data = await _repository.load(idLahan: idLahan, idSiklus: idSiklus);
       if (generation != _generation) return;
       _repository.terapkanHasil(data);
+      if (offline != null && cacheService != null && !cacheService!.staleResources.value.contains('jadwal')) {
+        final ids = <int>[];
+        for (final row in syncedBeforeLoad) {
+          try {
+            final payload = jsonDecode(row['payload'] as String) as Map;
+            final change = payload['perubahan'] as Map;
+            final matches = (data ?? []).where((j) => j.id == payload['id_jadwal'] &&
+              j.status.label == change['status_pelaksanaan'] &&
+              (j.tanggalDitunda?.toIso8601String().split('T')[0]) == change['tanggal_ditunda']);
+            if (matches.isNotEmpty) ids.add(row['local_id'] as int);
+          } catch (_) {}
+        }
+        await offline!.clearSynced(ids);
+      }
     } catch (e) {
       if (generation != _generation) return;
       debugPrint('⚠️ PerawatanProvider.loadJadwalDariApi fallback: $e');
@@ -107,10 +177,12 @@ class PerawatanProvider extends ChangeNotifier {
     required int idLahan,
     required DateTime tanggalTanamBaru,
     String? komoditas,
+    int? idSiklus,
   }) => _repository.sesuaikanTanggalTanam(
     idLahan: idLahan,
     tanggalTanamBaru: tanggalTanamBaru,
     komoditas: komoditas,
+    idSiklus: idSiklus,
   );
 
   void tambahJadwal(JadwalPerawatan jadwal) => _repository.tambahJadwal(jadwal);

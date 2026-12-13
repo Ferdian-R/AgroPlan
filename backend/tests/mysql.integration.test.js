@@ -41,7 +41,7 @@ test('integrasi MySQL terisolasi: seed, kepemilikan, relasi dan panen bersamaan'
   const changed=(await call(`/jadwal?id_siklus=${sid}`,'GET',null,at)).body.data;
   const byId=id=>changed.find(j=>j.id_jadwal===id);
   assert.equal(byId(schedule[0].id_jadwal).tanggal_pelaksanaan,'2026-01-12');
-  assert.equal(byId(schedule[1].id_jadwal).status_pelaksanaan,'Ditunda');assert.equal(byId(schedule[1].id_jadwal).tanggal_ditunda,'2026-02-01');
+  assert.equal(byId(schedule[1].id_jadwal).status_pelaksanaan,'Belum');assert.equal(byId(schedule[1].id_jadwal).tanggal_ditunda,null);assert.notEqual(byId(schedule[1].id_jadwal).tanggal_pelaksanaan,schedule[1].tanggal_pelaksanaan);
   assert.equal(byId(schedule[2].id_jadwal).status_pelaksanaan,'Selesai');assert.equal(byId(schedule[2].id_jadwal).tanggal_pelaksanaan,schedule[2].tanggal_pelaksanaan);
   assert.equal(byId(manual.body.data.id_jadwal).tanggal_pelaksanaan,'2026-02-02');
   assert.deepEqual((await call(`/jadwal?id_siklus=${sid2}`,'GET',null,at)).body.data,untouched);

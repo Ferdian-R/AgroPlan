@@ -11,6 +11,7 @@ class LaporanCard extends StatelessWidget {
   final VoidCallback? onTap;
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
+  final String? syncStatus;
 
   const LaporanCard({
     super.key,
@@ -18,6 +19,7 @@ class LaporanCard extends StatelessWidget {
     this.onTap,
     this.onEdit,
     this.onDelete,
+    this.syncStatus,
   });
 
   @override
@@ -40,6 +42,10 @@ class LaporanCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (syncStatus != null) Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(syncStatus!, style: const TextStyle(color: Colors.deepOrange, fontWeight: FontWeight.w600)),
+              ),
               // Baris Atas: Badge Jenis Kondisi, Badge Foto, & Menu Titik Tiga
               Row(
                 children: [

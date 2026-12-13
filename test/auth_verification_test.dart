@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -22,6 +23,22 @@ class InMemorySessionStorage extends SessionStorage {
 
   @override
   Future<void> clearToken() async => savedToken = null;
+}
+
+class OfflineSessionStorage extends InMemorySessionStorage {
+  @override
+  Future<Map<String, dynamic>?> readVerifiedSession(String token, String server) async =>
+      {'id_pengguna': 11, 'nama': 'Petani', 'email_verified': true};
+}
+
+class OfflineAuthApi extends ApiService {
+  @override
+  Future<http.Response> get(Uri uri) async => throw const SocketException('offline');
+}
+
+class RejectedAuthApi extends ApiService {
+  @override
+  Future<http.Response> get(Uri uri) async => http.Response('{}', 401);
 }
 
 class MockAuthApiService extends ApiService {
@@ -145,6 +162,22 @@ class FakeGoogleAuthService extends GoogleAuthService {
 }
 
 void main() {
+  test('sesi terverifikasi dapat dibuka secara offline saat jaringan terputus', () async {
+    final storage = OfflineSessionStorage()..savedToken = 'stored-token';
+    final vm = AuthProvider(repository: AuthRepository(service: OfflineAuthApi()), sessionStorage: storage);
+    expect(await vm.restoreSession(), isTrue);
+    expect(vm.userId, 11);
+    expect(vm.isOfflineSession, isTrue);
+    vm.dispose();
+  });
+
+  test('sesi yang ditolak server tidak dibuka sebagai sesi offline', () async {
+    final storage = OfflineSessionStorage()..savedToken = 'stored-token';
+    final vm = AuthProvider(repository: AuthRepository(service: RejectedAuthApi()), sessionStorage: storage);
+    expect(await vm.restoreSession(), isFalse);
+    expect(vm.isOfflineSession, isFalse);
+    vm.dispose();
+  });
   test('Register mewajibkan verifikasi OTP sebelum isAuthenticated aktif', () async {
     final api = MockAuthApiService();
     final vm = AuthProvider(

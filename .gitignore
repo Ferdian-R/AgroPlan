@@ -60,3 +60,4 @@ android/.kotlin/
 # Node.js backend
 backend/node_modules/
 backend/uploads/
+backend/.local-backups/

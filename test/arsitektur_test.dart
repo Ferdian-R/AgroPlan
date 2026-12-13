@@ -113,7 +113,7 @@ void main() {
     repository.dispose();
   });
 
-  test('PRD 2.5.3: sesuaikanTanggalTanam hanya menghitung ulang status Belum dan mempertahankan Ditunda/Selesai', () {
+  test('perubahan tanggal mengatur ulang jadwal Ditunda dan mempertahankan Selesai', () {
     final repo = PerawatanRepository();
     final tglAwal = DateTime(2026, 1, 1);
     repo.generateJadwalOtomatis(
@@ -138,8 +138,9 @@ void main() {
     final updatedSelesai = repo.jadwalList.firstWhere((j) => j.id == jSelesai.id);
 
     expect(updatedBelum.tanggalPelaksanaan, equals(tglBaru.add(Duration(days: jBelum.hstPengingat!))));
-    expect(updatedDitunda.status, equals(StatusPelaksanaan.ditunda));
-    expect(updatedDitunda.tanggalDitunda, equals(tanggalTundaPilihan));
+    expect(updatedDitunda.status, equals(StatusPelaksanaan.belum));
+    expect(updatedDitunda.tanggalDitunda, isNull);
+    expect(updatedDitunda.tanggalPelaksanaan, equals(tglBaru.add(Duration(days: jDitunda.hstPengingat!))));
     expect(updatedSelesai.status, equals(StatusPelaksanaan.selesai));
     expect(updatedSelesai.tanggalPelaksanaan, equals(jSelesai.tanggalPelaksanaan));
     repo.dispose();

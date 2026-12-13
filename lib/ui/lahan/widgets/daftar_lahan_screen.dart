@@ -8,6 +8,7 @@ import 'package:agroplan/ui/core/theme/app_text_styles.dart';
 import 'package:agroplan/ui/core/widgets/land_card.dart';
 import 'package:agroplan/ui/lahan/widgets/detail_lahan_screen.dart';
 import 'package:agroplan/ui/lahan/widgets/tambah_lahan_screen.dart';
+import 'package:agroplan/ui/lahan/widgets/lahan_cache_banner.dart';
 
 /// Layar Daftar Seluruh Lahan (Modul 1: Manajemen Lahan).
 ///
@@ -164,6 +165,10 @@ class DaftarLahanScreen extends StatelessWidget {
         backgroundColor: Colors.white,
         foregroundColor: AppColors.textPrimary,
         elevation: 0.5,
+        bottom: context.watch<LahanProvider>().usingCache ? const PreferredSize(
+          preferredSize: Size.fromHeight(56),
+          child: LahanCacheBanner(),
+        ) : null,
       ),
       body: Consumer<LahanProvider>(
         builder: (context, provider, _) {

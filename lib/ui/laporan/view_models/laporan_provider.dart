@@ -1,23 +1,30 @@
 import 'package:flutter/material.dart';
 import 'package:agroplan/data/repositories/laporan_repository.dart';
 import 'package:agroplan/domain/models/laporan_kondisi.dart';
+import 'package:agroplan/data/services/offline_manager.dart';
+import 'dart:convert';
 
 /// Provider pengelola state Laporan Kondisi Lahan
 
 class LaporanProvider extends ChangeNotifier {
   final LaporanRepository _repository;
+  final OfflineManager? offline;
 
   List<LaporanKondisi> _laporanList = [];
   bool _isLoading = false;
   String? _errorMessage;
   int _generation = 0;
 
-  LaporanProvider({LaporanRepository? repository, bool autoLoad = true})
+  LaporanProvider({LaporanRepository? repository, this.offline, bool autoLoad = true})
       : _repository = repository ?? MockLaporanRepository() {
+    offline?.addListener(notifyListeners);
     if (autoLoad) {
       loadDaftarLaporan();
     }
   }
+
+  @override
+  void dispose() { offline?.removeListener(notifyListeners); super.dispose(); }
 
   void clearData() {
     _generation++;
@@ -27,7 +34,28 @@ class LaporanProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  List<LaporanKondisi> get laporanList => _laporanList;
+  List<LaporanKondisi> get laporanList {
+    final serverIds = _laporanList.map((item) => item.id).toSet();
+    final local = <LaporanKondisi>[];
+    for (final row in offline?.rows ?? <Map<String, Object?>>[]) {
+      if (row['kind'] != 'laporan' || (row['state'] == 'synced' && serverIds.contains(row['server_id']))) continue;
+      try {
+        final data = Map<String, dynamic>.from(jsonDecode(row['payload'] as String) as Map);
+        data['id'] = -(row['local_id'] as int);
+        data['foto_url'] = row['photo_path'];
+        local.add(LaporanKondisi.fromJson(data));
+      } catch (_) { /* Data rusak tidak boleh menghentikan daftar server. */ }
+    }
+    return [...local, ..._laporanList];
+  }
+
+  String? statusLokal(int id) {
+    if (id >= 0) return null;
+    for (final row in offline?.rows ?? <Map<String, Object?>>[]) {
+      if (row['kind'] == 'laporan' && row['local_id'] == -id) return row['state'] as String?;
+    }
+    return null;
+  }
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
 
@@ -41,7 +69,7 @@ class LaporanProvider extends ChangeNotifier {
 
   /// Filter daftar laporan berdasarkan jenis kondisi dan opsional siklus tanam (FR-09)
   List<LaporanKondisi> filterByJenisKondisi(String jenis, {int? idSiklus}) {
-    Iterable<LaporanKondisi> items = _laporanList;
+    Iterable<LaporanKondisi> items = laporanList;
     if (idSiklus != null) {
       items = items.where((item) => item.idSiklus == idSiklus);
     }
@@ -78,6 +106,19 @@ class LaporanProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
+      if (offline != null) {
+        if (laporan.idSiklus == null) throw StateError('Pilih siklus tanam.');
+        await offline!.addReport({
+          'id_lahan': laporan.idLahan, 'id_siklus': laporan.idSiklus,
+          'nama_lahan': laporan.namaLahan,
+          'tanggal_lapor': laporan.tanggalLapor.toIso8601String().split('T')[0],
+          'jenis_kondisi': laporan.jenisKondisi,
+          'tingkat_keparahan': laporan.tingkatKeparahan, 'catatan': laporan.catatan,
+        }, laporan.fotoUrl);
+        _isLoading = false;
+        notifyListeners();
+        return true;
+      }
       final success = await _repository.tambahLaporan(laporan);
       if (success) {
         await loadDaftarLaporan();

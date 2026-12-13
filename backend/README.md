@@ -2,13 +2,68 @@
 
 API Express/MySQL untuk AgroPlan. Integrasi Flutter dengan kontrak token sedang dikerjakan dan belum diverifikasi seluruhnya; jangan menganggap seluruh alur siap digunakan. Ini belum siap produksi.
 
+## Sinkronisasi offline
+
+### Cadangan dan migrasi lokal (13 Desember 2026)
+
+Migrasi 004 diterapkan pada database lokal `agroplan_baru` setelah cadangan
+`backend/.local-backups/agroplan_baru_2026-12-13T06-30-40-971Z.sql` dipulihkan
+ke instance MariaDB terisolasi. Jumlah baris tabel lama sesuai sebelum dan
+sesudah migrasi. Direktori cadangan diabaikan Git dan file dibatasi untuk akun
+pengguna, administrator, SYSTEM, dan akun sandbox. Cadangan database tidak
+termasuk direktori foto `backend/uploads/`; foto harus dicadangkan terpisah.
+
+Untuk menguji pemulihan, buat database kosong terisolasi dan impor file SQL
+tersebut melalui klien MySQL/MariaDB atau phpMyAdmin, lalu bandingkan jumlah
+data dan hubungan tabel. Jangan impor ke database aktif tanpa rencana pemulihan
+dan cadangan baru, karena isi cadangan adalah kondisi sebelum migrasi. Cadangan
+berisi data pribadi dan harus disimpan secara aman.
+
+Pembuatan laporan dan perubahan status jadwal telah dihubungkan ke antrean
+Flutter, tetapi belum diuji menyeluruh di HP dan belum siap dinyatakan rilis.
+Endpoint percobaan
+`POST /api/offline/lahan/edit` baru menangani perubahan nama, lokasi, dan luas
+lahan yang sudah ada. Request memerlukan Bearer token, `operation_id` UUID v4,
+`id_lahan`, dan objek `sebelum` serta `perubahan`, masing-masing berisi
+`nama_lahan`, `lokasi`, dan `luas_lahan`. Foto dan bidang lain tidak diubah.
+
+Dalam satu transaksi, server mengunci operasi dan lahan, memeriksa kepemilikan
+serta nilai sebelumnya, lalu menyimpan hasil. ID yang sama dengan isi yang sama
+mengembalikan hasil awal; ID yang sama dengan isi lain atau data yang berubah
+di server ditolak dengan 409. Perubahan pada kolom lain tidak dianggap konflik.
+Hasil yang dikembalikan saat retry merupakan hasil operasi awal, bukan jaminan
+bahwa lahan masih memiliki nilai tersebut saat ini.
+
+Endpoint memerlukan migrasi `database/migrations/004_offline_operations.sql`.
+Migrasi ini belum dijalankan pada database pengguna; uji dan siapkan backup
+sebelum penerapan. Operasi tersimpan sampai akun dihapus: perlu ditetapkan
+kebijakan retensi yang mempertahankan jaminan retry sebelum digunakan luas.
+Endpoint edit lahan ini belum digunakan oleh Flutter. Operasi lain selain
+laporan baru dan status jadwal tetap membutuhkan koneksi.
+
+Endpoint percobaan `POST /api/offline/jadwal/status` juga tersedia untuk status
+jadwal yang sudah ada, dengan `operation_id` UUID v4, `id_jadwal`, `sebelum`
+(status, tanggal tunda dan tanggal pelaksanaan) serta `perubahan` (status dan
+tanggal tunda jika ditunda). Server membandingkan status dan tanggal dengan
+data saat ini serta mengembalikan 409 jika berbeda. Flutter mempertahankan
+perubahan di antrean dan menampilkan konflik tanpa menimpa server otomatis.
+
+Endpoint percobaan `POST /api/offline/laporan` menerima multipart `foto` opsional,
+`operation_id` UUID v4, `id_lahan`, `id_siklus`, `tanggal_lapor`,
+`jenis_kondisi`, `tingkat_keparahan`, dan `catatan`. Server memeriksa kepemilikan
+dan siklus aktif serta menyimpan hasil dengan ID operasi agar retry identik tidak
+membuat laporan kedua. Jika hasil commit tidak pasti, foto yang sudah ditulis
+dibiarkan agar tidak menghapus foto laporan yang mungkin tersimpan; file yatim
+memerlukan rekonsiliasi. Endpoint laporan dan jadwal telah diuji menggunakan
+API dan MySQL terisolasi; alur penuh di perangkat masih perlu diuji.
+
 ## Persiapan lokal
 
 Butuh Node.js 24 LTS, npm dan MySQL 8.0/8.4. Dari folder `backend`, jalankan `npm install`, salin `.env.example` ke `.env`, lalu isi koneksi database. Isi `JWT_SECRET` dengan minimal 32 byte acak; buat nilai dengan `node -e "console.log(require('crypto').randomBytes(48).toString('base64'))"`. Jangan commit `.env`. Sesuaikan `JWT_EXPIRES_IN`; default 12 jam. Server memeriksa database ketika startup. `GET /api/health` hanya memeriksa proses API, bukan koneksi database.
 
 ### Database baru
 
-Buat database kosong secara eksplisit dengan charset `utf8mb4`, misalnya `CREATE DATABASE agroplan_db CHARACTER SET utf8mb4;`. Pilih database tersebut dan jalankan berurutan `database/migrations/001_initial.sql` dan `database/seeds/001_referensi.sql` melalui klien MySQL. Pastikan nama database yang dipilih benar sebelum menjalankan SQL. Seed tidak membuat akun. Seed dapat diulang secara berurutan: komoditas yang sudah ada tidak ditimpa dan template dengan nama/komoditas yang sama dilewati. Seed belum aman dijalankan bersamaan tanpa unique constraint.
+Buat database kosong secara eksplisit dengan charset `utf8mb4`, misalnya `CREATE DATABASE agroplan_db CHARACTER SET utf8mb4;`. Pilih database tersebut dan jalankan berurutan `database/migrations/001_initial.sql`, `002_fcm_notifications.sql`, `003_auth_verification.sql`, lalu `database/seeds/001_referensi.sql` melalui klien MySQL. Pastikan nama database yang dipilih benar sebelum menjalankan SQL. Seed tidak membuat akun. Seed dapat diulang secara berurutan: komoditas yang sudah ada tidak ditimpa dan template dengan nama/komoditas yang sama dilewati. Seed belum aman dijalankan bersamaan tanpa unique constraint.
 
 ### Database lama
 
@@ -69,13 +124,13 @@ Respons JSON umumnya `{ "success": true, "message": "...", "data": ... }`; error
 | GET/POST | `/api/panen` | Bearer | POST: `id_lahan`, `id_siklus`, `tanggal_panen`, `jumlah_hasil_ton`, opsional `catatan` |
 | GET | `/api/panen/:id` | Bearer | Detail panen |
 
-Contoh registrasi: `POST /api/auth/register` dengan JSON `{"nama":"Petani","email":"petani@example.com","password":"contohsandi123"}`. Respons 201 berisi identitas dan `data.token`. Login menerima email/password dan mengembalikan struktur yang sama. Gunakan `Authorization: Bearer <token>` pada seluruh endpoint terproteksi. Password pendaftaran minimal 8 karakter, maksimal 72 byte UTF-8.
+Contoh registrasi: `POST /api/auth/register` dengan JSON `{"nama":"Petani","email":"petani@example.com","password":"contohsandi123"}`. Registrasi memulai verifikasi email melalui OTP; verifikasi dilakukan melalui `/api/auth/verify-email` sebelum pengguna masuk. Login menerima email dan password. Gunakan `Authorization: Bearer <token>` pada seluruh endpoint terproteksi. Password pendaftaran minimal 8 karakter, maksimal 72 byte UTF-8. Lihat `src/routes/api.js` untuk endpoint autentikasi lain.
 
 Tanggal dalam format `YYYY-MM-DD`. Estimasi = luas ha × produktivitas ton/ha, hasil ton. Keputusan tim: nilai referensi awal boleh ditampilkan dengan label **“Estimasi awal — data produktivitas belum diverifikasi.”** Tampilan juga perlu menyertakan rumus, satuan, wilayah acuan, dan sumber. Endpoint mengembalikan `status_verifikasi`, `wilayah_acuan`, dan `sumber_data`; integrasi Flutter harus menampilkannya sesuai status data. Panen menghitung estimasi dari data server, bukan angka yang diberikan klien. Keputusan ini menggantikan ketentuan PRD lama yang tidak menampilkan angka sebelum referensi tervalidasi; dokumen PRD perlu diperbarui.
 
 Luas harus positif, maksimum 999999.99 ha dan maksimal dua angka desimal; hasil panen positif, maksimum 99999.999 ton dan maksimal tiga angka desimal. Bila estimasi yang disimpan dalam riwayat melebihi 99999.999 ton, pencatatan panen ditolak dengan 409. Tanggal siklus yang sudah selesai tidak dapat diubah. Ketika tanggal siklus berjalan diubah, tanggal rencana dan aktual keduanya diisi tanggal baru: jadwal otomatis ber-HST yang `Belum` dihitung ulang; yang `Ditunda` dihitung ulang, dikembalikan ke `Belum`, dan tanggal tundanya dikosongkan. Jadwal `Selesai` serta jadwal manual tanpa HST tetap. Penyesuaian hanya berlaku untuk siklus yang diubah, termasuk jika lahan memiliki siklus aktif lain. Aturan ini telah disetujui untuk dicatat pada pembaruan PRD.
 
-Pada tahap integrasi Flutter berikutnya, sebelum menyimpan tanggal baru, tampilkan konfirmasi: “Perubahan tanggal tanam akan menyesuaikan jadwal otomatis yang belum selesai. Jadwal yang ditunda akan kembali ke status Belum. Lanjutkan?” Konfirmasi ini belum diimplementasikan oleh perubahan backend ini.
+Flutter menampilkan konfirmasi sebelum tanggal tanam diubah, termasuk penjelasan tentang jadwal otomatis yang ditunda. Tanggal yang tidak berubah tidak memicu penyesuaian jadwal.
 
 ## Foto dan integrasi Flutter
 
@@ -83,7 +138,7 @@ Foto lahan menggunakan multipart field `foto` pada `POST /api/lahan` dan `PUT /a
 
 Upload menggunakan `multipart/form-data` field `foto`, maksimum 5 MB, JPEG/PNG/WebP dengan pemeriksaan signature dan tipe. File disimpan lokal dengan nama acak. Ambil melalui `GET /api/laporan/:id/foto` memakai token; `/uploads` tidak lagi publik. Penggantian/penghapusan laporan dan penghapusan lahan mencoba membersihkan foto baru setelah transaksi; apabila penghapusan file gagal, operasi database tetap berhasil, kesalahan dicatat di server, dan file yatim memerlukan rekonsiliasi manual. File lama yang tidak mengikuti pola nama baru memerlukan audit/pembersihan manual. Server dengan banyak instance atau penyimpanan sementara membutuhkan volume persisten atau object storage serta kebijakan backup.
 
-Kontrak sebelumnya tidak membutuhkan token, menerima `id_pengguna` dari request, memakai siklus default `1`, serta menyajikan foto publik; semuanya tidak bisa digunakan sebagai mekanisme aman. Flutter kini menyimpan token sementara dalam memori, mengirim header dan mengambil foto terproteksi, serta form laporan meminta siklus dan keparahan. Integrasi penuh, perilaku saat berganti akun, notifikasi, dan pengujian perangkat masih perlu diverifikasi. Token tidak dipertahankan setelah aplikasi ditutup. Di Android emulator, `10.0.2.2` menunjuk host; HP fisik dapat memakai `--dart-define=API_BASE_URL=http://IP_KOMPUTER:3000/api`. Gunakan HTTPS untuk server online.
+Flutter mengirim token dan mengambil foto terproteksi; form laporan meminta siklus dan keparahan. Sesi disimpan melalui `session_storage.dart` untuk dipulihkan saat aplikasi dibuka kembali. Perilaku pemulihan sesi, pergantian akun, dan notifikasi tetap perlu diuji pada perangkat. Di Android emulator, `10.0.2.2` menunjuk host; HP fisik dapat memakai `--dart-define=API_BASE_URL=http://IP_KOMPUTER:3000/api`. Gunakan HTTPS untuk server online.
 
 ## Keputusan dan batasan
 

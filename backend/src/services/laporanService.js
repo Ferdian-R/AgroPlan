@@ -1,7 +1,7 @@
 const queries = require('../repositories/laporanQueries');
 const fs=require('fs/promises'); const path=require('path'); const crypto=require('crypto');
 const {query,transaction}=require('../repositories/store'); const v=require('./validation'); const {fail}=require('../middleware/errors');
-const dir=path.resolve(__dirname,'../../uploads');
+const dir=path.resolve(process.env.AGROPLAN_UPLOAD_DIR || path.resolve(__dirname,'../../uploads'));
 const select=queries.selectLaporanKondisi1;
 const safePath=(name)=>{if(!name || !/^[a-f0-9]{32}\.(jpg|png|webp)$/.test(name))return null;return path.join(dir,name);};
 const erase=async name=>{const p=safePath(name);if(p)await fs.unlink(p).catch(e=>{if(e.code!=='ENOENT')console.error('Gagal membersihkan foto:',e.code);});};

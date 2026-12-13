@@ -58,6 +58,7 @@ class ApiLaporanRepository implements LaporanRepository {
         request.files.add(await _service.fileFromPath('foto', laporan.fotoUrl!));
         final streamedResponse = await request.send().timeout(const Duration(seconds: 8));
         if (streamedResponse.statusCode == 201 || streamedResponse.statusCode == 200) {
+          await _service.invalidateReadCache();
           return true;
         }
       } else {
@@ -102,7 +103,10 @@ class ApiLaporanRepository implements LaporanRepository {
         });
         request.files.add(await _service.fileFromPath('foto', laporan.fotoUrl!));
         final response = await request.send().timeout(const Duration(seconds: 8));
-        if (response.statusCode == 200) return true;
+        if (response.statusCode == 200) {
+          await _service.invalidateReadCache();
+          return true;
+        }
         throw Exception('Gagal memperbarui laporan.');
       }
       final response = await _service.put(

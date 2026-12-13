@@ -111,11 +111,32 @@ class DetailLahanScreen extends StatelessWidget {
       firstDate: DateTime(2020),
       lastDate: DateTime(2035),
       helpText: 'Pilih Tanggal Tanam Baru',
-      confirmText: 'Simpan',
+      confirmText: 'Lanjut',
       cancelText: 'Batal',
     );
 
     if (picked != null && context.mounted) {
+      if (DateUtils.isSameDay(picked, siklus.tanggalRencanaTanam)) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Tanggal tanam tidak berubah.'),
+          behavior: SnackBarBehavior.floating,
+        ));
+        return;
+      }
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Ubah tanggal tanam?'),
+          content: Text(
+            'Tanggal tanam ${siklus.komoditas} akan diubah ke ${picked.day}/${picked.month}/${picked.year}.\n\nJadwal otomatis yang belum selesai akan disesuaikan. Jadwal yang ditunda akan kembali berstatus Belum. Jadwal selesai dan jadwal yang dibuat sendiri tidak berubah.',
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Batal')),
+            FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Ubah tanggal')),
+          ],
+        ),
+      );
+      if (confirmed != true || !context.mounted) return;
       final siklusProvider = context.read<SiklusProvider>();
       final perawatanProvider = context.read<PerawatanProvider>();
 
@@ -139,6 +160,12 @@ class DetailLahanScreen extends StatelessWidget {
             behavior: SnackBarBehavior.floating,
           ),
         );
+      } else if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(siklusProvider.errorMessage ?? 'Tanggal tanam belum berhasil diubah. Coba lagi.'),
+          backgroundColor: AppColors.error,
+          behavior: SnackBarBehavior.floating,
+        ));
       }
     }
   }

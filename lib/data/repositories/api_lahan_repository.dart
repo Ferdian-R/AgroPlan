@@ -1,6 +1,7 @@
 import 'package:agroplan/data/services/api_service.dart';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
@@ -8,6 +9,12 @@ import 'package:flutter/foundation.dart';
 import 'package:agroplan/domain/models/lahan.dart';
 import 'package:agroplan/config/api_config.dart';
 import 'package:agroplan/data/repositories/lahan_repository.dart';
+
+class LahanSessionException implements Exception {
+  const LahanSessionException();
+  @override
+  String toString() => 'Sesi login berakhir. Silakan masuk kembali.';
+}
 
 /// Implementasi LahanRepository menggunakan REST API backend MySQL
 /// dengan penanganan kegagalan melalui error kepada pengguna.
@@ -48,8 +55,20 @@ class ApiLahanRepository implements LahanRepository {
       request.files.add(http.MultipartFile.fromBytes('foto', bytes,
           filename: 'lahan.$type', contentType: MediaType('image', type)));
     }
-    final response = await request.send().timeout(const Duration(seconds: 15));
-    if (response.statusCode == 200 || response.statusCode == 201) return true;
+    final http.StreamedResponse response;
+    try {
+      response = await request.send().timeout(const Duration(seconds: 15));
+    } on SocketException {
+      throw Exception('Tambah atau ubah lahan memerlukan koneksi ke server. Hubungkan kembali dan coba lagi.');
+    } on http.ClientException {
+      throw Exception('Tambah atau ubah lahan memerlukan koneksi ke server. Hubungkan kembali dan coba lagi.');
+    } on TimeoutException {
+      throw Exception('Server tidak merespons. Periksa koneksi dan coba lagi.');
+    }
+    if (response.statusCode == 200 || response.statusCode == 201) {
+      await _service.invalidateReadCache();
+      return true;
+    }
     if (response.statusCode == 401) {
       throw Exception('Sesi login tidak valid atau sudah berakhir. Silakan keluar dan masuk kembali.');
     }
@@ -68,6 +87,11 @@ class ApiLahanRepository implements LahanRepository {
         final List<dynamic> data = jsonBody['data'] ?? [];
         return data.map((item) => _parseLahan(item as Map<String, dynamic>)).toList();
       }
+      if (response.statusCode == 401 || response.statusCode == 403) {
+        throw const LahanSessionException();
+      }
+    } on LahanSessionException {
+      rethrow;
     } catch (e) {
       debugPrint('âš ï¸ ApiLahanRepository.getDaftarLahan gagal: $e');
     }

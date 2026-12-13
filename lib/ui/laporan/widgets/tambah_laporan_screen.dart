@@ -270,13 +270,16 @@ class _TambahLaporanScreenState extends State<TambahLaporanScreen> {
               ),
               const SizedBox(height: 16),
               Text(
-                widget.laporanToEdit != null ? 'Laporan Diperbarui!' : 'Laporan Terkirim!',
+                widget.laporanToEdit != null ? 'Laporan Diperbarui!' :
+                  context.read<LaporanProvider>().offline != null ? 'Laporan Tersimpan di HP' : 'Laporan Terkirim!',
                 textAlign: TextAlign.center,
                 style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 8),
-              const Text(
-                'Data kondisi lahan telah disimpan untuk memantau siklus tanam Anda.',
+              Text(
+                widget.laporanToEdit == null && context.read<LaporanProvider>().offline != null
+                  ? 'Laporan akan dikirim saat server dapat dijangkau. Periksa statusnya di riwayat.'
+                  : 'Data kondisi lahan telah disimpan untuk memantau siklus tanam Anda.',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
               ),

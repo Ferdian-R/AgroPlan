@@ -5,6 +5,9 @@ const laporan = require('../services/laporanService');
 const jadwal = require('../services/perawatanService');
 const panen = require('../services/panenService');
 const { asyncRoute } = require('../middleware/errors');
+const offlineLahan = require('../services/offlineLahanService');
+const offlineJadwal = require('../services/offlineJadwalService');
+const offlineLaporan = require('../services/offlineLaporanService');
 
 // Helper standar format respons JSON AgroPlan
 const respond = (res, data, message = 'Berhasil.', status = 200) =>
@@ -43,6 +46,15 @@ exports.profile = asyncRoute(async (req, res) =>
 // ── Modul 1: Lahan & Siklus Tanam ──
 exports.listLahan = asyncRoute(async (req, res) =>
   respond(res, await lahan.list(req.userId))
+);
+exports.syncEditLahan = asyncRoute(async (req, res) =>
+  respond(res, await offlineLahan.editLahan(req.userId, req.body), 'Perubahan lahan tersinkron.')
+);
+exports.syncStatusJadwal = asyncRoute(async (req, res) =>
+  respond(res, await offlineJadwal.changeStatus(req.userId, req.body), 'Status perawatan tersinkron.')
+);
+exports.syncLaporan = asyncRoute(async (req, res) =>
+  respond(res, await offlineLaporan.create(req.userId, req.body, req.file), 'Laporan tersinkron.', 201)
 );
 exports.getLahan = asyncRoute(async (req, res) =>
   respond(res, await lahan.get(req.userId, req.params.id))

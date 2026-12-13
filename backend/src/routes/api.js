@@ -32,6 +32,10 @@ router.use(authenticate);
 // Profil akun aktif
 router.get('/auth/me', c.profile);
 
+router.post('/offline/lahan/edit', c.syncEditLahan);
+router.post('/offline/jadwal/status', c.syncStatusJadwal);
+router.post('/offline/laporan', upload.single('foto'), c.syncLaporan);
+
 // ── 2. Modul 1: Manajemen Lahan & Siklus Tanam ──
 router.get('/lahan', c.listLahan);
 router.get('/lahan/:id/foto', c.getLahanFoto);
