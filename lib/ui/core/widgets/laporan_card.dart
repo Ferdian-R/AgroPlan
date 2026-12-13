@@ -1,9 +1,7 @@
-import 'dart:io';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:agroplan/data/services/api_service.dart';
 import 'package:agroplan/domain/models/laporan_kondisi.dart';
 import 'package:agroplan/ui/core/theme/app_colors.dart';
+import 'package:agroplan/ui/core/widgets/app_photo_image.dart';
 
 /// Kartu tampilan laporan kondisi lahan (Modul 2)
 class LaporanCard extends StatelessWidget {
@@ -192,14 +190,10 @@ class LaporanCard extends StatelessWidget {
         child: const Icon(Icons.image_outlined, color: AppColors.primary, size: 28),
       );
     }
-    final url = laporan.fotoUrl!;
-    if (url.startsWith('assets/')) {
-      return Image.asset(url, fit: BoxFit.cover);
-    } else if (kIsWeb || url.startsWith('http') || url.startsWith('blob:')) {
-      return Image.network(url, headers: ApiService.headersForUrl(url), fit: BoxFit.cover, errorBuilder: (ctx, err, stack) => _errorThumb());
-    } else {
-      return Image.file(File(url), fit: BoxFit.cover, errorBuilder: (ctx, err, stack) => _errorThumb());
-    }
+    return AppPhotoImage(
+      path: laporan.fotoUrl,
+      fallback: _errorThumb(),
+    );
   }
 
   Widget _errorThumb() => Container(

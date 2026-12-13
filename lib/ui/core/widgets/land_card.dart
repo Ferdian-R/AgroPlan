@@ -1,11 +1,9 @@
-import 'dart:io';
-import 'package:agroplan/data/services/api_service.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:agroplan/domain/models/lahan.dart';
 import 'package:agroplan/ui/core/theme/app_colors.dart';
 import 'package:agroplan/ui/core/theme/app_spacing.dart';
 import 'package:agroplan/ui/core/theme/app_text_styles.dart';
+import 'package:agroplan/ui/core/widgets/app_photo_image.dart';
 import 'package:agroplan/ui/core/widgets/status_chip.dart';
 
 /// Kartu data lahan di bagian "Lahan Saya" pada Beranda.
@@ -133,35 +131,10 @@ class LandCard extends StatelessWidget {
     );
   }
 
-  Widget _buildPhoto() {
-    if (lahan.fotoUrl == null || lahan.fotoUrl!.isEmpty) {
-      return _buildPhotoFallback();
-    }
-    final url = lahan.fotoUrl!;
-    if (url.startsWith('assets/')) {
-      return Image.asset(
-        url,
-        fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => _buildPhotoFallback(),
+  Widget _buildPhoto() => AppPhotoImage(
+        path: lahan.fotoUrl,
+        fallback: _buildPhotoFallback(),
       );
-    } else if (kIsWeb ||
-        url.startsWith('http://') ||
-        url.startsWith('https://') ||
-        url.startsWith('blob:')) {
-      return Image.network(
-        url,
-        headers: ApiService.headersForUrl(url),
-        fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => _buildPhotoFallback(),
-      );
-    } else {
-      return Image.file(
-        File(url),
-        fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => _buildPhotoFallback(),
-      );
-    }
-  }
 
   /// Tampilan kosong netral jika foto lahan belum diunggah oleh pengguna
   Widget _buildPhotoFallback() {

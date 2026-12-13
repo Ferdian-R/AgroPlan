@@ -119,6 +119,9 @@ class CachedApiService extends ApiService {
         } on FormatException { /* repositories handle invalid responses */ }
       } else if (response.statusCode == 401 || response.statusCode == 403) {
         await invalidate();
+        if (response.statusCode == 401 && fetch != null) {
+          ApiService.checkUnauthorized(401, uri, ApiService.currentToken);
+        }
       }
       return response;
     } on TimeoutException {
@@ -167,8 +170,8 @@ class CachedApiService extends ApiService {
   }
 
   @override
-  Future<http.Response> delete(Uri uri) async {
-    final response = await super.delete(uri);
+  Future<http.Response> delete(Uri uri, {Map<String, String>? headers, Object? body}) async {
+    final response = await super.delete(uri, headers: headers, body: body);
     if (response.statusCode >= 200 && response.statusCode < 300) await invalidate();
     return response;
   }

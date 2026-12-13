@@ -1,8 +1,11 @@
 const crypto = require('crypto');
 const store = require('../repositories/store');
 const queries = require('../repositories/lahanQueries');
+const laporanPhotos = require('./laporanService');
 const v = require('./validation');
 const { fail } = require('../middleware/errors');
+
+const UUID_V4_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 // Operasi awal hanya mengubah metadata lahan yang sudah ada. Foto dan data
 // yang berkaitan tidak disentuh. Semua pemeriksaan dan perubahan atomik.
@@ -56,4 +59,85 @@ function createOfflineLahanService(repository = store) {
   };
 }
 
-module.exports = { createOfflineLahanService, editLahan: createOfflineLahanService() };
+function createOfflineLahanCreateService(repository = store, photoStore = laporanPhotos) {
+  return async function createLahan(user, body, file) {
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      fail(400, 'Data operasi tidak valid.');
+    }
+    const operationId = body.operation_id;
+    if (typeof operationId !== 'string' || !UUID_V4_RE.test(operationId)) {
+      fail(400, 'ID operasi tidak valid.');
+    }
+    const nama = v.text(body.nama_lahan, 'Nama lahan', 100);
+    const lokasi = v.text(body.lokasi, 'Lokasi', 200);
+    const luas = v.decimal(body.luas_lahan, 'Luas lahan', 999999.99, 2);
+    const jenisTanah = v.text(body.jenis_tanah, 'Jenis tanah', 50, true) || 'Aluvial';
+    const komoditas = v.text(body.komoditas_utama, 'Komoditas', 50, true) || 'Belum Ditanami';
+    const deskripsi = v.text(body.deskripsi, 'Deskripsi', 10000, true);
+    const photoHash = file ? crypto.createHash('sha256').update(file.buffer).digest('hex') : null;
+    const payloadHash = crypto
+      .createHash('sha256')
+      .update(JSON.stringify({ type: 'lahan-baru', nama, lokasi, luas, jenisTanah, komoditas, deskripsi, photoHash }))
+      .digest('hex');
+
+    const photo = await photoStore.savePhoto(file);
+    let reused = false;
+    let rejectedBeforeCommit = false;
+    let result;
+    try {
+      result = await repository.transaction(async (connection) => {
+        try {
+          const query = (sql, params) => repository.query(sql, params, connection);
+          await query(
+            'INSERT INTO offline_operations (id_pengguna, operation_id, payload_hash) VALUES (?,?,?) ON DUPLICATE KEY UPDATE operation_id=operation_id',
+            [user, operationId, payloadHash]
+          );
+          const [operation] = await query(
+            'SELECT payload_hash, result_json FROM offline_operations WHERE id_pengguna=? AND operation_id=? FOR UPDATE',
+            [user, operationId]
+          );
+          if (operation.payload_hash !== payloadHash) {
+            fail(409, 'ID operasi sudah digunakan untuk perubahan lain.', 'OPERATION_ID_REUSED');
+          }
+          if (operation.result_json != null) {
+            reused = true;
+            return typeof operation.result_json === 'string'
+              ? JSON.parse(operation.result_json)
+              : operation.result_json;
+          }
+          const inserted = await query(queries.insertLahan1, [
+            user,
+            nama,
+            lokasi,
+            luas,
+            jenisTanah,
+            komoditas,
+            deskripsi,
+            photo,
+          ]);
+          const [created] = await query(queries.selectLahan1, [inserted.insertId, user]);
+          await query(
+            'UPDATE offline_operations SET result_json=? WHERE id_pengguna=? AND operation_id=?',
+            [JSON.stringify(created), user, operationId]
+          );
+          return created;
+        } catch (err) {
+          rejectedBeforeCommit = true;
+          throw err;
+        }
+      });
+    } catch (err) {
+      if (rejectedBeforeCommit && photo) await photoStore.erase(photo);
+      throw err;
+    }
+    if (reused && photo) await photoStore.erase(photo);
+    return result;
+  };
+}
+
+module.exports = {
+  createOfflineLahanService,
+  createOfflineLahanCreateService,
+  editLahan: createOfflineLahanService(),
+  createLahan: createOfflineLahanCreateService(),
+};

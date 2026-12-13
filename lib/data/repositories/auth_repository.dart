@@ -141,4 +141,59 @@ class AuthRepository {
         .timeout(_timeout);
     return AuthResponse(response.statusCode, _decodeBody(response));
   }
+
+  /// Memperbarui nama dan nomor telepon pengguna aktif (PUT /api/auth/profile)
+  Future<AuthResponse> updateProfile({
+    required String nama,
+    String? nomorHp,
+  }) async {
+    final trimmedPhone = nomorHp?.trim() ?? '';
+    final response = await _service
+        .put(
+          Uri.parse(ApiConfig.authProfile),
+          headers: {'Content-Type': 'application/json'},
+          body: json.encode({
+            'nama': nama.trim(),
+            'nomor_hp': (trimmedPhone.isEmpty || trimmedPhone == '-') ? null : trimmedPhone,
+          }),
+        )
+        .timeout(_timeout);
+    return AuthResponse(response.statusCode, _decodeBody(response));
+  }
+
+  /// Mengganti kata sandi akun aktif (PUT /api/auth/change-password)
+  Future<AuthResponse> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    final response = await _service
+        .put(
+          Uri.parse(ApiConfig.authChangePassword),
+          headers: {'Content-Type': 'application/json'},
+          body: json.encode({
+            'current_password': currentPassword,
+            'new_password': newPassword,
+          }),
+        )
+        .timeout(_timeout);
+    return AuthResponse(response.statusCode, _decodeBody(response));
+  }
+
+  /// Menghapus akun aktif secara permanen (DELETE /api/auth/account)
+  Future<AuthResponse> deleteAccount({
+    String? password,
+    String? confirm,
+  }) async {
+    final response = await _service
+        .delete(
+          Uri.parse(ApiConfig.authDeleteAccount),
+          headers: {'Content-Type': 'application/json'},
+          body: json.encode({
+            if (password != null && password.isNotEmpty) 'password': password,
+            if (confirm != null && confirm.isNotEmpty) 'confirm': confirm,
+          }),
+        )
+        .timeout(_timeout);
+    return AuthResponse(response.statusCode, _decodeBody(response));
+  }
 }

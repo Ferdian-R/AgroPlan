@@ -72,24 +72,79 @@ class OfflineManager extends ChangeNotifier {
     await refresh();
   }
 
-  Future<void> addReport(Map<String, dynamic> payload, String? photo) async {
+  Future<bool> addReport(Map<String, dynamic> payload, String? photo) =>
+      _enqueueAndTrySync(() => _outbox!.enqueueReport(
+        account: _account!,
+        payload: payload,
+        sourcePhoto: photo,
+      ));
+
+  Future<bool> addStatus(Map<String, dynamic> payload) =>
+      _enqueueAndTrySync(() => _outbox!.enqueue(
+        account: _account!,
+        kind: 'jadwal',
+        payload: payload,
+      ));
+
+  Future<bool> addLahanCreate(Map<String, dynamic> payload, String? photo) =>
+      _enqueueAndTrySync(() => _outbox!.enqueueLahanCreate(
+        account: _account!,
+        payload: payload,
+        sourcePhoto: photo,
+      ));
+
+  Future<bool> addLahanEdit(Map<String, dynamic> payload) =>
+      _enqueueAndTrySync(() => _outbox!.enqueue(
+        account: _account!,
+        kind: 'lahan_edit',
+        payload: payload,
+      ));
+
+  Future<bool> addSiklusCreate(Map<String, dynamic> payload) =>
+      _enqueueAndTrySync(() => _outbox!.enqueue(
+        account: _account!,
+        kind: 'siklus_baru',
+        payload: payload,
+      ));
+
+  Future<bool> addPanenCreate(Map<String, dynamic> payload) =>
+      _enqueueAndTrySync(() => _outbox!.enqueue(
+        account: _account!,
+        kind: 'panen_baru',
+        payload: payload,
+      ));
+
+  Future<bool> _enqueueAndTrySync(Future<int> Function() enqueue) async {
     final account = _account;
     if (account == null || _outbox == null) throw StateError('Sesi offline belum siap.');
-    await _outbox!.enqueueReport(account: account, payload: payload, sourcePhoto: photo);
+    final localId = await enqueue();
     await refresh();
-    unawaited(sync());
+    await sync().timeout(const Duration(milliseconds: 1200), onTimeout: () {});
+    return _rows.any((r) => r['local_id'] == localId && r['state'] == 'synced');
   }
 
-  Future<void> addStatus(Map<String, dynamic> payload) async {
-    final account = _account;
-    if (account == null || _outbox == null) throw StateError('Sesi offline belum siap.');
-    await _outbox!.enqueue(account: account, kind: 'jadwal', payload: payload);
-    await refresh();
-    unawaited(sync());
-  }
+  static String _endpointForKind(String kind) => switch (kind) {
+    'laporan' => 'laporan',
+    'jadwal' => 'jadwal/status',
+    'lahan_edit' => 'lahan/edit',
+    'lahan_baru' => 'lahan',
+    'siklus_baru' => 'siklus',
+    'panen_baru' => 'panen',
+    _ => throw ArgumentError('Jenis operasi offline tidak dikenali: $kind'),
+  };
+
+  static String _idKeyForKind(String kind) => switch (kind) {
+    'laporan' => 'id_laporan',
+    'jadwal' => 'id_jadwal',
+    'lahan_edit' || 'lahan_baru' => 'id_lahan',
+    'siklus_baru' => 'id_siklus',
+    'panen_baru' => 'id_panen',
+    _ => 'id',
+  };
 
   Future<void> sync() async {
     final account = _account;
+    final usedToken = ApiService.currentToken;
     final token = ApiService.authorizationHeaders['Authorization'];
     if (_sending || account == null || token == null || _outbox == null) return;
     _sending = true;
@@ -100,29 +155,49 @@ class OfflineManager extends ChangeNotifier {
           if (_account != account || ApiService.authorizationHeaders['Authorization'] != token) throw StateError('Sesi berubah');
           if (!account.startsWith('${ApiConfig.baseUrl}|')) throw StateError('Server berubah');
           if (testSender != null) return testSender!(kind, operationId, payload, photo);
-          final uri = Uri.parse('${ApiConfig.baseUrl}/offline/${kind == 'laporan' ? 'laporan' : 'jadwal/status'}');
+
+          final uri = Uri.parse('${ApiConfig.baseUrl}/offline/${_endpointForKind(kind)}');
           final http.Response response;
-          if (kind == 'laporan') {
+          if (kind == 'laporan' || kind == 'lahan_baru') {
             final request = http.MultipartRequest('POST', uri)..headers['Authorization'] = token;
-            request.fields.addAll({for (final e in payload.entries) if (e.value != null) e.key: e.value.toString(), 'operation_id': operationId});
-            if (photo != null) request.files.add(await const ApiService().fileFromPath('foto', photo));
-            if (_account != account || ApiService.authorizationHeaders['Authorization'] != token) throw StateError('Sesi berubah');
+            request.fields.addAll({
+              for (final e in payload.entries)
+                if (e.value != null) e.key: e.value.toString(),
+              'operation_id': operationId,
+            });
+            if (photo != null) {
+              request.files.add(await const ApiService().fileFromPath('foto', photo));
+            }
+            if (_account != account || ApiService.authorizationHeaders['Authorization'] != token) {
+              throw StateError('Sesi berubah');
+            }
             response = await (() async => http.Response.fromStream(await request.send()))()
                 .timeout(const Duration(seconds: 15));
           } else {
-            response = await http.post(uri, headers: {'Authorization': token, 'Content-Type': 'application/json'},
-                body: jsonEncode({...payload, 'operation_id': operationId})).timeout(const Duration(seconds: 15));
+            response = await http.post(
+              uri,
+              headers: {'Authorization': token, 'Content-Type': 'application/json'},
+              body: jsonEncode({...payload, 'operation_id': operationId}),
+            ).timeout(const Duration(seconds: 15));
           }
+
+          if (response.statusCode == 401) {
+            ApiService.checkUnauthorized(401, uri, usedToken);
+          }
+
           int? serverId;
           if (response.statusCode >= 200 && response.statusCode < 300) {
             final data = jsonDecode(response.body)['data'];
-            if (data is! Map || data[kind == 'laporan' ? 'id_laporan' : 'id_jadwal'] is! int) {
+            final idKey = _idKeyForKind(kind);
+            if (data is! Map || data[idKey] is! int) {
               throw const FormatException('Respons server tidak lengkap.');
             }
             if (kind == 'jadwal' && data['id_jadwal'] != payload['id_jadwal']) {
               throw const FormatException('Respons server tidak sesuai jadwal.');
             }
-            if (kind == 'laporan') serverId = data['id_laporan'] as int;
+            if (kind != 'jadwal' && kind != 'lahan_edit') {
+              serverId = data[idKey] as int;
+            }
           }
           return OfflineSendResult(response.statusCode, serverId: serverId);
         });

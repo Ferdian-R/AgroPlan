@@ -11,6 +11,8 @@ import 'package:agroplan/ui/core/theme/app_spacing.dart';
 import 'package:agroplan/ui/core/theme/app_text_styles.dart';
 import 'package:agroplan/utils/validators.dart';
 import 'package:agroplan/ui/core/widgets/jadwal_success_dialog.dart';
+import 'package:agroplan/ui/core/widgets/offline_info_dialog.dart';
+import 'package:agroplan/ui/core/widgets/offline_queue_dialog.dart';
 import 'package:agroplan/ui/core/widgets/primary_button.dart';
 
 /// Layar Pencatatan Hasil Panen (Modul 3: FR-17 & FR-18).
@@ -257,16 +259,43 @@ class _TambahPanenScreenState extends State<TambahPanenScreen> {
     setState(() => _isLoading = false);
 
     if (success && mounted) {
-      await JadwalSuccessDialog.show(
-        context,
-        title: 'Hasil Panen Berhasil Dicatat!',
-        subtitle:
-            'Data panen telah disimpan ke riwayat dan status siklus tanam telah diselesaikan.',
-      );
+      var openQueue = false;
+      if (panenProvider.lastSavedOffline) {
+        openQueue = await OfflineInfoDialog.showSavedOffline(
+          context,
+          autoOpenQueue: false,
+          title: 'Data Berhasil Diinputkan',
+          message:
+              'Catatan panen berhasil disimpan di HP, namun belum terkirim ke server karena sedang offline. Data akan otomatis disinkronkan dan menyelesaikan siklus saat koneksi kembali.',
+        );
+      } else {
+        await JadwalSuccessDialog.show(
+          context,
+          title: 'Hasil Panen Berhasil Dicatat!',
+          subtitle:
+              'Data panen telah disimpan ke riwayat dan status siklus tanam telah diselesaikan.',
+        );
+      }
 
       if (mounted) {
-        Navigator.pop(context, true);
+        final navigator = Navigator.of(context);
+        navigator.pop(true);
+        if (openQueue && navigator.mounted) {
+          showDialog<void>(
+            context: navigator.context,
+            builder: (_) => const OfflineQueueDialog(),
+          );
+        }
       }
+    } else if (mounted) {
+      await showDialog<void>(
+        context: context,
+        builder: (_) => OfflineInfoDialog(
+          title: 'Belum Dapat Mencatat Panen',
+          message: panenProvider.errorMessage ?? 'Gagal menyimpan catatan panen.',
+          buttonText: 'Mengerti',
+        ),
+      );
     }
   }
 

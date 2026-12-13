@@ -123,6 +123,15 @@ Respons JSON umumnya `{ "success": true, "message": "...", "data": ... }`; error
 | GET | `/api/jadwal/estimasi` | Bearer | - |
 | GET/POST | `/api/panen` | Bearer | POST: `id_lahan`, `id_siklus`, `tanggal_panen`, `jumlah_hasil_ton`, opsional `catatan` |
 | GET | `/api/panen/:id` | Bearer | Detail panen |
+| PUT | `/api/auth/profile` | Bearer | Ubah `nama` dan `nomor_hp` akun aktif |
+| PUT | `/api/auth/change-password` | Bearer | `current_password`, `new_password` |
+| DELETE | `/api/auth/account` | Bearer | Hapus akun permanen (`password` untuk akun lokal, `confirm: "HAPUS"` untuk akun Google) |
+| POST | `/api/offline/lahan` | Bearer | Multipart idempoten (`operation_id`) untuk tambah lahan + foto offline |
+| POST | `/api/offline/lahan/edit` | Bearer | JSON idempoten (`operation_id`) untuk ubah metadata lahan offline |
+| POST | `/api/offline/siklus` | Bearer | JSON idempoten (`operation_id`) untuk mulai siklus tanam + jadwal otomatis offline |
+| POST | `/api/offline/jadwal/status` | Bearer | JSON idempoten (`operation_id`) untuk ubah status jadwal offline |
+| POST | `/api/offline/laporan` | Bearer | Multipart idempoten (`operation_id`) untuk tambah laporan kondisi + foto offline |
+| POST | `/api/offline/panen` | Bearer | JSON idempoten (`operation_id`) untuk catat panen + selesaikan siklus offline |
 
 Contoh registrasi: `POST /api/auth/register` dengan JSON `{"nama":"Petani","email":"petani@example.com","password":"contohsandi123"}`. Registrasi memulai verifikasi email melalui OTP; verifikasi dilakukan melalui `/api/auth/verify-email` sebelum pengguna masuk. Login menerima email dan password. Gunakan `Authorization: Bearer <token>` pada seluruh endpoint terproteksi. Password pendaftaran minimal 8 karakter, maksimal 72 byte UTF-8. Lihat `src/routes/api.js` untuk endpoint autentikasi lain.
 
@@ -143,7 +152,8 @@ Flutter mengirim token dan mengambil foto terproteksi; form laporan meminta sikl
 ## Keputusan dan batasan
 
 - Keputusan produk: satu lahan boleh memiliki beberapa siklus aktif. Pembuatan siklus baru tidak ditolak hanya karena siklus lain masih berjalan; keputusan ini berbeda dari uraian alternatif pada PRD halaman 5, yang perlu diperbarui oleh tim.
-- PRD lama menyatakan Firebase tidak digunakan. Keputusan arsitektur terbaru telah memigrasikan sistem notifikasi AgroPlan ke **Firebase Cloud Messaging (FCM)** berbasis **Firebase Installation ID (FID)** dengan Firebase Admin SDK dan scheduler `node-cron` (`Asia/Jakarta`). Jalankan `database/migrations/002_fcm_notifications.sql` untuk tabel `perangkat_fcm` dan `riwayat_notifikasi`, serta endpoint terproteksi JWT di `/api/notifikasi/*` (`register-device`, `unregister-device`, `riwayat`, `status`, `trigger-scheduler`, `send-test`).
+- PRD lama menyatakan Firebase tidak digunakan. Keputusan arsitektur terbaru telah memigrasikan sistem notifikasi AgroPlan ke **Firebase Cloud Messaging (FCM)** berbasis **Firebase Installation ID (FID)** dengan Firebase Admin SDK dan scheduler `node-cron` (`Asia/Jakarta`). Jalankan `database/migrations/002_fcm_notifications.sql` untuk tabel `perangkat_fcm` dan `riwayat_notifikasi`, serta endpoint terproteksi JWT di `/api/notifikasi/*` (`register-device`, `unregister-device`, `riwayat`, `status`, `trigger-scheduler`, `send-test`). Endpoint `POST /api/notifikasi/trigger-scheduler` wajib menyertakan header `X-Scheduler-Secret` apabila `SCHEDULER_SECRET` disetel (dan otomatis dinonaktifkan di `NODE_ENV=production` bila `SCHEDULER_SECRET` kosong).
+- Pembersihan foto yatim (`uploads/`) dapat dijalankan lewat `npm run photo:cleanup` (mode dry-run) atau `npm run photo:cleanup -- --apply` untuk menghapus file foto berumur > 15 menit yang tidak direferensikan oleh `lahan`, `laporan_kondisi`, maupun `offline_operations`.
 - `001_initial.sql` bukan migrasi struktural data lama. Audit, reset password terpilih, dan migrasi foto terpilih hanya alat bantu; skema atau data lama yang tidak sesuai perlu ditangani pada salinan dan diverifikasi sebelum disepakati untuk database tim.
 - Tes MySQL terisolasi mencakup dua akun, lahan, siklus, jadwal, laporan, foto, audit data lama dan migrasi foto lama, rollback saat membuat siklus, mengubah tanggal, dan mencatat panen, seed berulang, dan panen bersamaan. Kegagalan filesystem sebelum menyimpan dan kesalahan database diuji dengan tiruan. Penghapusan file setelah commit, kegagalan filesystem lainnya, dan seluruh skenario konkurensi belum diuji secara lengkap.
 - Router aktif `src/routes/api.js` menggunakan `controllers/apiController.js`, `controllers/notifikasiController.js`, services, pernyataan SQL pada `repositories/*Queries.js`, dan adapter transaksi `repositories/store.js`. File controller dan routes lama yang tidak terpakai telah dibersihkan. Seed `database/seeds/001_referensi.sql` telah diselaraskan penuh dengan 6 komoditas dan 36 kegiatan template pada PRD Tabel 2.5.3.

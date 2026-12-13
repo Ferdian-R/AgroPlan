@@ -493,6 +493,123 @@ class AuthProvider extends ChangeNotifier {
     return false;
   }
 
+  /// Memperbarui nama dan nomor telepon akun aktif (PUT /api/auth/profile)
+  Future<bool> updateProfile({
+    required String nama,
+    String? nomorHp,
+  }) async {
+    _isLoading = true;
+    _errorMessage = null;
+    _infoMessage = null;
+    notifyListeners();
+
+    try {
+      final response = await _repository.updateProfile(nama: nama, nomorHp: nomorHp);
+      if (response.statusCode == 200) {
+        final data = response.body is Map ? response.body['data'] : null;
+        if (data is Map) {
+          _userName = data['nama'] as String? ?? nama.trim();
+          _userPhone = data['nomor_hp'] as String?;
+        } else {
+          _userName = nama.trim();
+          _userPhone = (nomorHp?.trim().isEmpty ?? true) ? null : nomorHp!.trim();
+        }
+        final activeToken = ApiService.currentToken;
+        if (activeToken != null && _userId != null) {
+          unawaited(_sessionStorage.saveVerifiedSession(activeToken, ApiConfig.baseUrl, {
+            'id_pengguna': _userId,
+            'nama': _userName,
+            'email': _userEmail,
+            'nomor_hp': _userPhone,
+            'auth_provider': _authProviderName,
+            'email_verified': _emailVerified,
+          }));
+        }
+        _infoMessage = _extractErrorMessage(response.body, 'Profil berhasil diperbarui.');
+        _isLoading = false;
+        notifyListeners();
+        return true;
+      }
+      _errorMessage = _extractErrorMessage(response.body, 'Gagal memperbarui profil.');
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    } catch (e) {
+      debugPrint('AuthProvider.updateProfile: $e');
+      _errorMessage = 'Gagal terhubung ke server. Periksa koneksi Anda.';
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    }
+  }
+
+  /// Mengganti kata sandi akun aktif (PUT /api/auth/change-password)
+  Future<bool> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    _isLoading = true;
+    _errorMessage = null;
+    _infoMessage = null;
+    notifyListeners();
+
+    try {
+      final response = await _repository.changePassword(
+        currentPassword: currentPassword,
+        newPassword: newPassword,
+      );
+      if (response.statusCode == 200) {
+        _infoMessage = _extractErrorMessage(response.body, 'Kata sandi berhasil diperbarui.');
+        _isLoading = false;
+        notifyListeners();
+        return true;
+      }
+      _errorMessage = _extractErrorMessage(response.body, 'Gagal memperbarui kata sandi.');
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    } catch (e) {
+      debugPrint('AuthProvider.changePassword: $e');
+      _errorMessage = 'Gagal terhubung ke server. Periksa koneksi Anda.';
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    }
+  }
+
+  /// Menghapus akun aktif secara permanen (DELETE /api/auth/account)
+  Future<bool> deleteAccount({
+    String? password,
+    String? confirm,
+  }) async {
+    _isLoading = true;
+    _errorMessage = null;
+    _infoMessage = null;
+    notifyListeners();
+
+    try {
+      final response = await _repository.deleteAccount(
+        password: password,
+        confirm: confirm,
+      );
+      if (response.statusCode == 200) {
+        _isLoading = false;
+        logout();
+        return true;
+      }
+      _errorMessage = _extractErrorMessage(response.body, 'Gagal menghapus akun.');
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    } catch (e) {
+      debugPrint('AuthProvider.deleteAccount: $e');
+      _errorMessage = 'Gagal terhubung ke server. Periksa koneksi Anda.';
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    }
+  }
+
   /// Keluar dari sesi aplikasi
   void logout() {
     final previousAuthHeaders = Map<String, String>.from(

@@ -9,6 +9,7 @@ import 'package:agroplan/ui/core/theme/app_colors.dart';
 import 'package:agroplan/ui/core/theme/app_spacing.dart';
 import 'package:agroplan/ui/core/theme/app_text_styles.dart';
 import 'package:agroplan/ui/core/widgets/jadwal_success_dialog.dart';
+import 'package:agroplan/ui/core/widgets/offline_info_dialog.dart';
 import 'package:agroplan/ui/perawatan/widgets/tambah_jadwal_screen.dart';
 import 'package:agroplan/ui/perawatan/widgets/estimasi_panen_screen.dart';
 
@@ -339,12 +340,20 @@ class _JadwalListScreenState extends State<JadwalListScreen> {
 
   void _showStatusSnackBar(String status) {
     if (!mounted) return;
+    final provider = context.read<PerawatanProvider>();
+    if (provider.lastSavedOffline) {
+      OfflineInfoDialog.showSavedOffline(
+        context,
+        title: 'Status Berhasil Diinputkan',
+        message:
+            'Status perawatan "$status" berhasil disimpan di perangkat, namun belum terkirim ke server karena Anda sedang offline. Perubahan akan otomatis dikirim saat koneksi internet kembali.',
+      );
+      return;
+    }
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(context.read<PerawatanProvider>().offline == null
-          ? 'Status diperbarui menjadi "$status"'
-          : 'Status tersimpan di HP dan akan dikirim ke server.'),
+        content: Text('Status diperbarui menjadi "$status"'),
         duration: const Duration(seconds: 2),
         behavior: SnackBarBehavior.floating,
         backgroundColor: AppColors.primaryNav,
@@ -882,7 +891,7 @@ class _JadwalListScreenState extends State<JadwalListScreen> {
                     switch (state) {
                       'pending' => 'Menunggu dikirim',
                       'sending' => 'Sedang mengirim',
-                      'failed' => 'Gagal dikirim — coba lagi',
+                      'failed' => 'Belum terkirim — tersimpan di HP',
                       'conflict' => 'Perlu perhatian: jadwal berubah di server',
                       'synced' => 'Berhasil dikirim',
                       _ => 'Tersimpan di HP',

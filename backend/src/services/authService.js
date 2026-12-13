@@ -8,6 +8,7 @@ const store = require('../repositories/store');
 const v = require('./validation');
 const emailService = require('./emailService');
 const fcmService = require('./fcmService');
+const laporanPhotos = require('./laporanService');
 const { fail } = require('../middleware/errors');
 
 const MAX_OTP_ATTEMPTS = 5;
@@ -21,7 +22,7 @@ function setGoogleVerifierForTest(fn) {
 function token(user) {
   return jwt.sign({}, process.env.JWT_SECRET, {
     subject: String(user.id_pengguna),
-    expiresIn: process.env.JWT_EXPIRES_IN || '12h',
+    expiresIn: process.env.JWT_EXPIRES_IN || '7d',
     algorithm: 'HS256',
   });
 }
@@ -174,7 +175,10 @@ async function verifyExternalGoogleToken(idToken) {
   const allowedAudiences = [
     process.env.GOOGLE_WEB_CLIENT_ID,
     process.env.GOOGLE_ANDROID_CLIENT_ID,
-  ].filter(Boolean);
+  ]
+    .filter(Boolean)
+    .flatMap((entry) => entry.split(',').map((s) => s.trim()))
+    .filter(Boolean);
 
   // 1. Coba verifikasi sebagai Google OAuth ID Token terlebih dahulu
   try {
@@ -420,4 +424,88 @@ exports.profile = async (id) => {
   const rows = await store.query(queries.selectPengguna2, [id]);
   if (!rows.length) fail(401, 'Akun tidak ditemukan.');
   return sanitizeUser(rows[0]);
+};
+
+exports.updateProfile = async (id, body = {}) => {
+  const nama = v.text(body.nama, 'Nama', 100);
+  const nomorHp = v.text(body.nomor_hp, 'Nomor HP', 20, true);
+  const result = await store.query(queries.updatePenggunaProfile, [nama, nomorHp || null, id]);
+  if (!result.affectedRows) fail(404, 'Akun tidak ditemukan.');
+  return exports.profile(id);
+};
+
+exports.changePassword = async (id, body = {}) => {
+  const currentPassword = typeof body.current_password === 'string' ? body.current_password : '';
+  if (!currentPassword || Buffer.byteLength(currentPassword, 'utf8') > 72) {
+    fail(400, 'Kata sandi saat ini wajib diisi.');
+  }
+  const newPassword = validatePassword(body.new_password, 'Kata sandi baru');
+
+  const rows = await store.query(queries.selectPenggunaWithPasswordById, [id]);
+  const user = rows[0];
+  if (!user) fail(404, 'Akun tidak ditemukan.');
+
+  const valid =
+    /^\$2[aby]\$\d\d\$/.test(user.password || '') &&
+    (await bcrypt.compare(currentPassword, user.password));
+  if (!valid) {
+    if (user.auth_provider === 'google') {
+      fail(
+        401,
+        'Kata sandi saat ini tidak sesuai. Jika akun Google belum memiliki kata sandi, gunakan fitur Lupa Kata Sandi.'
+      );
+    }
+    fail(401, 'Kata sandi saat ini tidak sesuai.');
+  }
+
+  if (currentPassword === newPassword) {
+    fail(400, 'Kata sandi baru harus berbeda dari kata sandi saat ini.');
+  }
+
+  const hash = await bcrypt.hash(newPassword, 12);
+  await store.query(queries.updatePenggunaPassword, [hash, id]);
+  return { updated: true };
+};
+
+exports.deleteAccount = async (id, body = {}) => {
+  const rows = await store.query(queries.selectPenggunaWithPasswordById, [id]);
+  const user = rows[0];
+  if (!user) fail(404, 'Akun tidak ditemukan.');
+
+  const providedPassword = typeof body.password === 'string' ? body.password : '';
+  if (user.auth_provider === 'google' && !providedPassword) {
+    if (String(body.confirm || '').trim().toUpperCase() !== 'HAPUS') {
+      fail(400, 'Ketik HAPUS untuk mengonfirmasi penghapusan akun.');
+    }
+  } else {
+    if (!providedPassword || Buffer.byteLength(providedPassword, 'utf8') > 72) {
+      fail(400, 'Kata sandi wajib diisi untuk menghapus akun.');
+    }
+    const valid =
+      /^\$2[aby]\$\d\d\$/.test(user.password || '') &&
+      (await bcrypt.compare(providedPassword, user.password));
+    if (!valid) {
+      fail(401, 'Kata sandi tidak sesuai. Penghapusan akun dibatalkan.');
+    }
+  }
+
+  const photos = await store.transaction(async (c) => {
+    const lahanPhotos = await store.query(queries.selectUserPhotosLahan, [id], c);
+    const reportPhotos = await store.query(queries.selectUserPhotosLaporan, [id], c);
+    try {
+      await store.query(queries.deleteOfflineOperationsByUser, [id], c);
+    } catch (_) {
+      // Abaikan jika tabel offline_operations belum dimigrasi pada DB lama.
+    }
+    await store.query(queries.deletePenggunaById, [id], c);
+    return [
+      ...lahanPhotos.map((r) => r.foto_lahan),
+      ...reportPhotos.map((r) => r.foto_url),
+    ].filter(Boolean);
+  });
+
+  for (const name of photos) {
+    await laporanPhotos.erase(name);
+  }
+  return { deleted: true };
 };

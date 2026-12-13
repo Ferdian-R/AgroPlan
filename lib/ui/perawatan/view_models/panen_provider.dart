@@ -1,12 +1,12 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:agroplan/data/repositories/panen_repository.dart';
+import 'package:agroplan/data/services/offline_manager.dart';
 import 'package:agroplan/domain/models/riwayat_panen.dart';
 import 'package:agroplan/data/referensi_komoditas.dart';
 
 /// Provider pengelola state Pencatatan & Riwayat Hasil Panen (Modul 3: FR-17 & FR-18).
 class PanenProvider extends ChangeNotifier {
-  /// Menghitung estimasi panen (ton) sesuai PRD 2.5.2.
-  /// Mengembalikan null jika komoditas tidak ditemukan/belum tervalidasi atau luas tidak valid.
   static double? estimasiPanen(String? komoditas, double? luas) {
     if (komoditas == null || luas == null || luas <= 0) return null;
     final ref = DataReferensi.cariKomoditas(komoditas);
@@ -15,40 +15,69 @@ class PanenProvider extends ChangeNotifier {
   }
 
   final PanenRepository _repository;
+  final OfflineManager? offline;
 
   List<RiwayatPanen> _riwayatList = [];
   bool _isLoading = false;
+  bool _lastSavedOffline = false;
   String? _errorMessage;
   int _generation = 0;
   int _idCounter = 10;
 
-  PanenProvider({PanenRepository? repository, bool autoLoad = true})
-    : _repository = repository ?? MockPanenRepository() {
+  PanenProvider({
+    PanenRepository? repository,
+    this.offline,
+    bool autoLoad = true,
+  }) : _repository = repository ?? MockPanenRepository() {
+    offline?.addListener(notifyListeners);
     if (autoLoad) {
       loadRiwayatPanen();
     }
+  }
+
+  @override
+  void dispose() {
+    offline?.removeListener(notifyListeners);
+    super.dispose();
   }
 
   void clearData() {
     _generation++;
     _riwayatList = [];
     _isLoading = false;
+    _lastSavedOffline = false;
     _errorMessage = null;
     notifyListeners();
   }
 
-  List<RiwayatPanen> get riwayatList => List.unmodifiable(_riwayatList);
+  List<RiwayatPanen> get riwayatList {
+    final rows = offline?.rows ?? const <Map<String, Object?>>[];
+    if (rows.isEmpty) return List.unmodifiable(_riwayatList);
+
+    final serverIds = _riwayatList.map((p) => p.idPanen).toSet();
+    final local = <RiwayatPanen>[];
+    for (final row in rows) {
+      if (row['kind'] != 'panen_baru' || row['state'] == 'archived') continue;
+      if (row['state'] == 'synced' && serverIds.contains(row['server_id'])) continue;
+      try {
+        final data = Map<String, dynamic>.from(jsonDecode(row['payload'] as String) as Map);
+        data['id_panen'] = -(row['local_id'] as int);
+        data['tanggal_dibuat'] ??= row['created_at']?.toString() ?? DateTime.now().toIso8601String();
+        local.add(RiwayatPanen.fromJson(data));
+      } catch (_) {}
+    }
+    return List.unmodifiable([...local, ..._riwayatList]);
+  }
+
   bool get isLoading => _isLoading;
+  bool get lastSavedOffline => _lastSavedOffline;
   String? get errorMessage => _errorMessage;
 
-  /// Total tonase panen aktual yang telah dicatat
   double get totalHasilTon =>
-      _riwayatList.fold(0.0, (acc, item) => acc + item.jumlahHasilTon);
+      riwayatList.fold(0.0, (acc, item) => acc + item.jumlahHasilTon);
 
-  /// Total jumlah catatan panen yang tersimpan
-  int get totalPanenCount => _riwayatList.length;
+  int get totalPanenCount => riwayatList.length;
 
-  /// Memuat daftar riwayat panen dari repository
   Future<void> loadRiwayatPanen() async {
     final generation = _generation;
     _isLoading = true;
@@ -75,20 +104,48 @@ class PanenProvider extends ChangeNotifier {
     required Future<bool> Function(int) selesaikanSiklus,
   }) async {
     _isLoading = true;
+    _lastSavedOffline = false;
     _errorMessage = null;
     notifyListeners();
 
+    if (panen.idSiklus < 0) {
+      _isLoading = false;
+      _errorMessage =
+          'Siklus tanam ini masih menunggu dikirim ke server. Hubungkan internet terlebih dahulu sebelum mencatat hasil panen.';
+      notifyListeners();
+      return false;
+    }
+
     try {
+      if (offline != null) {
+        final syncedNow = await offline!.addPanenCreate({
+          'id_siklus': panen.idSiklus,
+          'id_lahan': panen.idLahan,
+          'nama_lahan': panen.namaLahan,
+          'komoditas': panen.komoditas,
+          'luas_lahan': panen.luasLahan,
+          'tanggal_panen': panen.tanggalPanen.toIso8601String().split('T')[0],
+          'jumlah_hasil_ton': panen.jumlahHasilTon,
+          'estimasi_hasil_ton': panen.estimasiHasilTon,
+          if (panen.catatan != null && panen.catatan!.isNotEmpty) 'catatan': panen.catatan,
+        });
+        _lastSavedOffline = !syncedNow;
+        if (syncedNow) {
+          await loadRiwayatPanen();
+          await selesaikanSiklus(panen.idSiklus);
+        }
+        _isLoading = false;
+        notifyListeners();
+        return true;
+      }
+
       _idCounter++;
       final withId = panen.copyWith(idPanen: _idCounter);
 
       final success = await _repository.tambahCatatanPanen(withId);
       if (success) {
         await loadRiwayatPanen();
-
-        // PRD FR-18: Mengubah status siklus tanam menjadi 'Selesai'
         await selesaikanSiklus(panen.idSiklus);
-
         _isLoading = false;
         notifyListeners();
         return true;
@@ -104,15 +161,13 @@ class PanenProvider extends ChangeNotifier {
     }
   }
 
-  /// Mengambil riwayat panen berdasarkan ID Lahan
   List<RiwayatPanen> getRiwayatByLahan(int idLahan) {
-    return _riwayatList.where((p) => p.idLahan == idLahan).toList();
+    return riwayatList.where((p) => p.idLahan == idLahan).toList();
   }
 
-  /// Mengambil riwayat panen berdasarkan ID Siklus
   RiwayatPanen? getRiwayatBySiklus(int idSiklus) {
     try {
-      return _riwayatList.firstWhere((p) => p.idSiklus == idSiklus);
+      return riwayatList.firstWhere((p) => p.idSiklus == idSiklus);
     } catch (_) {
       return null;
     }

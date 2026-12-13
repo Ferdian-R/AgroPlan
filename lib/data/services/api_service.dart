@@ -7,9 +7,34 @@ import 'package:agroplan/config/api_config.dart';
 class ApiService {
   const ApiService();
   static String? _token;
+  static void Function()? onUnauthorized;
+
+  static String? get currentToken => _token;
   static void setToken(String? token) => _token = token;
   static Map<String, String> get authorizationHeaders =>
       _token == null ? {} : {'Authorization': 'Bearer $_token'};
+
+  static bool _isPasswordOrPublicAuthEndpoint(Uri uri) {
+    final p = uri.path;
+    return p.endsWith('/auth/login') ||
+        p.endsWith('/auth/register') ||
+        p.endsWith('/auth/verify-email') ||
+        p.endsWith('/auth/resend-otp') ||
+        p.endsWith('/auth/google') ||
+        p.endsWith('/auth/forgot-password') ||
+        p.endsWith('/auth/reset-password') ||
+        p.endsWith('/auth/change-password') ||
+        p.endsWith('/auth/account');
+  }
+
+  /// Memicu handler global sesi berakhir jika token yang aktif ditolak 401 oleh server.
+  static void checkUnauthorized(int statusCode, Uri uri, String? usedToken) {
+    if (statusCode != 401) return;
+    if (usedToken == null || usedToken.isEmpty || usedToken != _token) return;
+    if (_isPasswordOrPublicAuthEndpoint(uri)) return;
+    onUnauthorized?.call();
+  }
+
   static Map<String, String> headersForUrl(String url) {
     final requested = Uri.tryParse(url);
     final base = Uri.tryParse(ApiConfig.baseUrl);
@@ -17,21 +42,55 @@ class ApiService {
     return authorizationHeaders;
   }
 
-  Future<http.Response> get(Uri uri) => http.get(uri, headers: authorizationHeaders);
+  Future<http.Response> get(Uri uri) async {
+    final usedToken = _token;
+    final res = await http.get(uri, headers: authorizationHeaders);
+    checkUnauthorized(res.statusCode, uri, usedToken);
+    return res;
+  }
+
   Future<http.Response> post(
     Uri uri, {
     Map<String, String>? headers,
     Object? body,
-  }) => http.post(uri, headers: {...?headers, ...authorizationHeaders}, body: body);
+  }) async {
+    final usedToken = _token;
+    final res = await http.post(uri, headers: {...?headers, ...authorizationHeaders}, body: body);
+    checkUnauthorized(res.statusCode, uri, usedToken);
+    return res;
+  }
+
   Future<http.Response> put(
     Uri uri, {
     Map<String, String>? headers,
     Object? body,
-  }) => http.put(uri, headers: {...?headers, ...authorizationHeaders}, body: body);
-  Future<http.Response> delete(Uri uri) => http.delete(uri, headers: authorizationHeaders);
+  }) async {
+    final usedToken = _token;
+    final res = await http.put(uri, headers: {...?headers, ...authorizationHeaders}, body: body);
+    checkUnauthorized(res.statusCode, uri, usedToken);
+    return res;
+  }
+
+  Future<http.Response> delete(
+    Uri uri, {
+    Map<String, String>? headers,
+    Object? body,
+  }) async {
+    final usedToken = _token;
+    final res = await http.delete(
+      uri,
+      headers: {...?headers, ...authorizationHeaders},
+      body: body,
+    );
+    checkUnauthorized(res.statusCode, uri, usedToken);
+    return res;
+  }
+
   Future<void> invalidateReadCache() async {}
+
   http.MultipartRequest multipart(String method, Uri uri) =>
       http.MultipartRequest(method, uri)..headers.addAll(authorizationHeaders);
+
   Future<http.MultipartFile> fileFromPath(String field, String path) async {
     final bytes = await File(path).readAsBytes();
     final String subtype;

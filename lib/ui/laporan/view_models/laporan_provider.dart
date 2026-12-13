@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:agroplan/data/repositories/laporan_repository.dart';
 import 'package:agroplan/domain/models/laporan_kondisi.dart';
 import 'package:agroplan/data/services/offline_manager.dart';
+import 'package:agroplan/data/services/photo_cache_service.dart';
 import 'dart:convert';
 
 /// Provider pengelola state Laporan Kondisi Lahan
@@ -12,6 +14,7 @@ class LaporanProvider extends ChangeNotifier {
 
   List<LaporanKondisi> _laporanList = [];
   bool _isLoading = false;
+  bool _lastSavedOffline = false;
   String? _errorMessage;
   int _generation = 0;
 
@@ -57,6 +60,7 @@ class LaporanProvider extends ChangeNotifier {
     return null;
   }
   bool get isLoading => _isLoading;
+  bool get lastSavedOffline => _lastSavedOffline;
   String? get errorMessage => _errorMessage;
 
   /// Jumlah laporan dengan kondisi bermasalah
@@ -92,6 +96,7 @@ class LaporanProvider extends ChangeNotifier {
       _laporanList = result;
       _isLoading = false;
       notifyListeners();
+      unawaited(PhotoCacheService.instance.prefetchUrls(result.map((l) => l.fotoUrl)));
     } catch (e) {
       if (generation != _generation) return;
       _isLoading = false;
@@ -103,18 +108,20 @@ class LaporanProvider extends ChangeNotifier {
   /// Menambahkan laporan kondisi baru 
   Future<bool> tambahLaporan(LaporanKondisi laporan) async {
     _isLoading = true;
+    _lastSavedOffline = false;
     notifyListeners();
 
     try {
       if (offline != null) {
         if (laporan.idSiklus == null) throw StateError('Pilih siklus tanam.');
-        await offline!.addReport({
+        final syncedNow = await offline!.addReport({
           'id_lahan': laporan.idLahan, 'id_siklus': laporan.idSiklus,
           'nama_lahan': laporan.namaLahan,
           'tanggal_lapor': laporan.tanggalLapor.toIso8601String().split('T')[0],
           'jenis_kondisi': laporan.jenisKondisi,
           'tingkat_keparahan': laporan.tingkatKeparahan, 'catatan': laporan.catatan,
         }, laporan.fotoUrl);
+        _lastSavedOffline = !syncedNow;
         _isLoading = false;
         notifyListeners();
         return true;

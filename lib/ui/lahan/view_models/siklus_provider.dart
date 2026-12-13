@@ -1,5 +1,7 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:agroplan/data/repositories/siklus_repository.dart';
+import 'package:agroplan/data/services/offline_manager.dart';
 import 'package:agroplan/domain/models/lahan.dart';
 import 'package:agroplan/domain/models/siklus_tanam.dart';
 
@@ -7,29 +9,91 @@ import 'package:agroplan/domain/models/siklus_tanam.dart';
 /// Penjadwalan notifikasi pengingat rencana tanam dikelola otomatis oleh backend FCM.
 class SiklusProvider extends ChangeNotifier {
   final SiklusRepository _repository;
+  final OfflineManager? offline;
 
   List<SiklusTanam> _siklusList = [];
   bool _isLoading = false;
+  bool _lastSavedOffline = false;
   String? _errorMessage;
   int _generation = 0;
 
-  SiklusProvider({SiklusRepository? repository, bool autoLoad = true})
-    : _repository = repository ?? MockSiklusRepository() {
+  SiklusProvider({
+    SiklusRepository? repository,
+    this.offline,
+    bool autoLoad = true,
+  }) : _repository = repository ?? MockSiklusRepository() {
+    offline?.addListener(notifyListeners);
     if (autoLoad) {
       loadDaftarSiklus();
     }
+  }
+
+  @override
+  void dispose() {
+    offline?.removeListener(notifyListeners);
+    super.dispose();
   }
 
   void clearData() {
     _generation++;
     _siklusList = [];
     _isLoading = false;
+    _lastSavedOffline = false;
     _errorMessage = null;
     notifyListeners();
   }
 
-  List<SiklusTanam> get siklusList => _siklusList;
+  List<SiklusTanam> get siklusList {
+    final rows = offline?.rows ?? const <Map<String, Object?>>[];
+    if (rows.isEmpty) return _siklusList;
+
+    final serverIds = _siklusList.map((s) => s.idSiklus).toSet();
+    final harvestedCycleIds = <int>{};
+    final localCreated = <SiklusTanam>[];
+
+    for (final row in rows) {
+      final kind = row['kind'];
+      final state = row['state'];
+      if (state == 'archived') continue;
+      if (kind == 'panen_baru' && state != 'synced') {
+        try {
+          final payload = jsonDecode(row['payload'] as String) as Map;
+          if (payload['id_siklus'] is int) {
+            harvestedCycleIds.add(payload['id_siklus'] as int);
+          }
+        } catch (_) {}
+      } else if (kind == 'siklus_baru') {
+        if (state == 'synced' && serverIds.contains(row['server_id'])) continue;
+        try {
+          final payload = Map<String, dynamic>.from(jsonDecode(row['payload'] as String) as Map);
+          payload['id_siklus'] = -(row['local_id'] as int);
+          payload['status_siklus'] = 'Berjalan';
+          localCreated.add(SiklusTanam.fromJson(payload));
+        } catch (_) {}
+      }
+    }
+
+    final adjustedServer = harvestedCycleIds.isEmpty
+        ? _siklusList
+        : _siklusList.map((s) => harvestedCycleIds.contains(s.idSiklus)
+            ? SiklusTanam(
+                idSiklus: s.idSiklus,
+                idLahan: s.idLahan,
+                namaLahan: s.namaLahan,
+                komoditas: s.komoditas,
+                tanggalRencanaTanam: s.tanggalRencanaTanam,
+                tanggalTanamAktual: s.tanggalTanamAktual,
+                statusSiklus: 'Selesai',
+                catatan: s.catatan,
+                tanggalDibuat: s.tanggalDibuat,
+              )
+            : s).toList();
+
+    return [...localCreated, ...adjustedServer];
+  }
+
   bool get isLoading => _isLoading;
+  bool get lastSavedOffline => _lastSavedOffline;
   String? get errorMessage => _errorMessage;
 
   /// Memuat seluruh daftar siklus tanam dari repository
@@ -55,7 +119,7 @@ class SiklusProvider extends ChangeNotifier {
 
   /// Mendapatkan seluruh siklus aktif (status: 'Berjalan') pada suatu lahan
   List<SiklusTanam> getDaftarSiklusAktif(int idLahan) {
-    return _siklusList
+    return siklusList
         .where((s) => s.idLahan == idLahan && s.isBerjalan)
         .toList();
   }
@@ -63,7 +127,7 @@ class SiklusProvider extends ChangeNotifier {
   /// Mendapatkan siklus aktif pertama (status: 'Berjalan') pada suatu lahan (jika ada)
   SiklusTanam? getSiklusAktif(int idLahan) {
     try {
-      return _siklusList.firstWhere(
+      return siklusList.firstWhere(
         (s) => s.idLahan == idLahan && s.isBerjalan,
       );
     } catch (_) {
@@ -73,23 +137,19 @@ class SiklusProvider extends ChangeNotifier {
 
   /// Mendapatkan seluruh riwayat siklus tanam pada suatu lahan
   List<SiklusTanam> getSiklusByLahan(int idLahan) {
-    return _siklusList.where((s) => s.idLahan == idLahan).toList();
+    return siklusList.where((s) => s.idLahan == idLahan).toList();
   }
 
   /// Mendapatkan siklus tanam berdasarkan id siklus
   SiklusTanam? getSiklusById(int idSiklus) {
     try {
-      return _siklusList.firstWhere((s) => s.idSiklus == idSiklus);
+      return siklusList.firstWhere((s) => s.idSiklus == idSiklus);
     } catch (_) {
       return null;
     }
   }
 
   /// Menambahkan siklus tanam baru untuk suatu lahan (FR-05).
-  /// Satu lahan dapat menampung beberapa siklus tanam aktif (multi-komoditas / tumpang sari).
-  ///
-  /// Secara otomatis memicu pembuatan jadwal perawatan pada Modul 3
-  /// melalui operasi jadwal yang diberikan pemanggil.
   Future<bool> tambahSiklus({
     required SiklusTanam siklus,
     Lahan? lahan,
@@ -102,37 +162,51 @@ class SiklusProvider extends ChangeNotifier {
     buatJadwal,
   }) async {
     _isLoading = true;
+    _lastSavedOffline = false;
     _errorMessage = null;
     notifyListeners();
 
+    if (siklus.idLahan < 0) {
+      _isLoading = false;
+      _errorMessage =
+          'Lahan ini masih menunggu dikirim ke server. Hubungkan internet terlebih dahulu sebelum memulai siklus tanam.';
+      notifyListeners();
+      return false;
+    }
+
     try {
+      if (offline != null) {
+        final syncedNow = await offline!.addSiklusCreate({
+          'id_lahan': siklus.idLahan,
+          'nama_lahan': siklus.namaLahan,
+          'komoditas': siklus.komoditas,
+          'tanggal_rencana_tanam': siklus.tanggalRencanaTanam.toIso8601String().split('T')[0],
+          if (siklus.tanggalTanamAktual != null)
+            'tanggal_tanam_aktual': siklus.tanggalTanamAktual!.toIso8601String().split('T')[0],
+          if (siklus.catatan != null && siklus.catatan!.isNotEmpty) 'catatan': siklus.catatan,
+        });
+        _lastSavedOffline = !syncedNow;
+        if (syncedNow) {
+          await loadDaftarSiklus();
+          _updateKomoditasLahan(siklus, lahan, updateLahan);
+          if (buatJadwal != null && lahan != null) {
+            buatJadwal(
+              lahan: lahan,
+              komoditas: siklus.komoditas,
+              tanggalTanam: siklus.tanggalRencanaTanam,
+            );
+          }
+        } else {
+          _isLoading = false;
+          notifyListeners();
+        }
+        return true;
+      }
+
       final success = await _repository.tambahSiklus(siklus);
       if (success) {
         await loadDaftarSiklus();
-
-        // Update komoditas acuan lahan jika ada
-        if (lahan != null && updateLahan != null) {
-          try {
-            String komoditasBaru = siklus.komoditas;
-            if (lahan.komoditasUtama.isNotEmpty &&
-                lahan.komoditasUtama != 'Belum Ditanami') {
-              final list = lahan.komoditasUtama
-                  .split(',')
-                  .map((e) => e.trim())
-                  .where((e) => e.isNotEmpty)
-                  .toList();
-              if (!list.contains(siklus.komoditas)) {
-                list.add(siklus.komoditas);
-                komoditasBaru = list.join(', ');
-              } else {
-                komoditasBaru = lahan.komoditasUtama;
-              }
-            }
-            updateLahan(lahan.copyWith(komoditasUtama: komoditasBaru));
-          } catch (_) {}
-        }
-
-        // Integrasi Modul 1 → Modul 3: Generate jadwal perawatan otomatis
+        _updateKomoditasLahan(siklus, lahan, updateLahan);
         if (buatJadwal != null && lahan != null) {
           buatJadwal(
             lahan: lahan,
@@ -148,6 +222,31 @@ class SiklusProvider extends ChangeNotifier {
       notifyListeners();
       return false;
     }
+  }
+
+  void _updateKomoditasLahan(
+    SiklusTanam siklus,
+    Lahan? lahan,
+    Future<bool> Function(Lahan)? updateLahan,
+  ) {
+    if (lahan == null || updateLahan == null) return;
+    try {
+      String komoditasBaru = siklus.komoditas;
+      if (lahan.komoditasUtama.isNotEmpty && lahan.komoditasUtama != 'Belum Ditanami') {
+        final list = lahan.komoditasUtama
+            .split(',')
+            .map((e) => e.trim())
+            .where((e) => e.isNotEmpty)
+            .toList();
+        if (!list.contains(siklus.komoditas)) {
+          list.add(siklus.komoditas);
+          komoditasBaru = list.join(', ');
+        } else {
+          komoditasBaru = lahan.komoditasUtama;
+        }
+      }
+      updateLahan(lahan.copyWith(komoditasUtama: komoditasBaru));
+    } catch (_) {}
   }
 
   /// Menandai siklus tanam sebagai 'Selesai' (FR-18)
@@ -194,8 +293,6 @@ class SiklusProvider extends ChangeNotifier {
       );
       if (success) {
         await loadDaftarSiklus();
-
-        // FR-13: Jika tanggal tanam berubah, jadwal yang belum selesai disesuaikan
         if (sesuaikanJadwal != null) {
           sesuaikanJadwal(
             idLahan: idLahan,
@@ -213,6 +310,5 @@ class SiklusProvider extends ChangeNotifier {
     }
   }
 
-  /// Pengingat rencana tanam dikelola scheduler backend FCM sehingga tidak perlu pembatalan lokal.
   Future<void> batalkanPengingatUntukLahan(int idLahan) async {}
 }

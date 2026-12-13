@@ -64,11 +64,13 @@ class PerawatanProvider extends ChangeNotifier {
     return items;
   }
   bool _isLoading = false;
+  bool _lastSavedOffline = false;
   String? _errorMessage;
   int _generation = 0;
 
   List<JadwalPerawatan> get jadwalList => List.unmodifiable(_jadwalList);
   bool get isLoading => _isLoading;
+  bool get lastSavedOffline => _lastSavedOffline;
   String? get errorMessage => _errorMessage;
 
   String? statusLokal(int id) {
@@ -102,11 +104,12 @@ class PerawatanProvider extends ChangeNotifier {
   }
 
   Future<void> ubahStatusServer(int id, String status, {DateTime? tanggal}) async {
+    _lastSavedOffline = false;
     if (offline != null) {
       final old = _jadwalList.firstWhere((j) => j.id == id);
       if (status == 'Ditunda' && tanggal == null) throw ArgumentError('Pilih tanggal tunda.');
       String date(DateTime value) => value.toIso8601String().split('T')[0];
-      await offline!.addStatus({
+      final syncedNow = await offline!.addStatus({
         'id_jadwal': id,
         'sebelum': {'status_pelaksanaan': old.status.label,
           'tanggal_pelaksanaan': date(old.tanggalPelaksanaan),
@@ -114,6 +117,7 @@ class PerawatanProvider extends ChangeNotifier {
         'perubahan': {'status_pelaksanaan': status,
           'tanggal_ditunda': tanggal == null ? null : date(tanggal)},
       });
+      _lastSavedOffline = !syncedNow;
       return;
     }
     await _repository.ubahStatusDiServer(id, status, tanggal: tanggal);

@@ -11,6 +11,8 @@ import 'package:agroplan/ui/core/theme/app_spacing.dart';
 import 'package:agroplan/ui/core/theme/app_text_styles.dart';
 import 'package:agroplan/utils/validators.dart';
 import 'package:agroplan/ui/core/widgets/jadwal_success_dialog.dart';
+import 'package:agroplan/ui/core/widgets/offline_info_dialog.dart';
+import 'package:agroplan/ui/core/widgets/offline_queue_dialog.dart';
 
 /// Layar Form Tambah Siklus Tanam Baru (Modul 1: FR-05).
 ///
@@ -164,32 +166,49 @@ class _TambahSiklusScreenState extends State<TambahSiklusScreen> {
     setState(() => _isLoading = false);
 
     if (success) {
-      final isHariIni = siklusBaru.isJadwalTanamHariIni;
-      final infoPengingat = isHariIni
-          ? 'Pengingat akan dikirim saat jadwal pengingat diperiksa.'
-          : (siklusBaru.isRencanaTanamMendatang
-              ? 'Pengingat rencana tanam akan dikirim pada ${siklusBaru.formattedTanggalTanam}.'
-              : 'Jadwal perawatan otomatis telah dibuat sesuai panduan budidaya.');
+      var openQueue = false;
+      if (siklusProvider.lastSavedOffline) {
+        openQueue = await OfflineInfoDialog.showSavedOffline(
+          context,
+          autoOpenQueue: false,
+          title: 'Data Berhasil Diinputkan',
+          message:
+              'Siklus tanam $_selectedKomoditas di ${_selectedLahan!.namaLahan} berhasil disimpan di HP, namun belum terkirim ke server karena sedang offline. Jadwal perawatan otomatis akan dibuat di server saat koneksi kembali.',
+        );
+      } else {
+        final isHariIni = siklusBaru.isJadwalTanamHariIni;
+        final infoPengingat = isHariIni
+            ? 'Pengingat akan dikirim saat jadwal pengingat diperiksa.'
+            : (siklusBaru.isRencanaTanamMendatang
+                ? 'Pengingat rencana tanam akan dikirim pada ${siklusBaru.formattedTanggalTanam}.'
+                : 'Jadwal perawatan otomatis telah dibuat sesuai panduan budidaya.');
 
-      // ──────────────── 4. FEEDBACK: Dialog Sukses ────────────────
-      await JadwalSuccessDialog.show(
-        context,
-        imagePath: 'assets/images/success_lahan.png',
-        title: 'Siklus tanam\nberhasil dimulai!',
-        subtitle:
-            'Siklus baru untuk komoditas $_selectedKomoditas di ${_selectedLahan!.namaLahan} telah aktif. $infoPengingat',
-      );
+        await JadwalSuccessDialog.show(
+          context,
+          imagePath: 'assets/images/success_lahan.png',
+          title: 'Siklus tanam\nberhasil dimulai!',
+          subtitle:
+              'Siklus baru untuk komoditas $_selectedKomoditas di ${_selectedLahan!.namaLahan} telah aktif. $infoPengingat',
+        );
+      }
 
       // ──────────────── 5. NAVIGATION / RESULT ────────────────
       if (!mounted) return;
-      Navigator.pop(context, true);
+      final navigator = Navigator.of(context);
+      navigator.pop(true);
+      if (openQueue && navigator.mounted) {
+        showDialog<void>(
+          context: navigator.context,
+          builder: (_) => const OfflineQueueDialog(),
+        );
+      }
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            siklusProvider.errorMessage ?? 'Gagal menambahkan siklus tanam',
-          ),
-          backgroundColor: AppColors.error,
+      await showDialog<void>(
+        context: context,
+        builder: (_) => OfflineInfoDialog(
+          title: 'Belum Dapat Memulai Siklus',
+          message: siklusProvider.errorMessage ?? 'Gagal menambahkan siklus tanam.',
+          buttonText: 'Mengerti',
         ),
       );
     }

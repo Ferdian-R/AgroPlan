@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:agroplan/data/services/api_cache_service.dart';
 import 'package:agroplan/data/services/offline_manager.dart';
+import 'package:agroplan/data/services/photo_cache_service.dart';
+import 'package:agroplan/ui/core/widgets/offline_info_dialog.dart';
 import 'package:agroplan/ui/core/widgets/offline_queue_dialog.dart';
 import 'package:provider/provider.dart';
 import 'package:agroplan/data/services/fcm_service.dart';
@@ -80,16 +82,314 @@ class _ProfilScreenState extends State<ProfilScreen> {
       ),
     );
     if (confirmed != true || !mounted) return;
+    await _clearLocalSessionAndNavigateToLogin();
+  }
+
+  Future<void> _clearLocalSessionAndNavigateToLogin({bool callLogout = true}) async {
+    final offline = context.read<OfflineManager?>();
     await offline?.activate(null);
     if (!mounted) return;
     context.read<CachedApiService?>()?.setAccount(null);
+    PhotoCacheService.instance.setAccount(null);
+    OfflineInfoDialog.resetOfflineNotice();
     context.read<LahanProvider>().clearData();
     context.read<SiklusProvider>().clearData();
     context.read<LaporanProvider>().clearData();
     context.read<PerawatanProvider>().clearData();
     context.read<PanenProvider>().clearData();
-    context.read<AuthProvider>().logout();
+    if (callLogout) {
+      context.read<AuthProvider>().logout();
+    }
     Navigator.of(context).pushNamedAndRemoveUntil('/login', (_) => false);
+  }
+
+  Future<void> _bukaDialogEditProfil() async {
+    final auth = context.read<AuthProvider>();
+    final namaController = TextEditingController(text: auth.userName ?? '');
+    final phoneController = TextEditingController(
+      text: (auth.userPhone == null || auth.userPhone == '-') ? '' : auth.userPhone!,
+    );
+    final formKey = GlobalKey<FormState>();
+
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text('Ubah Profil'),
+        content: Form(
+          key: formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                controller: namaController,
+                textCapitalization: TextCapitalization.words,
+                decoration: const InputDecoration(
+                  labelText: 'Nama Lengkap',
+                  prefixIcon: Icon(Icons.person_outline_rounded),
+                ),
+                validator: (val) {
+                  final v = val?.trim() ?? '';
+                  if (v.isEmpty) return 'Nama lengkap wajib diisi.';
+                  if (v.length < 2) return 'Nama minimal 2 karakter.';
+                  return null;
+                },
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: phoneController,
+                keyboardType: TextInputType.phone,
+                decoration: const InputDecoration(
+                  labelText: 'Nomor Telepon (opsional)',
+                  prefixIcon: Icon(Icons.phone_outlined),
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogCtx, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () async {
+              if (!(formKey.currentState?.validate() ?? false)) return;
+              final ok = await auth.updateProfile(
+                nama: namaController.text,
+                nomorHp: phoneController.text,
+              );
+              if (!dialogCtx.mounted) return;
+              if (ok) {
+                Navigator.pop(dialogCtx, true);
+              } else {
+                ScaffoldMessenger.of(dialogCtx).showSnackBar(
+                  SnackBar(
+                    content: Text(auth.errorMessage ?? 'Gagal memperbarui profil.'),
+                    backgroundColor: AppColors.error,
+                    behavior: SnackBarBehavior.floating,
+                  ),
+                );
+              }
+            },
+            child: const Text('Simpan'),
+          ),
+        ],
+      ),
+    );
+
+    namaController.dispose();
+    phoneController.dispose();
+
+    if (saved == true && mounted) {
+      await showDialog<void>(
+        context: context,
+        builder: (_) => const OfflineInfoDialog(
+          title: 'Profil Diperbarui',
+          message: 'Informasi nama dan nomor telepon akun Anda telah disimpan.',
+          icon: Icons.check_circle_outline_rounded,
+          iconColor: AppColors.primary,
+          iconBgColor: AppColors.chipGreenBg,
+          buttonText: 'OK',
+        ),
+      );
+    }
+  }
+
+  Future<void> _bukaDialogGantiPassword() async {
+    final auth = context.read<AuthProvider>();
+    final currentController = TextEditingController();
+    final newController = TextEditingController();
+    final confirmController = TextEditingController();
+    final formKey = GlobalKey<FormState>();
+
+    final changed = await showDialog<bool>(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text('Ganti Kata Sandi'),
+        content: Form(
+          key: formKey,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextFormField(
+                  controller: currentController,
+                  obscureText: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Kata Sandi Saat Ini',
+                    prefixIcon: Icon(Icons.lock_outline_rounded),
+                  ),
+                  validator: (val) =>
+                      (val == null || val.isEmpty) ? 'Masukkan kata sandi saat ini.' : null,
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: newController,
+                  obscureText: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Kata Sandi Baru (min. 8 karakter)',
+                    prefixIcon: Icon(Icons.key_outlined),
+                  ),
+                  validator: (val) {
+                    if (val == null || val.length < 8) {
+                      return 'Kata sandi baru minimal 8 karakter.';
+                    }
+                    if (val == currentController.text) {
+                      return 'Kata sandi baru harus berbeda.';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: confirmController,
+                  obscureText: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Ulangi Kata Sandi Baru',
+                    prefixIcon: Icon(Icons.verified_outlined),
+                  ),
+                  validator: (val) =>
+                      val != newController.text ? 'Konfirmasi kata sandi tidak cocok.' : null,
+                ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogCtx, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () async {
+              if (!(formKey.currentState?.validate() ?? false)) return;
+              final ok = await auth.changePassword(
+                currentPassword: currentController.text,
+                newPassword: newController.text,
+              );
+              if (!dialogCtx.mounted) return;
+              if (ok) {
+                Navigator.pop(dialogCtx, true);
+              } else {
+                ScaffoldMessenger.of(dialogCtx).showSnackBar(
+                  SnackBar(
+                    content: Text(auth.errorMessage ?? 'Gagal mengganti kata sandi.'),
+                    backgroundColor: AppColors.error,
+                    behavior: SnackBarBehavior.floating,
+                  ),
+                );
+              }
+            },
+            child: const Text('Perbarui'),
+          ),
+        ],
+      ),
+    );
+
+    currentController.dispose();
+    newController.dispose();
+    confirmController.dispose();
+
+    if (changed == true && mounted) {
+      await showDialog<void>(
+        context: context,
+        builder: (_) => const OfflineInfoDialog(
+          title: 'Kata Sandi Diperbarui',
+          message: 'Kata sandi akun Anda telah berhasil diperbarui.',
+          icon: Icons.check_circle_outline_rounded,
+          iconColor: AppColors.primary,
+          iconBgColor: AppColors.chipGreenBg,
+          buttonText: 'OK',
+        ),
+      );
+    }
+  }
+
+  Future<void> _bukaDialogHapusAkun() async {
+    final auth = context.read<AuthProvider>();
+    final isGoogle = auth.authProviderName == 'google';
+    final inputController = TextEditingController();
+    final formKey = GlobalKey<FormState>();
+
+    final deleted = await showDialog<bool>(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text('Hapus Akun Permanen?'),
+        content: Form(
+          key: formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Seluruh data lahan, siklus tanam, jadwal perawatan, laporan kondisi, dan riwayat panen pada akun ini akan dihapus permanen dan tidak dapat dikembalikan.',
+                style: TextStyle(fontSize: 13),
+              ),
+              const SizedBox(height: 14),
+              TextFormField(
+                controller: inputController,
+                obscureText: !isGoogle,
+                decoration: InputDecoration(
+                  labelText: isGoogle
+                      ? 'Ketik HAPUS untuk konfirmasi'
+                      : 'Masukkan Kata Sandi Anda',
+                  prefixIcon: Icon(
+                    isGoogle ? Icons.warning_amber_rounded : Icons.lock_outline_rounded,
+                  ),
+                ),
+                validator: (val) {
+                  final v = val ?? '';
+                  if (isGoogle) {
+                    return v.trim().toUpperCase() == 'HAPUS'
+                        ? null
+                        : 'Ketik kata HAPUS dengan benar.';
+                  }
+                  return v.isEmpty ? 'Kata sandi wajib diisi.' : null;
+                },
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogCtx, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+            onPressed: () async {
+              if (!(formKey.currentState?.validate() ?? false)) return;
+              final ok = await auth.deleteAccount(
+                password: isGoogle ? null : inputController.text,
+                confirm: isGoogle ? inputController.text.trim() : null,
+              );
+              if (!dialogCtx.mounted) return;
+              if (ok) {
+                Navigator.pop(dialogCtx, true);
+              } else {
+                ScaffoldMessenger.of(dialogCtx).showSnackBar(
+                  SnackBar(
+                    content: Text(auth.errorMessage ?? 'Gagal menghapus akun.'),
+                    backgroundColor: AppColors.error,
+                    behavior: SnackBarBehavior.floating,
+                  ),
+                );
+              }
+            },
+            child: const Text('Hapus Permanen'),
+          ),
+        ],
+      ),
+    );
+
+    inputController.dispose();
+
+    if (deleted == true && mounted) {
+      await _clearLocalSessionAndNavigateToLogin(callLogout: false);
+    }
   }
 
   @override
@@ -140,6 +440,31 @@ class _ProfilScreenState extends State<ProfilScreen> {
               _info(Icons.verified_user_outlined, 'Metode masuk', auth.authProviderName == 'google' ? 'Akun Google' : 'Email dan kata sandi'),
             ]),
             const SizedBox(height: 24),
+            _heading('Pengaturan akun', 'Kelola profil, keamanan, dan data akun'),
+            const SizedBox(height: 12),
+            _card(children: [
+              _action(
+                Icons.edit_outlined,
+                'Ubah profil',
+                'Perbarui nama lengkap dan nomor telepon',
+                _bukaDialogEditProfil,
+              ),
+              _divider(),
+              _action(
+                Icons.lock_reset_rounded,
+                'Ganti kata sandi',
+                'Perbarui kata sandi masuk akun Anda',
+                _bukaDialogGantiPassword,
+              ),
+              _divider(),
+              _action(
+                Icons.person_remove_outlined,
+                'Hapus akun',
+                'Hapus akun beserta seluruh data pertanian secara permanen',
+                _bukaDialogHapusAkun,
+              ),
+            ]),
+            const SizedBox(height: 24),
             _heading('Akses cepat', 'Kelola aktivitas pertanian Anda'),
             const SizedBox(height: 12),
             _card(children: [
@@ -157,10 +482,22 @@ class _ProfilScreenState extends State<ProfilScreen> {
               _action(Icons.sync_rounded, 'Muat ulang data', _refreshing ? 'Memperbarui data...' : 'Perbarui data dari server', _refreshing ? null : _refresh),
             ]),
             const SizedBox(height: 24),
-              OutlinedButton.icon(
-                onPressed: () => showDialog<void>(context: context, builder: (_) => const OfflineQueueDialog()),
-                icon: const Icon(Icons.sync),
-                label: const Text('Perubahan di HP'),
+              Consumer<OfflineManager?>(
+                builder: (context, offline, _) {
+                  final pending = offline?.pendingCount ?? 0;
+                  return OutlinedButton.icon(
+                    onPressed: () => showDialog<void>(
+                      context: context,
+                      builder: (_) => const OfflineQueueDialog(),
+                    ),
+                    icon: const Icon(Icons.sync),
+                    label: Text(
+                      pending > 0
+                          ? 'Perubahan di HP ($pending menunggu)'
+                          : 'Perubahan di HP',
+                    ),
+                  );
+                },
               ),
               const SizedBox(height: 12),
               OutlinedButton.icon(

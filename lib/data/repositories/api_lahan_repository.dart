@@ -70,6 +70,7 @@ class ApiLahanRepository implements LahanRepository {
       return true;
     }
     if (response.statusCode == 401) {
+      ApiService.checkUnauthorized(401, uri, ApiService.currentToken);
       throw Exception('Sesi login tidak valid atau sudah berakhir. Silakan keluar dan masuk kembali.');
     }
     throw Exception('Gagal menyimpan lahan (HTTP ${response.statusCode}).');

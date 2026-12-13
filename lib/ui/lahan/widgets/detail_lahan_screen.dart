@@ -1,11 +1,9 @@
-import 'dart:io';
-import 'package:agroplan/data/services/api_service.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'dart:async';
 import 'package:provider/provider.dart';
 import 'package:agroplan/domain/models/lahan.dart';
 import 'package:agroplan/domain/models/siklus_tanam.dart';
+import 'package:agroplan/ui/core/widgets/app_photo_image.dart';
 import 'package:agroplan/ui/lahan/view_models/lahan_provider.dart';
 import 'package:agroplan/ui/perawatan/view_models/perawatan_provider.dart';
 import 'package:agroplan/ui/lahan/view_models/siklus_provider.dart';
@@ -723,21 +721,13 @@ class DetailLahanScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildPhotoHeader(String? path) {
-    if (path == null || path.isEmpty) {
-      return Container(
-        color: AppColors.chipGreenBg,
-        child: const Center(
-          child: Icon(Icons.landscape, size: 48, color: AppColors.primary),
+  Widget _buildPhotoHeader(String? path) => AppPhotoImage(
+        path: path,
+        fallback: Container(
+          color: AppColors.chipGreenBg,
+          child: const Center(
+            child: Icon(Icons.landscape, size: 48, color: AppColors.primary),
+          ),
         ),
       );
-    }
-    if (path.startsWith('assets/')) {
-      return Image.asset(path, fit: BoxFit.cover);
-    }
-    if (kIsWeb || path.startsWith('http://') || path.startsWith('https://') || path.startsWith('blob:')) {
-      return Image.network(path, headers: ApiService.headersForUrl(path), fit: BoxFit.cover);
-    }
-    return Image.file(File(path), fit: BoxFit.cover);
-  }
 }

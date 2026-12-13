@@ -25,7 +25,7 @@ class ApiLaporanRepository implements LaporanRepository {
         return data.map((item) {
           final json = Map<String, dynamic>.from(item as Map);
           if (json['foto_url'] != null && json['foto_url'].toString().isNotEmpty) {
-            json['foto_url'] = '${ApiConfig.laporan}/${json['id_laporan']}/foto';
+            json['foto_url'] = '${ApiConfig.laporan}/${json['id_laporan']}/foto?v=${Uri.encodeComponent(json['foto_url'].toString())}';
           }
           return LaporanKondisi.fromJson(json);
         }).toList();
@@ -57,6 +57,7 @@ class ApiLaporanRepository implements LaporanRepository {
 
         request.files.add(await _service.fileFromPath('foto', laporan.fotoUrl!));
         final streamedResponse = await request.send().timeout(const Duration(seconds: 8));
+        ApiService.checkUnauthorized(streamedResponse.statusCode, Uri.parse(ApiConfig.laporan), ApiService.currentToken);
         if (streamedResponse.statusCode == 201 || streamedResponse.statusCode == 200) {
           await _service.invalidateReadCache();
           return true;
@@ -103,6 +104,7 @@ class ApiLaporanRepository implements LaporanRepository {
         });
         request.files.add(await _service.fileFromPath('foto', laporan.fotoUrl!));
         final response = await request.send().timeout(const Duration(seconds: 8));
+        ApiService.checkUnauthorized(response.statusCode, Uri.parse('${ApiConfig.laporan}/${laporan.id}'), ApiService.currentToken);
         if (response.statusCode == 200) {
           await _service.invalidateReadCache();
           return true;

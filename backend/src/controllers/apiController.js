@@ -8,6 +8,8 @@ const { asyncRoute } = require('../middleware/errors');
 const offlineLahan = require('../services/offlineLahanService');
 const offlineJadwal = require('../services/offlineJadwalService');
 const offlineLaporan = require('../services/offlineLaporanService');
+const offlineSiklus = require('../services/offlineSiklusService');
+const offlinePanen = require('../services/offlinePanenService');
 
 // Helper standar format respons JSON AgroPlan
 const respond = (res, data, message = 'Berhasil.', status = 200) =>
@@ -42,13 +44,31 @@ exports.resetPassword = asyncRoute(async (req, res) =>
 exports.profile = asyncRoute(async (req, res) =>
   respond(res, await auth.profile(req.userId))
 );
+exports.updateProfile = asyncRoute(async (req, res) =>
+  respond(res, await auth.updateProfile(req.userId, req.body), 'Profil berhasil diperbarui.')
+);
+exports.changePassword = asyncRoute(async (req, res) =>
+  respond(res, await auth.changePassword(req.userId, req.body), 'Kata sandi berhasil diperbarui.')
+);
+exports.deleteAccount = asyncRoute(async (req, res) =>
+  respond(res, await auth.deleteAccount(req.userId, req.body), 'Akun Anda telah dihapus permanen.')
+);
 
 // ── Modul 1: Lahan & Siklus Tanam ──
 exports.listLahan = asyncRoute(async (req, res) =>
   respond(res, await lahan.list(req.userId))
 );
+exports.syncCreateLahan = asyncRoute(async (req, res) =>
+  respond(res, await offlineLahan.createLahan(req.userId, req.body, req.file), 'Lahan baru tersinkron.', 201)
+);
 exports.syncEditLahan = asyncRoute(async (req, res) =>
   respond(res, await offlineLahan.editLahan(req.userId, req.body), 'Perubahan lahan tersinkron.')
+);
+exports.syncCreateSiklus = asyncRoute(async (req, res) =>
+  respond(res, await offlineSiklus.createSiklus(req.userId, req.body), 'Siklus tanam tersinkron.', 201)
+);
+exports.syncCreatePanen = asyncRoute(async (req, res) =>
+  respond(res, await offlinePanen.createPanen(req.userId, req.body), 'Catatan panen tersinkron.', 201)
 );
 exports.syncStatusJadwal = asyncRoute(async (req, res) =>
   respond(res, await offlineJadwal.changeStatus(req.userId, req.body), 'Status perawatan tersinkron.')

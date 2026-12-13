@@ -5,6 +5,7 @@ import 'package:agroplan/data/services/fcm_service.dart';
 import 'package:agroplan/config/api_config.dart';
 import 'package:agroplan/data/services/api_cache_service.dart';
 import 'package:agroplan/data/services/offline_manager.dart';
+import 'package:agroplan/data/services/photo_cache_service.dart';
 import 'package:agroplan/ui/auth/view_models/auth_provider.dart';
 import 'package:agroplan/ui/core/theme/app_colors.dart';
 import 'package:agroplan/ui/core/widgets/floating_nav_bar.dart';
@@ -39,15 +40,11 @@ class _MainShellState extends State<MainShell> {
       if (!mounted) return;
       final auth = context.read<AuthProvider>();
       if (auth.isAuthenticated) {
-        unawaited(context.read<OfflineManager?>()?.activate(
-          auth.userId == null ? null : '${ApiConfig.baseUrl}|${auth.userId}',
-        ));
-        context.read<CachedApiService?>()?.setAccount(
-          auth.userId == null ? null : '${ApiConfig.baseUrl}|${auth.userId}',
-        );
-        context.read<LahanProvider>().setCacheAccount(
-          auth.userId == null ? null : '${ApiConfig.baseUrl}|${auth.userId}',
-        );
+        final accountKey = auth.userId == null ? null : '${ApiConfig.baseUrl}|${auth.userId}';
+        unawaited(context.read<OfflineManager?>()?.activate(accountKey));
+        context.read<CachedApiService?>()?.setAccount(accountKey);
+        PhotoCacheService.instance.setAccount(accountKey);
+        context.read<LahanProvider>().setCacheAccount(accountKey);
         unawaited(context.read<LahanProvider>().loadDaftarLahan());
         unawaited(context.read<SiklusProvider>().loadDaftarSiklus());
         unawaited(context.read<LaporanProvider>().loadDaftarLaporan());

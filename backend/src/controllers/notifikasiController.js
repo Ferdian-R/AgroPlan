@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const { query } = require('../repositories/store');
 const { asyncRoute, fail } = require('../middleware/errors');
 const fcmService = require('../services/fcmService');
@@ -129,13 +130,37 @@ exports.getFcmStatus = asyncRoute(async (req, res) => {
   });
 });
 
+function verifySchedulerAccess(req) {
+  const configuredSecret = (process.env.SCHEDULER_SECRET || '').trim();
+  if (configuredSecret) {
+    const provided = String(req.get('X-Scheduler-Secret') || '');
+    const a = Buffer.from(configuredSecret, 'utf8');
+    const b = Buffer.from(provided, 'utf8');
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+      fail(403, 'Akses ditolak. Header X-Scheduler-Secret tidak valid.');
+    }
+    return;
+  }
+
+  if (
+    process.env.NODE_ENV === 'production' &&
+    process.env.ALLOW_PUBLIC_SCHEDULER_TRIGGER !== 'true'
+  ) {
+    fail(
+      403,
+      'Endpoint trigger-scheduler dinonaktifkan di mode produksi tanpa SCHEDULER_SECRET.'
+    );
+  }
+}
+
 /**
  * POST /api/notifikasi/trigger-scheduler
  * Memicu pemeriksaan scheduler FCM secara manual (untuk verifikasi/admin).
  */
 exports.triggerScheduler = asyncRoute(async (req, res) => {
+  verifySchedulerAccess(req);
   const tanggal =
-    typeof req.body.tanggal === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(req.body.tanggal)
+    typeof req.body?.tanggal === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(req.body.tanggal)
       ? req.body.tanggal
       : undefined;
 
@@ -146,6 +171,8 @@ exports.triggerScheduler = asyncRoute(async (req, res) => {
     data: summary,
   });
 });
+
+exports.verifySchedulerAccess = verifySchedulerAccess;
 
 /**
  * POST /api/notifikasi/send-test

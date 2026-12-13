@@ -29,12 +29,18 @@ router.post('/auth/reset-password', authLimit, c.resetPassword);
 // ── Semua endpoint di bawah ini wajib menyertakan JWT Bearer Token ──
 router.use(authenticate);
 
-// Profil akun aktif
+// Profil & manajemen akun aktif
 router.get('/auth/me', c.profile);
+router.put('/auth/profile', c.updateProfile);
+router.put('/auth/change-password', c.changePassword);
+router.delete('/auth/account', c.deleteAccount);
 
+router.post('/offline/lahan', upload.single('foto'), c.syncCreateLahan);
 router.post('/offline/lahan/edit', c.syncEditLahan);
+router.post('/offline/siklus', c.syncCreateSiklus);
 router.post('/offline/jadwal/status', c.syncStatusJadwal);
 router.post('/offline/laporan', upload.single('foto'), c.syncLaporan);
+router.post('/offline/panen', c.syncCreatePanen);
 
 // ── 2. Modul 1: Manajemen Lahan & Siklus Tanam ──
 router.get('/lahan', c.listLahan);

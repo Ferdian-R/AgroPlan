@@ -1,7 +1,5 @@
-import 'dart:io';
-import 'package:agroplan/data/services/api_service.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:agroplan/ui/core/widgets/app_photo_image.dart';
 import 'package:agroplan/ui/lahan/widgets/lahan_cache_banner.dart';
 import 'package:provider/provider.dart';
 import 'package:agroplan/data/services/fcm_service.dart';
@@ -1263,43 +1261,17 @@ class _HomeScreenState extends State<HomeScreen> {
 
 
 
-  Widget _buildCardImage(String path) {
-    if (path.isEmpty) {
-      return Container(color: AppColors.chipGreenBg, child: const Icon(Icons.image_outlined, color: AppColors.primary, size: 36));
-    }
-    if (path.startsWith('assets/')) {
-      return Image.asset(
-        path,
-        fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => Container(
+  Widget _buildCardImage(String path) => AppPhotoImage(
+        path: path,
+        fallback: Container(
           color: AppColors.chipGreenBg,
-          child: const Icon(Icons.yard, color: AppColors.primary, size: 36),
+          child: Icon(
+            path.isEmpty ? Icons.image_outlined : Icons.yard,
+            color: AppColors.primary,
+            size: 36,
+          ),
         ),
       );
-    }
-    if (kIsWeb ||
-        path.startsWith('http://') ||
-        path.startsWith('https://') ||
-        path.startsWith('blob:')) {
-      return Image.network(
-        path,
-        headers: ApiService.headersForUrl(path),
-        fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => Container(
-          color: AppColors.chipGreenBg,
-          child: const Icon(Icons.yard, color: AppColors.primary, size: 36),
-        ),
-      );
-    }
-    return Image.file(
-      File(path),
-      fit: BoxFit.cover,
-      errorBuilder: (_, _, _) => Container(
-        color: AppColors.chipGreenBg,
-        child: const Icon(Icons.yard, color: AppColors.primary, size: 36),
-      ),
-    );
-  }
 
 
 }

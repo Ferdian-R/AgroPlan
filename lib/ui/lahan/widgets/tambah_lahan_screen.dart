@@ -1,16 +1,16 @@
-import 'dart:io';
-import 'package:agroplan/data/services/api_service.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:agroplan/domain/models/lahan.dart';
+import 'package:agroplan/ui/core/widgets/app_photo_image.dart';
 import 'package:agroplan/ui/lahan/view_models/lahan_provider.dart';
 import 'package:agroplan/ui/core/theme/app_colors.dart';
 import 'package:agroplan/ui/core/theme/app_spacing.dart';
 import 'package:agroplan/ui/core/theme/app_text_styles.dart';
 import 'package:agroplan/utils/validators.dart';
 import 'package:agroplan/ui/core/widgets/jadwal_success_dialog.dart';
+import 'package:agroplan/ui/core/widgets/offline_info_dialog.dart';
+import 'package:agroplan/ui/core/widgets/offline_queue_dialog.dart';
 
 /// Layar Form Tambah & Edit Data Lahan (Modul 1: FR-01 & FR-02).
 ///
@@ -179,9 +179,9 @@ class _TambahLahanScreenState extends State<TambahLahanScreen> {
     try {
       final picked = await _imagePicker.pickImage(
         source: source,
-        maxWidth: 1280,
-        maxHeight: 960,
-        imageQuality: 85,
+        maxWidth: 1080,
+        maxHeight: 1080,
+        imageQuality: 78,
       );
       if (picked != null) {
         setState(() => _fotoPath = picked.path);
@@ -292,29 +292,46 @@ class _TambahLahanScreenState extends State<TambahLahanScreen> {
     setState(() => _isLoading = false);
 
     if (success) {
-      // ──────────────── 4. FEEDBACK: Modal Dialog Sukses Spesifik Lahan ────────────────
-      await JadwalSuccessDialog.show(
-        context,
-        imagePath: 'assets/images/success_lahan.png',
-        title: isEdit
-            ? 'Data lahan\nberhasil diperbarui!'
-            : 'Data lahan\nberhasil ditambahkan!',
-        subtitle: isEdit
-            ? 'Perubahan data lahan telah berhasil disimpan dan diperbarui.'
-            : 'Informasi lahan telah disimpan dan siap digunakan untuk perencanaan siklus tanam Anda.',
-      );
+      var openQueue = false;
+      if (lahanProvider.lastSavedOffline) {
+        openQueue = await OfflineInfoDialog.showSavedOffline(
+          context,
+          autoOpenQueue: false,
+          title: 'Data Berhasil Diinputkan',
+          message: isEdit
+              ? 'Perubahan data lahan berhasil disimpan di HP, namun belum terkirim ke server karena sedang offline. Akan otomatis dikirim saat koneksi kembali.'
+              : 'Data lahan baru berhasil disimpan di HP, namun belum terkirim ke server karena sedang offline. Akan otomatis dikirim saat koneksi kembali.',
+        );
+      } else {
+        await JadwalSuccessDialog.show(
+          context,
+          imagePath: 'assets/images/success_lahan.png',
+          title: isEdit
+              ? 'Data lahan\nberhasil diperbarui!'
+              : 'Data lahan\nberhasil ditambahkan!',
+          subtitle: isEdit
+              ? 'Perubahan data lahan telah berhasil disimpan dan diperbarui.'
+              : 'Informasi lahan telah disimpan dan siap digunakan untuk perencanaan siklus tanam Anda.',
+        );
+      }
 
       // ──────────────── 5. NAVIGATION / RESULT: Kembali ke Layar Sebelumnya ────────────────
       if (!mounted) return;
-      Navigator.pop(context, true);
+      final navigator = Navigator.of(context);
+      navigator.pop(true);
+      if (openQueue && navigator.mounted) {
+        showDialog<void>(
+          context: navigator.context,
+          builder: (_) => const OfflineQueueDialog(),
+        );
+      }
     } else {
-      // Feedback jika terjadi kegagalan sistem
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            lahanProvider.errorMessage ?? 'Gagal menyimpan data lahan',
-          ),
-          backgroundColor: AppColors.error,
+      await showDialog<void>(
+        context: context,
+        builder: (_) => OfflineInfoDialog(
+          title: 'Belum Dapat Menyimpan Lahan',
+          message: lahanProvider.errorMessage ?? 'Gagal menyimpan data lahan.',
+          buttonText: 'Mengerti',
         ),
       );
     }
@@ -551,15 +568,15 @@ class _TambahLahanScreenState extends State<TambahLahanScreen> {
   }
 
   /// Helper penampil gambar preview sesuai jenis path (asset / web-network / file lokal)
-  Widget _buildPreviewPhoto(String path) {
-    if (path.startsWith('assets/')) {
-      return Image.asset(path, fit: BoxFit.cover);
-    }
-    if (kIsWeb || path.startsWith('http://') || path.startsWith('https://') || path.startsWith('blob:')) {
-      return Image.network(path, headers: ApiService.headersForUrl(path), fit: BoxFit.cover);
-    }
-    return Image.file(File(path), fit: BoxFit.cover);
-  }
+  Widget _buildPreviewPhoto(String path) => AppPhotoImage(
+        path: path,
+        fallback: Container(
+          color: AppColors.chipGreenBg,
+          child: const Center(
+            child: Icon(Icons.image_outlined, color: AppColors.primary, size: 36),
+          ),
+        ),
+      );
 
   Widget _buildSectionLabel(String text) {
     return Text(

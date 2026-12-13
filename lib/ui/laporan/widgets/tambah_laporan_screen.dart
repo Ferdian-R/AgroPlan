@@ -1,7 +1,6 @@
-import 'dart:io';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:agroplan/data/services/api_service.dart';
+import 'package:agroplan/ui/core/widgets/app_photo_image.dart';
+import 'package:agroplan/ui/core/widgets/offline_queue_dialog.dart';
 import 'package:agroplan/ui/lahan/view_models/siklus_provider.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
@@ -147,9 +146,9 @@ class _TambahLaporanScreenState extends State<TambahLaporanScreen> {
     try {
       final picked = await _imagePicker.pickImage(
         source: source,
-        maxWidth: 1280,
-        maxHeight: 960,
-        imageQuality: 85,
+        maxWidth: 1080,
+        maxHeight: 1080,
+        imageQuality: 78,
       );
       if (picked != null) setState(() => _fotoPath = picked.path);
     } catch (e) {
@@ -192,11 +191,18 @@ class _TambahLaporanScreenState extends State<TambahLaporanScreen> {
 
     if (success) {
       // 4. FEEDBACK: Dialog Sukses (Papan Laporan Centang Hijau)
-      await _tampilkanDialogSukses(laporanBaru);
+      final openQueue = await _tampilkanDialogSukses(laporanBaru);
 
       if (!mounted) return;
       // 5. NAVIGATION / RESULT: Pop kembali dan mengembalikan objek laporan baru
-      Navigator.pop(context, laporanBaru);
+      final navigator = Navigator.of(context);
+      navigator.pop(laporanBaru);
+      if (openQueue) {
+        showDialog<void>(
+          context: navigator.context,
+          builder: (_) => const OfflineQueueDialog(),
+        );
+      }
     } else if (_fotoPath != null && _fotoPath!.isNotEmpty) {
       // PRD User Flow 7a: Gagal unggah foto -> tawarkan Coba Lagi atau Simpan Tanpa Foto
       final aksi = await showDialog<String>(
@@ -242,8 +248,10 @@ class _TambahLaporanScreenState extends State<TambahLaporanScreen> {
   }
 
   // ─── 4. FEEDBACK: Modal Dialog Sukses Penyimpanan Laporan ───
-  Future<void> _tampilkanDialogSukses(LaporanKondisi laporan) async {
-    await showDialog<void>(
+  Future<bool> _tampilkanDialogSukses(LaporanKondisi laporan) async {
+    final isEdit = widget.laporanToEdit != null;
+    final savedOffline = !isEdit && context.read<LaporanProvider>().lastSavedOffline;
+    final result = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
       builder: (ctx) => Dialog(
@@ -270,16 +278,19 @@ class _TambahLaporanScreenState extends State<TambahLaporanScreen> {
               ),
               const SizedBox(height: 16),
               Text(
-                widget.laporanToEdit != null ? 'Laporan Diperbarui!' :
-                  context.read<LaporanProvider>().offline != null ? 'Laporan Tersimpan di HP' : 'Laporan Terkirim!',
+                isEdit
+                    ? 'Laporan Diperbarui!'
+                    : savedOffline
+                        ? 'Data Berhasil Diinputkan'
+                        : 'Laporan Terkirim!',
                 textAlign: TextAlign.center,
                 style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 8),
               Text(
-                widget.laporanToEdit == null && context.read<LaporanProvider>().offline != null
-                  ? 'Laporan akan dikirim saat server dapat dijangkau. Periksa statusnya di riwayat.'
-                  : 'Data kondisi lahan telah disimpan untuk memantau siklus tanam Anda.',
+                savedOffline
+                    ? 'Laporan berhasil disimpan di HP, namun belum terkirim ke server karena sedang offline. Data akan otomatis dikirim saat koneksi internet kembali.'
+                    : 'Data kondisi lahan telah disimpan untuk memantau siklus tanam Anda.',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
               ),
@@ -317,7 +328,7 @@ class _TambahLaporanScreenState extends State<TambahLaporanScreen> {
                 width: double.infinity,
                 height: 48,
                 child: ElevatedButton(
-                  onPressed: () => Navigator.pop(ctx),
+                  onPressed: () => Navigator.pop(ctx, false),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF019484),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
@@ -325,11 +336,19 @@ class _TambahLaporanScreenState extends State<TambahLaporanScreen> {
                   child: const Text('OK', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
                 ),
               ),
+              if (savedOffline) ...[
+                const SizedBox(height: 6),
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx, true),
+                  child: const Text('Lihat Antrean Perubahan'),
+                ),
+              ],
             ],
           ),
         ),
       ),
     );
+    return result == true;
   }
 
   @override
@@ -609,15 +628,15 @@ class _TambahLaporanScreenState extends State<TambahLaporanScreen> {
     );
   }
 
-  Widget _buildFotoPreview(String path) {
-    if (path.startsWith('assets/')) {
-      return Image.asset(path, fit: BoxFit.cover);
-    } else if (kIsWeb || path.startsWith('http') || path.startsWith('blob:')) {
-      return Image.network(path, headers: ApiService.headersForUrl(path), fit: BoxFit.cover);
-    } else {
-      return Image.file(File(path), fit: BoxFit.cover);
-    }
-  }
+  Widget _buildFotoPreview(String path) => AppPhotoImage(
+        path: path,
+        fallback: Container(
+          color: AppColors.chipGreenBg,
+          child: const Center(
+            child: Icon(Icons.image_outlined, color: AppColors.primary, size: 36),
+          ),
+        ),
+      );
 
   InputDecoration _inputDecoration(String hint, [IconData? icon]) {
     return InputDecoration(

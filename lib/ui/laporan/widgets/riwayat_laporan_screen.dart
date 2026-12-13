@@ -1,8 +1,6 @@
-import 'dart:io';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:agroplan/ui/core/widgets/app_photo_image.dart';
 import 'package:agroplan/ui/core/widgets/load_error_view.dart';
-import 'package:agroplan/data/services/api_service.dart';
 import 'package:provider/provider.dart';
 import 'package:agroplan/domain/models/laporan_kondisi.dart';
 import 'package:agroplan/domain/models/siklus_tanam.dart';
@@ -167,7 +165,7 @@ class _RiwayatLaporanScreenState extends State<RiwayatLaporanScreen> {
                       syncStatus: switch (provider.statusLokal(item.id)) {
                         'pending' => 'Menunggu dikirim',
                         'sending' => 'Sedang mengirim',
-                        'failed' => 'Gagal dikirim — coba lagi',
+                        'failed' => 'Belum terkirim — tersimpan di HP',
                         'conflict' => 'Perlu perhatian: data di server berubah',
                         'synced' => 'Berhasil dikirim',
                         'archived' => 'Disimpan di HP — tidak dikirim',
@@ -271,25 +269,12 @@ class _RiwayatLaporanScreenState extends State<RiwayatLaporanScreen> {
 
  
   Future<void> _tambahLaporanBaru() async {
-    final resultLaporan = await Navigator.push<LaporanKondisi>(
+    await Navigator.push<LaporanKondisi>(
       context,
       MaterialPageRoute(
         builder: (_) => const TambahLaporanScreen(),
       ),
     );
-
-    // 2. RESULT YANG DIKEMBALIKAN KE SCREEN SEBELUMNYA
-    if (resultLaporan != null && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Laporan "${resultLaporan.jenisKondisi}" pada ${resultLaporan.namaLahan} berhasil disimpan!',
-          ),
-          backgroundColor: AppColors.primary,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-    }
   }
 
   Future<void> _editLaporan(LaporanKondisi laporan) async {
@@ -410,15 +395,15 @@ class _RiwayatLaporanScreenState extends State<RiwayatLaporanScreen> {
     );
   }
 
-  Widget _buildFotoDetail(String path) {
-    if (path.startsWith('assets/')) {
-      return Image.asset(path, fit: BoxFit.cover);
-    } else if (kIsWeb || path.startsWith('http') || path.startsWith('blob:')) {
-      return Image.network(path, headers: ApiService.headersForUrl(path), fit: BoxFit.cover);
-    } else {
-      return Image.file(File(path), fit: BoxFit.cover);
-    }
-  }
+  Widget _buildFotoDetail(String path) => AppPhotoImage(
+        path: path,
+        fallback: Container(
+          color: Colors.grey.shade200,
+          child: const Center(
+            child: Icon(Icons.broken_image_outlined, color: Colors.grey, size: 36),
+          ),
+        ),
+      );
 
   Future<void> _konfirmasiHapusLaporan(LaporanKondisi laporan) async {
     final confirmed = await showDialog<bool>(

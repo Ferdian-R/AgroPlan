@@ -7,6 +7,18 @@ module.exports = {
     'SELECT id_pengguna,nama,email,nomor_hp,password,auth_provider,google_sub,email_verified,foto_profil FROM pengguna WHERE google_sub = ?',
   selectPengguna2:
     'SELECT id_pengguna,nama,email,nomor_hp,foto_profil,auth_provider,email_verified,tanggal_dibuat FROM pengguna WHERE id_pengguna = ?',
+  selectPenggunaWithPasswordById:
+    'SELECT id_pengguna,nama,email,nomor_hp,password,auth_provider,google_sub,email_verified,foto_profil FROM pengguna WHERE id_pengguna = ?',
+  updatePenggunaProfile:
+    'UPDATE pengguna SET nama = ?, nomor_hp = ? WHERE id_pengguna = ?',
+  selectUserPhotosLahan:
+    'SELECT foto_lahan FROM lahan WHERE id_pengguna = ? AND foto_lahan IS NOT NULL',
+  selectUserPhotosLaporan:
+    'SELECT lk.foto_url FROM laporan_kondisi lk JOIN lahan l ON l.id_lahan = lk.id_lahan WHERE l.id_pengguna = ? AND lk.foto_url IS NOT NULL',
+  deleteOfflineOperationsByUser:
+    'DELETE FROM offline_operations WHERE id_pengguna = ?',
+  deletePenggunaById:
+    'DELETE FROM pengguna WHERE id_pengguna = ?',
   updatePenggunaPendingRegister:
     'UPDATE pengguna SET nama = ?, password = ?, nomor_hp = ? WHERE id_pengguna = ? AND email_verified = 0',
   updatePenggunaVerified:
