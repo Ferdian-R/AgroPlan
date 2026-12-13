@@ -131,15 +131,19 @@ async function ensureAuthSchema(db = store.db) {
   `);
 }
 
-async function issueAndSendOtp({ email, purpose, nama, connection = null }) {
+async function issueAndSendOtp({ email, purpose, nama, connection = undefined, deferSend = false }) {
   const otp = String(crypto.randomInt(100000, 1000000));
   const otpHash = hashOtp(email, purpose, otp);
   await store.query(queries.invalidateOtp, [email, purpose], connection);
   await store.query(queries.insertOtp, [email, purpose, otpHash], connection);
+  if (deferSend) {
+    return () => emailService.sendOtpEmail({ to: email, otp, purpose, nama });
+  }
   await emailService.sendOtpEmail({ to: email, otp, purpose, nama });
+  return null;
 }
 
-async function verifyOtpRecord({ email, purpose, otp, connection = null }) {
+async function verifyOtpRecord({ email, purpose, otp, connection = undefined }) {
   const rows = await store.query(queries.selectLatestActiveOtp, [email, purpose], connection);
   if (!rows.length) {
     fail(400, 'Kode OTP tidak ditemukan atau sudah kedaluwarsa. Silakan kirim ulang kode.');
@@ -238,7 +242,7 @@ exports.register = async (body) => {
     fail(409, 'Email sudah terdaftar.');
   }
 
-  await store.transaction(async (c) => {
+  const sendEmail = await store.transaction(async (c) => {
     if (existing) {
       await store.query(
         queries.updatePenggunaPendingRegister,
@@ -252,8 +256,16 @@ exports.register = async (body) => {
         c
       );
     }
-    await issueAndSendOtp({ email, purpose: 'register', nama, connection: c });
+    return issueAndSendOtp({
+      email,
+      purpose: 'register',
+      nama,
+      connection: c,
+      deferSend: true,
+    });
   });
+
+  await sendEmail();
 
   return {
     requires_verification: true,

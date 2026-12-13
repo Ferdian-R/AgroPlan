@@ -8,7 +8,11 @@ function setMailTransportForTest(transport) {
 }
 
 function isSmtpConfigured() {
-  return Boolean(process.env.SMTP_USER && process.env.SMTP_PASS);
+  return Boolean(
+    process.env.RESEND_API_KEY ||
+      process.env.BREVO_API_KEY ||
+      (process.env.SMTP_USER && process.env.SMTP_PASS)
+  );
 }
 
 function buildTransport() {
@@ -24,6 +28,9 @@ function buildTransport() {
     host,
     port,
     secure,
+    connectionTimeout: 10000,
+    greetingTimeout: 10000,
+    socketTimeout: 10000,
     auth: {
       user: process.env.SMTP_USER,
       pass: process.env.SMTP_PASS,
@@ -72,6 +79,46 @@ async function sendOtpEmail({ to, otp, purpose, nama }) {
       return { delivered: true, mode: 'console_dev' };
     }
     fail(503, 'Layanan email verifikasi (SMTP Gmail) belum dikonfigurasi pada server.');
+  }
+
+  if (!_transportOverride && process.env.RESEND_API_KEY) {
+    const fromAddr = process.env.SMTP_FROM || 'AgroPlan <onboarding@resend.dev>';
+    const r = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ from: fromAddr, to: [to], subject, html, text }),
+    });
+    if (!r.ok) {
+      const msg = await r.text().catch(() => '');
+      fail(502, `Gagal mengirim email verifikasi via Resend (${r.status}): ${msg}`);
+    }
+    return { delivered: true, mode: 'resend_https' };
+  }
+
+  if (!_transportOverride && process.env.BREVO_API_KEY) {
+    const senderEmail = process.env.SMTP_USER || 'no-reply@agroplan.app';
+    const r = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: {
+        'api-key': process.env.BREVO_API_KEY,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        sender: { name: 'AgroPlan', email: senderEmail },
+        to: [{ email: to }],
+        subject,
+        htmlContent: html,
+        textContent: text,
+      }),
+    });
+    if (!r.ok) {
+      const msg = await r.text().catch(() => '');
+      fail(502, `Gagal mengirim email verifikasi via Brevo (${r.status}): ${msg}`);
+    }
+    return { delivered: true, mode: 'brevo_https' };
   }
 
   const transport = buildTransport();
