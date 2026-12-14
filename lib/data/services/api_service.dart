@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:http_parser/http_parser.dart';
 import 'package:agroplan/config/api_config.dart';
 
-/// Membungkus transport HTTP; pemilihan endpoint dan fallback tetap di repository.
 class ApiService {
   const ApiService();
   static String? _token;
@@ -27,7 +26,6 @@ class ApiService {
         p.endsWith('/auth/account');
   }
 
-  /// Memicu handler global sesi berakhir jika token yang aktif ditolak 401 oleh server.
   static void checkUnauthorized(int statusCode, Uri uri, String? usedToken) {
     if (statusCode != 401) return;
     if (usedToken == null || usedToken.isEmpty || usedToken != _token) return;

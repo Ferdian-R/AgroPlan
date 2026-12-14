@@ -8,9 +8,7 @@ import 'package:agroplan/data/services/offline_sync.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
-/// Mengelola antrean hanya selama akun yang bersangkutan aktif.
 class OfflineManager extends ChangeNotifier {
-  // Constructor injection allows SQLite integration tests to use an isolated DB.
   // ignore: prefer_initializing_formals
   OfflineManager({OfflineOutbox? outbox, this.testSender}) : _outbox = outbox;
   OfflineOutbox? _outbox;
@@ -54,7 +52,6 @@ class OfflineManager extends ChangeNotifier {
     try {
       _outbox ??= await OfflineOutbox.open();
     } catch (_) {
-      // Perangkat tanpa plugin SQLite tetap dapat menggunakan alur online.
       return;
     }
     if (generation != _generation) return;
@@ -81,8 +78,6 @@ class OfflineManager extends ChangeNotifier {
     await refresh();
   }
 
-  /// Sembunyikan hanya salinan operasi yang sudah terkirim saat data server
-  /// dihapus. Operasi yang masih menunggu tetap disimpan untuk ditinjau.
   Future<void> archiveDeleted({required String kind, required int serverId, bool includeLahanChildren = false}) async {
     final account = _account;
     if (account == null || _outbox == null) return;
@@ -94,7 +89,7 @@ class OfflineManager extends ChangeNotifier {
           final payload = jsonDecode(row['payload'] as String);
           matches = payload is Map && payload['id_lahan'] == serverId &&
               ['laporan', 'siklus_baru', 'lahan_edit', 'panen_baru'].contains(row['kind']);
-        } catch (_) { /* Pertahankan data yang tidak dapat dibaca. */ }
+        } catch (_) {   }
       }
       if (matches) await _outbox!.setState(account, row['local_id'] as int, 'removed');
     }
@@ -152,8 +147,6 @@ class OfflineManager extends ChangeNotifier {
       await refresh();
       await (() async {
         await sync();
-        // A sync that was already running may have taken its queue snapshot
-        // before this row was inserted. Start another pass in that case.
         if (_account == account && _rows.any((r) => r['local_id'] == localId && r['state'] == 'pending')) {
           await sync();
         }

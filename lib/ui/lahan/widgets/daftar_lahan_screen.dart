@@ -12,10 +12,6 @@ import 'package:agroplan/ui/lahan/widgets/tambah_lahan_screen.dart';
 import 'package:agroplan/data/services/offline_manager.dart';
 import 'package:agroplan/ui/core/widgets/offline_info_dialog.dart';
 
-/// Layar Daftar Seluruh Lahan (Modul 1: Manajemen Lahan).
-///
-/// Menampilkan seluruh lahan milik pengguna dalam bentuk Grid 2 kolom,
-/// dilengkapi dengan tombol Edit, Hapus, dan FAB Tambah Lahan.
 class DaftarLahanScreen extends StatelessWidget {
   const DaftarLahanScreen({super.key});
 
@@ -121,7 +117,7 @@ class DaftarLahanScreen extends StatelessWidget {
               AppSpacing.screenPadding,
               AppSpacing.p16,
               AppSpacing.screenPadding,
-              100, // Ruang untuk FAB
+              100,
             ),
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 2,

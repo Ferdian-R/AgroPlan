@@ -1,12 +1,3 @@
-/// Model entitas Siklus Tanam sesuai PRD AgroPlan Bagian 2.5 Data Requirements.
-///
-/// Atribut utama:
-/// - id_siklus: ID unik siklus tanam
-/// - id_lahan: ID lahan acuan (FK)
-/// - komoditas: salah satu dari 6 komoditas resmi PRD (Padi, Jagung, Kedelai, Cabai Merah, Bawang Merah, Tomat)
-/// - tanggal_rencana_tanam: tanggal mulai / rencana tanam
-/// - tanggal_tanam_aktual: tanggal aktual realisasi tanam (opsional)
-/// - status_siklus: 'Berjalan' atau 'Selesai' (PRD 2.5.4: hanya 1 siklus aktif per lahan)
 class SiklusTanam {
   final int idSiklus;
   final int idLahan;
@@ -14,7 +5,7 @@ class SiklusTanam {
   final String komoditas;
   final DateTime tanggalRencanaTanam;
   final DateTime? tanggalTanamAktual;
-  final String statusSiklus; // 'Berjalan' atau 'Selesai'
+  final String statusSiklus;
   final String? catatan;
   final DateTime? tanggalDibuat;
 
@@ -30,31 +21,26 @@ class SiklusTanam {
     this.tanggalDibuat,
   });
 
-  /// Apakah siklus tanam saat ini sedang berlangsung/aktif
   bool get isBerjalan => statusSiklus.toLowerCase() == 'berjalan';
 
-  /// Tanggal rencana tanam tanpa komponen jam/menit/detik
   DateTime get tanggalTanamDateOnly => DateTime(
         tanggalRencanaTanam.year,
         tanggalRencanaTanam.month,
         tanggalRencanaTanam.day,
       );
 
-  /// Apakah tanggal rencana tanam jatuh tepat pada hari ini
   bool get isJadwalTanamHariIni {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     return tanggalTanamDateOnly == today;
   }
 
-  /// Apakah tanggal rencana tanam masih di masa mendatang (setelah hari ini)
   bool get isRencanaTanamMendatang {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     return tanggalTanamDateOnly.isAfter(today);
   }
 
-  /// Selisih hari menuju tanggal rencana tanam (0 jika hari ini atau sudah lewat)
   int get hariMenujuTanam {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
@@ -62,7 +48,6 @@ class SiklusTanam {
     return diff > 0 ? diff : 0;
   }
 
-  /// Hari Setelah Tanam (HST) dihitung dari tanggal rencana/mulai tanam
   int get hst {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
@@ -70,7 +55,6 @@ class SiklusTanam {
     return diff >= 0 ? diff : 0;
   }
 
-  /// Format tanggal ramah pengguna (contoh: "15 Okt 2026")
   String get formattedTanggalTanam {
     const bulan = [
       'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',

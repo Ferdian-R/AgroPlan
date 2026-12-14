@@ -6,12 +6,9 @@ import 'package:agroplan/domain/models/laporan_kondisi.dart';
 import 'package:agroplan/config/api_config.dart';
 import 'package:agroplan/data/repositories/laporan_repository.dart';
 
-/// Implementasi LaporanRepository menggunakan REST API backend MySQL
-/// dengan penanganan kegagalan melalui error kepada pengguna.
 class ApiLaporanRepository implements LaporanRepository {
   ApiLaporanRepository({ApiService? service}) : _service = service ?? const ApiService();
   final ApiService _service;
-
 
   @override
   Future<List<LaporanKondisi>> getDaftarLaporan() async {

@@ -14,9 +14,6 @@ import 'package:agroplan/ui/lahan/widgets/tambah_siklus_screen.dart';
 import 'package:agroplan/ui/perawatan/view_models/perawatan_provider.dart';
 import 'package:agroplan/ui/perawatan/widgets/jadwal_list_screen.dart';
 
-/// Layar Pusat Notifikasi AgroPlan berbasis Firebase Cloud Messaging (FCM).
-/// Menampilkan status izin, Firebase Installation ID (FID) + tombol salin,
-/// riwayat notifikasi push yang diterima, serta ringkasan pengingat rencana tanam dan perawatan.
 class PusatNotifikasiScreen extends StatefulWidget {
   const PusatNotifikasiScreen({super.key});
 
@@ -141,7 +138,6 @@ class _PusatNotifikasiScreenState extends State<PusatNotifikasiScreen> {
             100,
           ),
           children: [
-            // Banner Status FCM, Status Izin, & Firebase Installation ID (FID)
             ExpansionTile(
               title: const Text('Info perangkat untuk pengujian'),
               children: [ValueListenableBuilder<AuthorizationStatus>(
@@ -307,7 +303,6 @@ class _PusatNotifikasiScreenState extends State<PusatNotifikasiScreen> {
             ),
             const SizedBox(height: AppSpacing.p20),
 
-            // ═══════ NOTIFIKASI PUSH MASUK & RIWAYAT FCM ═══════
             ValueListenableBuilder<List<PushNotificationMessage>>(
               valueListenable: FcmService.foregroundNotifications,
               builder: (context, fgList, _) {
@@ -352,7 +347,6 @@ class _PusatNotifikasiScreenState extends State<PusatNotifikasiScreen> {
               },
             ),
 
-            // ═══════ BAGIAN 1: JADWAL TANAM HARI INI ═══════
             if (tanamHariIni.isNotEmpty) ...[
               _buildSectionHeader(
                 'Pengingat Tanam Hari Ini',
@@ -373,7 +367,6 @@ class _PusatNotifikasiScreenState extends State<PusatNotifikasiScreen> {
               const SizedBox(height: AppSpacing.p12),
             ],
 
-            // ═══════ BAGIAN 2: RENCANA TANAM MENDATANG (TERJADWAL) ═══════
             _buildSectionHeader(
               'Rencana Tanam Terjadwal',
               badgeCount: tanamMendatang.length,
@@ -409,7 +402,6 @@ class _PusatNotifikasiScreenState extends State<PusatNotifikasiScreen> {
 
             const SizedBox(height: AppSpacing.p20),
 
-            // ═══════ BAGIAN 3: PENGINGAT PERAWATAN JATUH TEMPO (FR-19) ═══════
             _buildSectionHeader(
               'Perawatan Jatuh Tempo',
               badgeCount: jadwalJatuhTempo.length,

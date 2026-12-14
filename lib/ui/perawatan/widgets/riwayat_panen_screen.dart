@@ -8,7 +8,6 @@ import 'package:agroplan/ui/core/theme/app_spacing.dart';
 import 'package:agroplan/ui/core/theme/app_text_styles.dart';
 import 'package:agroplan/ui/perawatan/widgets/tambah_panen_screen.dart';
 
-/// Layar Daftar & Detail Riwayat Hasil Panen (Modul 3: FR-18).
 class RiwayatPanenScreen extends StatelessWidget {
   const RiwayatPanenScreen({super.key});
 
@@ -168,7 +167,6 @@ class RiwayatPanenScreen extends StatelessWidget {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 90),
               children: [
-                // Ringkasan Total Panen
                 _buildSummaryCard(provider),
                 const SizedBox(height: 16),
 
@@ -178,7 +176,6 @@ class RiwayatPanenScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 10),
 
-                // List kartu panen
                 ...list.map((item) => _buildPanenCard(context, item)),
               ],
             ),
@@ -272,7 +269,6 @@ class RiwayatPanenScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Baris atas: Lahan, Komoditas, Badge Evaluasi
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -297,7 +293,6 @@ class RiwayatPanenScreen extends StatelessWidget {
               ),
               const Divider(height: 24),
 
-              // Baris metrik: Aktual vs Estimasi
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [

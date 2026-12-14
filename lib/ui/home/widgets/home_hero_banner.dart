@@ -3,7 +3,6 @@ import 'package:agroplan/ui/core/theme/app_colors.dart';
 import 'package:agroplan/ui/lahan/widgets/tambah_lahan_screen.dart';
 import 'package:agroplan/ui/perawatan/widgets/jadwal_list_screen.dart';
 
-/// Hero banner di halaman Beranda dengan tombol aksi cepat Tambah Lahan & Lihat Jadwal.
 class HomeHeroBanner extends StatelessWidget {
   const HomeHeroBanner({super.key});
 

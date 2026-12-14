@@ -5,8 +5,6 @@ import 'package:agroplan/ui/core/theme/app_colors.dart';
 import 'package:agroplan/ui/core/theme/app_spacing.dart';
 import 'package:agroplan/ui/core/theme/app_text_styles.dart';
 
-/// Banner notifikasi in-app AgroPlan yang ditampilkan ketika pesan FCM
-/// diterima saat aplikasi berada pada kondisi Foreground.
 class InAppNotificationBanner {
   InAppNotificationBanner._();
 

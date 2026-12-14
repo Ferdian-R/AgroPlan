@@ -7,13 +7,6 @@ import 'package:agroplan/ui/core/theme/page_transitions.dart';
 import 'package:agroplan/ui/auth/widgets/login_screen.dart';
 import 'package:agroplan/ui/core/widgets/main_shell.dart';
 
-/// Layar Splash Screen AgroPlan.
-///
-/// Menampilkan identitas visual AgroPlan:
-/// - Logo & nama aplikasi dengan tagline "Kelola Lahan, Rencanakan Panen"
-/// - Ilustrasi lanskap pertanian di bagian bawah
-/// - Animasi fade & scale yang halus
-/// - Otomatis mengarahkan ke '/main' (jika sudah login) atau '/login' (jika belum)
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -29,7 +22,6 @@ class _SplashScreenState extends State<SplashScreen>
   late final Animation<Offset> _slideAnimation;
   Timer? _navTimer;
 
-  // Warna latar belakang yang menyatu dengan langit pada ilustrasi
   static const Color _bgColor = Color(0xFFFEFCF3);
 
   @override
@@ -65,13 +57,11 @@ class _SplashScreenState extends State<SplashScreen>
 
     _animController.forward();
 
-    // Tunggu pemulihan sesi dan durasi animasi sebelum menentukan tujuan.
     final restoration = context.read<AuthProvider>().restoreSession();
     _navTimer = Timer(const Duration(milliseconds: 2800), () async {
       try {
         await restoration;
       } catch (_) {
-        // Kesalahan pemulihan tidak boleh meninggalkan splash tanpa navigasi.
       }
       if (mounted) _navigateToNextScreen();
     });
@@ -111,7 +101,6 @@ class _SplashScreenState extends State<SplashScreen>
       body: Stack(
         fit: StackFit.expand,
         children: [
-          // 1. Ilustrasi lanskap pertanian di bagian bawah
           Align(
             alignment: Alignment.bottomCenter,
             child: SizedBox(
@@ -127,7 +116,6 @@ class _SplashScreenState extends State<SplashScreen>
             ),
           ),
 
-          // 2. Konten Logo & Branding di area atas layar
           SafeArea(
             child: Align(
               alignment: Alignment.topCenter,
@@ -149,7 +137,6 @@ class _SplashScreenState extends State<SplashScreen>
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            // Logo resmi aplikasi AgroPlan (posisi elegan di area atas)
                             ConstrainedBox(
                               constraints: BoxConstraints(
                                 maxWidth: 260,
@@ -171,7 +158,6 @@ class _SplashScreenState extends State<SplashScreen>
                             ),
                             const SizedBox(height: 18),
 
-                            // Indikator loading halus yang serasi dengan brand hijau
                             SizedBox(
                               width: 36,
                               height: 3,

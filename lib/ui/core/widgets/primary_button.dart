@@ -4,7 +4,6 @@ import 'package:agroplan/ui/core/theme/app_colors.dart';
 import 'package:agroplan/ui/core/theme/app_spacing.dart';
 import 'package:agroplan/ui/core/theme/app_text_styles.dart';
 
-/// Tombol utama AgroPlan yang mendukung varian Auth dan Home (+ Tambah Lahan).
 class PrimaryButton extends StatelessWidget {
   final String text;
   final VoidCallback? onPressed;
@@ -31,7 +30,6 @@ class PrimaryButton extends StatelessWidget {
     this.showSavingLabel = false,
   });
 
-  /// Varian tombol untuk halaman Auth (radius 10, authPrimary)
   factory PrimaryButton.auth({
     Key? key,
     required String text,
@@ -51,7 +49,6 @@ class PrimaryButton extends StatelessWidget {
     );
   }
 
-  /// Varian tombol untuk Home "+ Tambah Lahan" (tinggi 44, radius 12, primary, soft shadow)
   factory PrimaryButton.homeAction({
     Key? key,
     required String text,

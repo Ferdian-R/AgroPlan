@@ -16,8 +16,6 @@ class LahanSessionException implements Exception {
   String toString() => 'Sesi login berakhir. Silakan masuk kembali.';
 }
 
-/// Implementasi LahanRepository menggunakan REST API backend MySQL
-/// dengan penanganan kegagalan melalui error kepada pengguna.
 class ApiLahanRepository implements LahanRepository {
   ApiLahanRepository({ApiService? service}) : _service = service ?? const ApiService();
   final ApiService _service;
@@ -71,7 +69,6 @@ class ApiLahanRepository implements LahanRepository {
     }
     throw Exception('Gagal menyimpan lahan (HTTP ${response.statusCode}).');
   }
-
 
   @override
   Future<List<Lahan>> getDaftarLahan() async {

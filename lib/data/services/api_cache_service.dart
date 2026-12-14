@@ -7,7 +7,6 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:sqflite/sqflite.dart';
 
-/// Stores successful list responses only; credentials and photos are excluded.
 abstract class ApiSnapshotStore {
   Future<String?> read(String account, String resource);
   Future<void> write(String account, String resource, String body);
@@ -116,7 +115,7 @@ class CachedApiService extends ApiService {
             }).catchError((_) {});
             await _pending;
           }
-        } on FormatException { /* repositories handle invalid responses */ }
+        } on FormatException catch (_) {}
       } else if (response.statusCode == 401 || response.statusCode == 403) {
         await invalidate();
         if (response.statusCode == 401 && fetch != null) {
@@ -137,13 +136,12 @@ class CachedApiService extends ApiService {
     await _pending;
     if (!active()) throw StateError('Sesi berubah.');
     String? data;
-    try { data = await _store.read(account, resource); } catch (_) { /* optional cache */ }
+    try { data = await _store.read(account, resource); } catch (_) {   }
     if (!active() || data == null) throw StateError('Data tersimpan tidak tersedia.');
     _mark(resource, true);
     return http.Response(data, 200, headers: {'content-type': 'application/json; charset=utf-8'});
   }
 
-  /// Invalidate related snapshots before a write, including multipart writes.
   Future<void> invalidate() async {
     final account = _account;
     _version++;

@@ -3,7 +3,6 @@ const { fail } = require('../middleware/errors');
 
 const UUID_V4_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-/** Memvalidasi payload dasar dan operation_id UUID v4 untuk sinkronisasi offline. */
 function validateOperationRequest(body) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
     fail(400, 'Data operasi tidak valid.');
@@ -23,10 +22,6 @@ function hashFileBuffer(file) {
   return file ? crypto.createHash('sha256').update(file.buffer).digest('hex') : null;
 }
 
-/**
- * Menjalankan operasi offline secara idempoten dalam satu transaksi database.
- * Retry dengan operation_id & isi identik mengembalikan hasil awal tanpa duplikasi.
- */
 async function executeIdempotentTransaction({
   repository,
   user,
@@ -68,9 +63,6 @@ async function executeIdempotentTransaction({
   });
 }
 
-/**
- * Menjalankan operasi offline dengan unggahan foto yang aman terhadap retry & rollback.
- */
 async function executeIdempotentPhotoTransaction({
   repository,
   photoStore,

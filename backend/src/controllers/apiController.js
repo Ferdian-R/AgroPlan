@@ -11,11 +11,9 @@ const offlineLaporan = require('../services/offlineLaporanService');
 const offlineSiklus = require('../services/offlineSiklusService');
 const offlinePanen = require('../services/offlinePanenService');
 
-// Helper standar format respons JSON AgroPlan
 const respond = (res, data, message = 'Berhasil.', status = 200) =>
   res.status(status).json({ success: true, message, data: data ?? null });
 
-// ── Autentikasi ──
 exports.register = asyncRoute(async (req, res) =>
   respond(res, await auth.register(req.body), 'Kode OTP verifikasi telah dikirim ke email Anda.', 201)
 );
@@ -54,7 +52,6 @@ exports.deleteAccount = asyncRoute(async (req, res) =>
   respond(res, await auth.deleteAccount(req.userId, req.body), 'Akun Anda telah dihapus permanen.')
 );
 
-// ── Modul 1: Lahan & Siklus Tanam ──
 exports.listLahan = asyncRoute(async (req, res) =>
   respond(res, await lahan.list(req.userId))
 );
@@ -110,7 +107,6 @@ exports.changeSiklusDate = asyncRoute(async (req, res) =>
   respond(res, await siklus.changeDate(req.userId, req.params.id, req.body), 'Tanggal diperbarui.')
 );
 
-// ── Modul 2: Laporan Kondisi Lahan ──
 exports.listLaporan = asyncRoute(async (req, res) =>
   respond(res, await laporan.list(req.userId, req.query))
 );
@@ -134,7 +130,6 @@ exports.deleteLaporan = asyncRoute(async (req, res) => {
   respond(res, null, 'Laporan dihapus.');
 });
 
-// ── Modul 3: Jadwal Perawatan & Panen ──
 exports.estimasi = asyncRoute(async (req, res) =>
   respond(res, await jadwal.estimasi(req.userId))
 );

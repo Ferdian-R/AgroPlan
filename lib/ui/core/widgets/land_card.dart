@@ -6,8 +6,6 @@ import 'package:agroplan/ui/core/theme/app_text_styles.dart';
 import 'package:agroplan/ui/core/widgets/app_photo_image.dart';
 import 'package:agroplan/ui/core/widgets/status_chip.dart';
 
-/// Kartu data lahan di bagian "Lahan Saya" pada Beranda.
-/// Memuat foto rasio 4:3, tombol menu titik tiga, nama lahan, chip komoditas, dan lokasi.
 class LandCard extends StatelessWidget {
   final Lahan lahan;
   final VoidCallback? onTap;
@@ -52,7 +50,6 @@ class LandCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                // --- Area Foto dengan Tombol Titik Tiga ---
                 Stack(
                   children: [
                     ClipRRect(
@@ -62,7 +59,6 @@ class LandCard extends StatelessWidget {
                         child: _buildPhoto(),
                       ),
                     ),
-                    // Tombol Titik Tiga Bulat (Ukuran 28 dp sesuai Figma)
                     Positioned(
                       top: AppSpacing.p6,
                       right: AppSpacing.p6,
@@ -88,7 +84,6 @@ class LandCard extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpacing.p10),
 
-                // --- Nama Lahan ---
                 Text(
                   lahan.namaLahan,
                   style: AppTextStyles.cardTitle,
@@ -97,14 +92,12 @@ class LandCard extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpacing.p6),
 
-                // --- Chip Komoditas & Luas ---
                 StatusChip(
                   label: lahan.chipText,
                   variant: chipVariant,
                 ),
                 const SizedBox(height: AppSpacing.p8),
 
-                // --- Lokasi Lahan ---
                 Row(
                   children: [
                     const Icon(
@@ -136,7 +129,6 @@ class LandCard extends StatelessWidget {
         fallback: _buildPhotoFallback(),
       );
 
-  /// Tampilan kosong netral jika foto lahan belum diunggah oleh pengguna
   Widget _buildPhotoFallback() {
     return Container(
       color: AppColors.chipGreyBg,

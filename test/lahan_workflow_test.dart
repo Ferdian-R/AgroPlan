@@ -21,7 +21,6 @@ void main() {
       expect(Validators.positiveNumber('0', fieldName: 'Luas'), equals('Luas harus berupa angka lebih dari 0'));
       expect(Validators.positiveNumber('-1.5', fieldName: 'Luas'), equals('Luas harus berupa angka lebih dari 0'));
 
-      // Format desimal titik dan koma valid
       expect(Validators.positiveNumber('0.5', fieldName: 'Luas'), isNull);
       expect(Validators.positiveNumber('1,2', fieldName: 'Luas'), isNull);
       expect(Validators.positiveNumber('10', fieldName: 'Luas'), isNull);
@@ -163,7 +162,6 @@ void main() {
       expect(success, isTrue);
       expect(siklusProvider.siklusList.any((s) => s.idSiklus == 99), isTrue);
 
-      // Verifikasi jadwal perawatan otomatis ter-generate di PerawatanProvider (FR-13)
       final jadwalLahanIni = perawatanProvider.jadwalList.where((j) => j.idLahan == 50).toList();
       expect(jadwalLahanIni.isNotEmpty, isTrue);
       expect(jadwalLahanIni.first.komoditas, equals('Kedelai'));
@@ -175,14 +173,12 @@ void main() {
 
       await Future.delayed(const Duration(milliseconds: 250));
 
-      // Lahan ID 1 di mock sudah memiliki siklus aktif Padi
       expect(siklusProvider.getDaftarSiklusAktif(1).length, equals(1));
       expect(siklusProvider.getDaftarSiklusAktif(1).first.komoditas, equals('Padi'));
 
-      // Tambahkan siklus baru untuk komoditas Jagung di Lahan ID 1 yang sama
       final siklusTambahan = SiklusTanam(
         idSiklus: 101,
-        idLahan: 1, // Lahan Utama
+        idLahan: 1,
         namaLahan: 'Lahan Utama',
         komoditas: 'Jagung',
         tanggalRencanaTanam: DateTime.now(),
@@ -192,7 +188,6 @@ void main() {
       final success = await siklusProvider.tambahSiklus(siklus: siklusTambahan);
       expect(success, isTrue);
 
-      // Verifikasi kedua siklus aktif berjalan di lahan yang sama
       final siklusAktifLahan1 = siklusProvider.getDaftarSiklusAktif(1);
       expect(siklusAktifLahan1.length, equals(2));
       expect(siklusAktifLahan1.any((s) => s.komoditas == 'Padi'), isTrue);
@@ -229,11 +224,9 @@ void main() {
         buatJadwal: perawatanProvider.generateJadwalOtomatis,
       );
 
-      // Ambil satu jadwal dan selesaikan
       final jadwalPertama = perawatanProvider.jadwalList.firstWhere((j) => j.idLahan == 60);
       perawatanProvider.tandaiSelesai(jadwalPertama.id);
 
-      // Update tanggal tanam siklus menjadi 10 November 2026
       final tglTanamBaru = DateTime(2026, 11, 10);
       final updateSuccess = await siklusProvider.updateTanggalTanam(
         idSiklus: 201,
@@ -244,7 +237,6 @@ void main() {
 
       expect(updateSuccess, isTrue);
 
-      // Pastikan jadwal yang belum selesai disesuaikan ke tanggal baru + HST
       final jadwalBelum = perawatanProvider.jadwalList
           .where((j) => j.idLahan == 60 && j.id != jadwalPertama.id)
           .toList();
@@ -252,7 +244,6 @@ void main() {
         expect(j.tanggalPelaksanaan, equals(tglTanamBaru.add(Duration(days: j.hstPengingat!))));
       }
 
-      // Pastikan jadwal yang sudah selesai tetap tanggal aslinya
       final jadwalSelesai = perawatanProvider.jadwalList.firstWhere((j) => j.id == jadwalPertama.id);
       expect(jadwalSelesai.tanggalPelaksanaan, equals(tglTanamAwal.add(Duration(days: jadwalPertama.hstPengingat!))));
     });

@@ -38,9 +38,6 @@ function buildTransport() {
   });
 }
 
-/**
- * Mengirim kode OTP verifikasi email / reset kata sandi melalui SMTP Gmail.
- */
 async function sendOtpEmail({ to, otp, purpose, nama }) {
   const isRegister = purpose === 'register';
   const subject = isRegister

@@ -6,19 +6,9 @@ import 'package:agroplan/ui/core/theme/app_spacing.dart';
 import 'package:agroplan/ui/core/theme/app_text_styles.dart';
 import 'package:agroplan/utils/validators.dart';
 
-/// Layar Form Tambah Jadwal Perawatan (Modul 3: FR-13).
-///
-/// Workflow:
-/// 1. INPUT/EVENT  → User mengisi form (nama kegiatan, pilih lahan, jenis, tanggal, catatan).
-/// 2. STATE        → Setiap field mengubah state (_namaController, _selectedLahan, dll).
-/// 3. VALIDATION   → Saat tap Simpan, validasi semua field (wajib isi, min 3 char, tanggal valid).
-/// 4. FEEDBACK     → Error text merah di bawah field / loading di tombol / SnackBar gagal.
-/// 5. NAVIGATION   → Jika valid: Navigator.pop(context, jadwalBaru) → kembali ke list.
 class TambahJadwalScreen extends StatefulWidget {
-  /// Data lahan yang dikirim dari JadwalListScreen (untuk dropdown)
   final List<Lahan> daftarLahan;
 
-  /// Data jadwal yang ingin diedit (jika null, berarti mode tambah baru)
   final JadwalPerawatan? jadwalToEdit;
 
   const TambahJadwalScreen({
@@ -32,30 +22,24 @@ class TambahJadwalScreen extends StatefulWidget {
 }
 
 class _TambahJadwalScreenState extends State<TambahJadwalScreen> {
-  // ──────────────────── STATE ────────────────────
   final _formKey = GlobalKey<FormState>();
 
-  // Field controllers
   final _namaController = TextEditingController();
   final _catatanController = TextEditingController();
   final _jenisLainnyaController = TextEditingController();
 
-  // State dropdown & date picker
   Lahan? _selectedLahan;
   String? _selectedJenis;
   DateTime? _selectedTanggal;
 
-  // State proses
   bool _isLoading = false;
   bool _autoValidate = false;
 
-  // Counter untuk ID auto-increment sederhana
   static int _idCounter = 0;
 
   @override
   void initState() {
     super.initState();
-    // Jika mode edit, inisialisasi state dari data yang ada
     if (widget.jadwalToEdit != null) {
       final j = widget.jadwalToEdit!;
       _namaController.text = j.namaKegiatan;
@@ -68,7 +52,6 @@ class _TambahJadwalScreenState extends State<TambahJadwalScreen> {
       }
       _selectedTanggal = j.tanggalPelaksanaan;
 
-      // Cari lahan yang sesuai di daftarLahan
       try {
         _selectedLahan = widget.daftarLahan.firstWhere(
           (l) => l.idLahan == j.idLahan,
@@ -89,7 +72,6 @@ class _TambahJadwalScreenState extends State<TambahJadwalScreen> {
     super.dispose();
   }
 
-  // ──────────────── INPUT/EVENT: Buka Date Picker ────────────────
   Future<void> _pilihTanggal() async {
     final now = DateTime.now();
     final picked = await showDatePicker(
@@ -117,15 +99,11 @@ class _TambahJadwalScreenState extends State<TambahJadwalScreen> {
     }
   }
 
-  // ──────────────── INPUT/EVENT: Tap Simpan ────────────────
   Future<void> _simpan() async {
-    // Aktifkan auto-validate agar error tampil real-time setelah tap pertama
     setState(() => _autoValidate = true);
 
-    // VALIDATION: Cek semua field
     final isValid = _formKey.currentState?.validate() ?? false;
 
-    // Validasi tambahan untuk dropdown & date yang tidak di-handle oleh Form
     final lahanError = Validators.requiredDropdown(
       _selectedLahan,
       fieldName: 'Lahan',
@@ -136,14 +114,11 @@ class _TambahJadwalScreenState extends State<TambahJadwalScreen> {
     );
 
     if (!isValid || lahanError != null || tanggalError != null) {
-      // FEEDBACK: Form tidak valid, user tetap di halaman form
       return;
     }
 
-    // STATE: Mulai proses simpan
     setState(() => _isLoading = true);
 
-    // Simulasi delay network (agar terlihat loading state)
     await Future.delayed(const Duration(milliseconds: 600));
 
     if (!mounted) return;
@@ -155,7 +130,6 @@ class _TambahJadwalScreenState extends State<TambahJadwalScreen> {
         : _selectedJenis!;
 
     if (widget.jadwalToEdit != null) {
-      // MODE EDIT: Kembalikan objek yang diperbarui
       final updated = widget.jadwalToEdit!.copyWith(
         namaKegiatan: _namaController.text.trim(),
         idLahan: _selectedLahan!.idLahan,
@@ -168,7 +142,6 @@ class _TambahJadwalScreenState extends State<TambahJadwalScreen> {
       );
       Navigator.pop(context, updated);
     } else {
-      // MODE TAMBAH BARU
       _idCounter++;
       final jadwalBaru = JadwalPerawatan(
         id: _idCounter,
@@ -204,7 +177,6 @@ class _TambahJadwalScreenState extends State<TambahJadwalScreen> {
         padding: const EdgeInsets.all(AppSpacing.screenPadding),
         child: Form(
           key: _formKey,
-          // STATE: AutoValidateMode berubah setelah user pertama kali tap Simpan
           autovalidateMode: _autoValidate
               ? AutovalidateMode.onUserInteraction
               : AutovalidateMode.disabled,
@@ -213,7 +185,6 @@ class _TambahJadwalScreenState extends State<TambahJadwalScreen> {
             children: [
               const SizedBox(height: AppSpacing.p8),
 
-              // ═══════ FIELD 1: Nama Kegiatan ═══════
               _buildSectionLabel('Nama Kegiatan *'),
               const SizedBox(height: AppSpacing.p8),
               TextFormField(
@@ -223,7 +194,6 @@ class _TambahJadwalScreenState extends State<TambahJadwalScreen> {
                   prefixIcon: Icons.edit_outlined,
                 ),
                 textInputAction: TextInputAction.next,
-                // VALIDATION: Minimal 3 karakter
                 validator: (value) => Validators.minLength(
                   value,
                   3,
@@ -232,7 +202,6 @@ class _TambahJadwalScreenState extends State<TambahJadwalScreen> {
               ),
               const SizedBox(height: AppSpacing.p20),
 
-              // ═══════ FIELD 2: Pilih Lahan (Dropdown) ═══════
               _buildSectionLabel('Pilih Lahan *'),
               const SizedBox(height: AppSpacing.p8),
               DropdownButtonFormField<Lahan>(
@@ -253,11 +222,9 @@ class _TambahJadwalScreenState extends State<TambahJadwalScreen> {
                     ),
                   );
                 }).toList(),
-                // STATE: Berubah saat user memilih lahan
                 onChanged: isEdit ? null : (value) {
                   setState(() => _selectedLahan = value);
                 },
-                // VALIDATION: Wajib dipilih
                 validator: (_) => Validators.requiredDropdown(
                   _selectedLahan,
                   fieldName: 'Lahan',
@@ -265,7 +232,6 @@ class _TambahJadwalScreenState extends State<TambahJadwalScreen> {
               ),
               const SizedBox(height: AppSpacing.p20),
 
-              // ═══════ FIELD 3: Jenis Perawatan (Dropdown) ═══════
               _buildSectionLabel('Jenis Perawatan *'),
               const SizedBox(height: AppSpacing.p8),
               DropdownButtonFormField<String>(
@@ -286,18 +252,15 @@ class _TambahJadwalScreenState extends State<TambahJadwalScreen> {
                     ),
                   );
                 }).toList(),
-                // STATE: Berubah saat user memilih jenis
                 onChanged: (value) {
                   setState(() => _selectedJenis = value);
                 },
-                // VALIDATION: Wajib dipilih
                 validator: (_) => Validators.requiredDropdown(
                   _selectedJenis,
                   fieldName: 'Jenis perawatan',
                 ),
               ),
 
-              // Form input mandiri jika pengguna memilih 'Lainnya'
               if (_selectedJenis == 'Lainnya') ...[
                 const SizedBox(height: AppSpacing.p12),
                 _buildSectionLabel('Tuliskan Jenis Perawatan *'),
@@ -318,10 +281,8 @@ class _TambahJadwalScreenState extends State<TambahJadwalScreen> {
               ],
               const SizedBox(height: AppSpacing.p20),
 
-              // ═══════ FIELD 4: Tanggal Pelaksanaan (Date Picker) ═══════
               _buildSectionLabel('Tanggal Pelaksanaan *'),
               const SizedBox(height: AppSpacing.p8),
-              // INPUT/EVENT: Tap field → buka DatePicker
               GestureDetector(
                 onTap: _pilihTanggal,
                 child: AbsorbPointer(
@@ -331,7 +292,6 @@ class _TambahJadwalScreenState extends State<TambahJadwalScreen> {
                       prefixIcon: Icons.calendar_today_outlined,
                       suffixIcon: Icons.arrow_drop_down,
                     ).copyWith(
-                      // Tampilkan tanggal yang sudah dipilih
                       hintText: _selectedTanggal != null
                           ? _formatTanggal(_selectedTanggal!)
                           : 'Pilih tanggal',
@@ -343,7 +303,6 @@ class _TambahJadwalScreenState extends State<TambahJadwalScreen> {
                             )
                           : null,
                     ),
-                    // VALIDATION: Wajib diisi, tidak boleh masa lalu
                     validator: (_) => Validators.futureDate(
                       _selectedTanggal,
                       fieldName: 'Tanggal pelaksanaan',
@@ -353,7 +312,6 @@ class _TambahJadwalScreenState extends State<TambahJadwalScreen> {
               ),
               const SizedBox(height: AppSpacing.p20),
 
-              // ═══════ FIELD 5: Catatan (Opsional) ═══════
               _buildSectionLabel('Catatan (opsional)'),
               const SizedBox(height: AppSpacing.p8),
               TextFormField(
@@ -364,16 +322,12 @@ class _TambahJadwalScreenState extends State<TambahJadwalScreen> {
                   prefixIcon: Icons.note_alt_outlined,
                 ),
                 textInputAction: TextInputAction.done,
-                // Tidak ada validasi — field opsional
               ),
               const SizedBox(height: AppSpacing.p32),
 
-              // ═══════ TOMBOL SIMPAN ═══════
-              // FEEDBACK: Loading indicator saat proses simpan
               SizedBox(
                 height: AppSpacing.buttonHeight48,
                 child: FilledButton(
-                  // STATE: Disabled saat loading
                   onPressed: _isLoading ? null : _simpan,
                   style: FilledButton.styleFrom(
                     backgroundColor: AppColors.primary,
@@ -382,7 +336,6 @@ class _TambahJadwalScreenState extends State<TambahJadwalScreen> {
                       borderRadius: AppSpacing.roundedButton,
                     ),
                   ),
-                  // FEEDBACK: Tombol berubah jadi loading indicator
                   child: _isLoading
                       ? const SizedBox(
                           width: 22,
@@ -406,7 +359,6 @@ class _TambahJadwalScreenState extends State<TambahJadwalScreen> {
     );
   }
 
-  // ──────────────── Helper: Label Section ────────────────
   Widget _buildSectionLabel(String text) {
     return Text(
       text,
@@ -414,7 +366,6 @@ class _TambahJadwalScreenState extends State<TambahJadwalScreen> {
     );
   }
 
-  // ──────────────── Helper: Input Decoration ────────────────
   InputDecoration _inputDecoration({
     required String hint,
     required IconData prefixIcon,
@@ -456,7 +407,6 @@ class _TambahJadwalScreenState extends State<TambahJadwalScreen> {
     );
   }
 
-  // ──────────────── Helper: Format Tanggal ────────────────
   String _formatTanggal(DateTime date) {
     const bulan = [
       '', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',

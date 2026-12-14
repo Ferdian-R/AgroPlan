@@ -5,7 +5,6 @@ import 'package:agroplan/data/services/offline_manager.dart';
 import 'package:agroplan/domain/models/riwayat_panen.dart';
 import 'package:agroplan/data/referensi_komoditas.dart';
 
-/// Provider pengelola state Pencatatan & Riwayat Hasil Panen (Modul 3: FR-17 & FR-18).
 class PanenProvider extends ChangeNotifier {
   static double? estimasiPanen(String? komoditas, double? luas) {
     if (komoditas == null || luas == null || luas <= 0) return null;
@@ -98,7 +97,6 @@ class PanenProvider extends ChangeNotifier {
     }
   }
 
-  /// FR-17 & FR-18: Tambah catatan panen baru dan selesaikan siklus tanam terkait
   Future<bool> catatPanen({
     required RiwayatPanen panen,
     required Future<bool> Function(int) selesaikanSiklus,

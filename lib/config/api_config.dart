@@ -1,11 +1,9 @@
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 
-/// Konfigurasi URL dan Endpoint REST API AgroPlan Backend.
 class ApiConfig {
   ApiConfig._();
 
-  /// IP komputer lokal saat terhubung ke Wi-Fi yang sama dengan HP fisik
   static const String _configuredUrl = String.fromEnvironment('API_BASE_URL');
   static const String _configuredGoogleServerClientId = String.fromEnvironment(
     'GOOGLE_SERVER_CLIENT_ID',
@@ -21,12 +19,10 @@ class ApiConfig {
 
   static String? _overrideBaseUrl;
 
-  /// Mengatur custom base URL jika IP komputer berubah
   static void setBaseUrl(String url) {
     _overrideBaseUrl = url;
   }
 
-  /// Base URL otomatis berdasarkan lingkungan eksekusi
   static String get baseUrl {
     if (_overrideBaseUrl != null && _overrideBaseUrl!.isNotEmpty) {
       return _overrideBaseUrl!;
@@ -39,14 +35,12 @@ class ApiConfig {
     }
 
     if (Platform.isAndroid) {
-      // Perangkat fisik memakai --dart-define=API_BASE_URL=http://<IP>:3000/api.
       return 'http://10.0.2.2:$_port/api';
     }
 
     return 'http://localhost:$_port/api';
   }
 
-  // Endpoints
   static String get authLogin => '$baseUrl/auth/login';
   static String get authRegister => '$baseUrl/auth/register';
   static String get authVerifyEmail => '$baseUrl/auth/verify-email';
@@ -65,7 +59,6 @@ class ApiConfig {
   static String get jadwal => '$baseUrl/jadwal';
   static String get panen => '$baseUrl/panen';
 
-  // Push Notification FCM Endpoints
   static String get notifikasiRegisterDevice => '$baseUrl/notifikasi/register-device';
   static String get notifikasiUnregisterDevice => '$baseUrl/notifikasi/unregister-device';
   static String get notifikasiRiwayat => '$baseUrl/notifikasi/riwayat';

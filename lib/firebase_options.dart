@@ -1,10 +1,8 @@
-// File generated from Firebase CLI sdkconfig for project `agroplan-ffbea`.
 // ignore_for_file: type=lint
 import 'package:firebase_core/firebase_core.dart' show FirebaseOptions;
 import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, kIsWeb, TargetPlatform;
 
-/// Default [FirebaseOptions] untuk digunakan bersama Firebase Apps AgroPlan.
 class DefaultFirebaseOptions {
   static FirebaseOptions get currentPlatform {
     if (kIsWeb) {

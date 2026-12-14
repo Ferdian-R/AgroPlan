@@ -1,6 +1,5 @@
 import 'package:agroplan/domain/models/laporan_kondisi.dart';
 
-/// Kontrak repository untuk data Laporan Kondisi Lahan (Modul 2).
 abstract class LaporanRepository {
   Future<List<LaporanKondisi>> getDaftarLaporan();
   Future<bool> tambahLaporan(LaporanKondisi laporan);
@@ -8,7 +7,6 @@ abstract class LaporanRepository {
   Future<bool> hapusLaporan(int id);
 }
 
-/// Implementasi mock repository lokal untuk demo dan demonstrasi workflow (FR-07 s.d FR-12).
 class MockLaporanRepository implements LaporanRepository {
   final List<LaporanKondisi> _data = [
     LaporanKondisi(
@@ -45,7 +43,6 @@ class MockLaporanRepository implements LaporanRepository {
 
   @override
   Future<List<LaporanKondisi>> getDaftarLaporan() async {
-    // Simulasi latensi jaringan
     await Future.delayed(const Duration(milliseconds: 200));
     return List.unmodifiable(_data);
   }

@@ -8,7 +8,6 @@ const { fail } = require('../middleware/errors');
 const select = queries.selectLaporanKondisi1;
 const erase = photoStorage.remove;
 
-/** Memvalidasi magic bytes JPEG/PNG/WebP dan menyimpan foto dengan nama acak. */
 async function savePhoto(file) {
   if (!file) return null;
   const b = file.buffer;

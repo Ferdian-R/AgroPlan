@@ -25,11 +25,6 @@ import 'package:agroplan/ui/perawatan/widgets/jadwal_list_screen.dart';
 import 'package:agroplan/ui/perawatan/widgets/riwayat_panen_screen.dart';
 import 'package:agroplan/ui/profil/widgets/profil_screen.dart';
 
-/// Layar Beranda (Home Screen) AgroPlan:
-/// 1. Top Header: Sapaan petani aktif, tombol Notifikasi & Profil.
-/// 2. Hero Banner: "Bertani Lebih Terencana" dengan tombol aksi cepat.
-/// 3. Layanan & Fitur: Grid 8 menu inti sesuai PRD.
-/// 4. Lahan Pertanian: Daftar kartu lahan horizontal dengan foto & aksi cepat.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -51,9 +46,6 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // ═════════════════════════════════════════════════
-              // 1. TOP HEADER (LOKASI, NOTIFIKASI, PROFIL)
-              // ═════════════════════════════════════════════════
               _buildTopHeader(context),
 
               const SizedBox(height: 16),
@@ -94,16 +86,10 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               const SizedBox(height: 22),
 
-              // ═════════════════════════════════════════════════
-              // 3. LAYANAN & FITUR (MENU 4 KOLOM X 2 BARIS)
-              // ═════════════════════════════════════════════════
               _buildPopularServices(context),
 
               const SizedBox(height: 24),
 
-              // ═════════════════════════════════════════════════
-              // 4. DAFTAR LAHAN (DI BAWAH MENU)
-              // ═════════════════════════════════════════════════
               _buildLahanSection(context, daftarLahan),
 
               const SizedBox(height: 24),
@@ -173,9 +159,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // ─────────────────────────────────────────────────────────────
-  // 1. TOP HEADER (Sapaan Petani Aktif, Notifikasi, Profil)
-  // ─────────────────────────────────────────────────────────────
   Widget _buildTopHeader(BuildContext context) {
     final namaPetani = context.watch<AuthProvider>().userName;
     final sapaan = (namaPetani != null && namaPetani.trim().isNotEmpty)
@@ -238,7 +221,6 @@ class _HomeScreenState extends State<HomeScreen> {
               ],
             ),
           ),
-          // Notifikasi dengan titik merah jika ada pengingat tanam atau perawatan aktif
           Builder(
             builder: (context) {
               final siklusList = context.watch<SiklusProvider>().siklusList;
@@ -287,7 +269,6 @@ class _HomeScreenState extends State<HomeScreen> {
             },
           ),
           const SizedBox(width: 8),
-          // Avatar Profil
           GestureDetector(
             onTap: () {
               Navigator.push(
@@ -318,9 +299,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // ─────────────────────────────────────────────────────────────
-  // 2. LAYANAN & FITUR (Menu 4 Kolom x 2 Baris - Ringkas & Mudah Dibaca)
-  // ─────────────────────────────────────────────────────────────
   Widget _buildPopularServices(BuildContext context) {
     final menuRow1 = [
       ('Siklus Tanam', Icons.spa_outlined, const DaftarSiklusScreen()),
@@ -433,14 +411,10 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // ─────────────────────────────────────────────────────────────
-  // 4. DAFTAR LAHAN (Di bawah Menu - Modern Card Layout)
-  // ─────────────────────────────────────────────────────────────
   Widget _buildLahanSection(BuildContext context, List<Lahan> daftarLahan) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Section Header
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(
@@ -558,18 +532,16 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           )
         else
-          // Horizontal listview of modern cards seperti Gambar 1 ("Recommended for you")
           SizedBox(
             height: 245,
             child: ListView.separated(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               scrollDirection: Axis.horizontal,
               physics: const BouncingScrollPhysics(),
-              itemCount: daftarLahan.length + 1, // +1 untuk kartu Tambah Lahan di akhir
+              itemCount: daftarLahan.length + 1,
               separatorBuilder: (_, _) => const SizedBox(width: 14),
               itemBuilder: (context, index) {
                 if (index == daftarLahan.length) {
-                  // Kartu "+ Tambah Lahan Baru" di akhir scroll
                   return _buildAddLahanCard(context);
                 }
                 return _buildModernLandCard(context, daftarLahan[index]);
@@ -580,7 +552,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  /// Kartu Lahan Modern dengan foto, badge, status, dan tombol aksi
   Widget _buildModernLandCard(BuildContext context, Lahan lahan) {
     final String imageAsset = (lahan.fotoUrl != null && lahan.fotoUrl!.isNotEmpty)
         ? lahan.fotoUrl!
@@ -615,7 +586,6 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Foto Lahan dengan Badge Komoditas & Tombol Titik Tiga
               Stack(
                 children: [
                   ClipRRect(
@@ -627,7 +597,6 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
 
-                  // Badge Komoditas & Luas
                   Positioned(
                     top: 8,
                     left: 8,
@@ -654,7 +623,6 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
 
-                  // Menu Titik Tiga
                   Positioned(
                     top: 8,
                     right: 8,
@@ -679,7 +647,6 @@ class _HomeScreenState extends State<HomeScreen> {
                 ],
               ),
 
-              // Detail Info Lahan
               Padding(
                 padding: const EdgeInsets.all(10),
                 child: Column(
@@ -715,7 +682,6 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     const SizedBox(height: 8),
 
-                    // Tombol Aksi "Lihat Jadwal"
                     SizedBox(
                       width: double.infinity,
                       height: 32,
@@ -755,7 +721,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  /// Kartu Tambah Lahan Cepat di Akhir Scroll
   Widget _buildAddLahanCard(BuildContext context) {
     return Container(
       width: 140,
@@ -812,8 +777,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-
-
   Widget _buildCardImage(String path) => AppPhotoImage(
         path: path,
         fallback: Container(
@@ -825,6 +788,5 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
       );
-
 
 }

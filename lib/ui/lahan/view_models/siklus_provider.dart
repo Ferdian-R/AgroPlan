@@ -5,8 +5,6 @@ import 'package:agroplan/data/services/offline_manager.dart';
 import 'package:agroplan/domain/models/lahan.dart';
 import 'package:agroplan/domain/models/siklus_tanam.dart';
 
-/// Provider pengelola state Siklus Tanam (Modul 1: FR-05 & FR-06).
-/// Penjadwalan notifikasi pengingat rencana tanam dikelola otomatis oleh backend FCM.
 class SiklusProvider extends ChangeNotifier {
   final SiklusRepository _repository;
   final OfflineManager? offline;
@@ -99,7 +97,6 @@ class SiklusProvider extends ChangeNotifier {
   bool get lastSavedOffline => _lastSavedOffline;
   String? get errorMessage => _errorMessage;
 
-  /// Memuat seluruh daftar siklus tanam dari repository
   Future<void> loadDaftarSiklus() async {
     final generation = _generation;
     _isLoading = true;
@@ -120,14 +117,12 @@ class SiklusProvider extends ChangeNotifier {
     }
   }
 
-  /// Mendapatkan seluruh siklus aktif (status: 'Berjalan') pada suatu lahan
   List<SiklusTanam> getDaftarSiklusAktif(int idLahan) {
     return siklusList
         .where((s) => s.idLahan == idLahan && s.isBerjalan)
         .toList();
   }
 
-  /// Mendapatkan siklus aktif pertama (status: 'Berjalan') pada suatu lahan (jika ada)
   SiklusTanam? getSiklusAktif(int idLahan) {
     try {
       return siklusList.firstWhere(
@@ -138,12 +133,10 @@ class SiklusProvider extends ChangeNotifier {
     }
   }
 
-  /// Mendapatkan seluruh riwayat siklus tanam pada suatu lahan
   List<SiklusTanam> getSiklusByLahan(int idLahan) {
     return siklusList.where((s) => s.idLahan == idLahan).toList();
   }
 
-  /// Mendapatkan siklus tanam berdasarkan id siklus
   SiklusTanam? getSiklusById(int idSiklus) {
     try {
       return siklusList.firstWhere((s) => s.idSiklus == idSiklus);
@@ -152,7 +145,6 @@ class SiklusProvider extends ChangeNotifier {
     }
   }
 
-  /// Menambahkan siklus tanam baru untuk suatu lahan (FR-05).
   Future<bool> tambahSiklus({
     required SiklusTanam siklus,
     Lahan? lahan,
@@ -252,7 +244,6 @@ class SiklusProvider extends ChangeNotifier {
     } catch (_) {}
   }
 
-  /// Menandai siklus tanam sebagai 'Selesai' (FR-18)
   Future<bool> selesaikanSiklus(int idSiklus) async {
     _isLoading = true;
     _errorMessage = null;
@@ -272,7 +263,6 @@ class SiklusProvider extends ChangeNotifier {
     }
   }
 
-  /// Memperbarui tanggal tanam pada siklus aktif dan menyesuaikan jadwal perawatan belum selesai (FR-13).
   Future<bool> updateTanggalTanam({
     required int idSiklus,
     required int idLahan,

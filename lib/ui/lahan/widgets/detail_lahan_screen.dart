@@ -15,14 +15,6 @@ import 'package:agroplan/ui/lahan/widgets/tambah_lahan_screen.dart';
 import 'package:agroplan/ui/lahan/widgets/tambah_siklus_screen.dart';
 import 'package:agroplan/ui/laporan/widgets/tambah_laporan_screen.dart';
 
-/// Layar Detail Data Lahan (Modul 1: FR-02).
-///
-/// Menampilkan:
-/// - Informasi lengkap profil lahan (nama, luas ha, lokasi, foto, tanggal dibuat)
-/// - Status siklus tanam aktif saat ini di lahan tersebut
-/// - Akses untuk Memulai Siklus Tanam Baru (FR-05)
-/// - Akses untuk Mengubah Data Lahan (FR-03)
-/// - Akses untuk Menghapus Lahan (FR-04)
 class DetailLahanScreen extends StatelessWidget {
   final Lahan lahan;
 
@@ -36,7 +28,6 @@ class DetailLahanScreen extends StatelessWidget {
       ),
     );
     if (updated == true && context.mounted) {
-      // Data diperbarui di LahanProvider
     }
   }
 
@@ -93,7 +84,7 @@ class DetailLahanScreen extends StatelessWidget {
       final messenger = ScaffoldMessenger.of(context);
       final error = context.read<LahanProvider>().errorMessage;
       if (success) {
-        Navigator.pop(context); // Kembali ke daftar lahan
+        Navigator.pop(context);
         messenger.showSnackBar(
           SnackBar(
             content: Text('Lahan "${currentLahan.namaLahan}" berhasil dihapus'),
@@ -111,7 +102,6 @@ class DetailLahanScreen extends StatelessWidget {
     }
   }
 
-  /// FR-13: Mengubah tanggal tanam siklus aktif & menyesuaikan jadwal perawatan yang belum selesai
   Future<void> _ubahTanggalTanam(BuildContext context, SiklusTanam siklus) async {
     final picked = await showDatePicker(
       context: context,
@@ -178,7 +168,6 @@ class DetailLahanScreen extends StatelessWidget {
     }
   }
 
-  /// Menandai siklus tanam sebagai selesai (panen)
   Future<void> _konfirmasiSelesaikanSiklus(
     BuildContext context,
     SiklusTanam siklus,
@@ -224,7 +213,6 @@ class DetailLahanScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Ambil data lahan terbaru dari provider
     final lahanProvider = context.watch<LahanProvider>();
     final currentLahan = lahanProvider.lahanList.firstWhere(
       (l) => l.idLahan == lahan.idLahan,
@@ -263,7 +251,6 @@ class DetailLahanScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // ═══════ 1. FOTO LAHAN ═══════
             ClipRRect(
               borderRadius: AppSpacing.roundedCard,
               child: AspectRatio(
@@ -273,7 +260,6 @@ class DetailLahanScreen extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.p16),
 
-            // ═══════ 2. KARTU INFORMASI UTAMA LAHAN ═══════
             Container(
               padding: const EdgeInsets.all(AppSpacing.p16),
               decoration: BoxDecoration(
@@ -321,7 +307,6 @@ class DetailLahanScreen extends StatelessWidget {
                   const Divider(height: 1, color: AppColors.divider),
                   const SizedBox(height: 12),
 
-                  // Detail atribut
                   _buildInfoRow(
                     Icons.location_on_outlined,
                     'Lokasi Lahan',
@@ -346,7 +331,6 @@ class DetailLahanScreen extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.p20),
 
-            // ═══════ 3. SIKLUS TANAM AKTIF (FR-05) ═══════
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -376,7 +360,6 @@ class DetailLahanScreen extends StatelessWidget {
                     ],
                   ],
                 ),
-                // Tombol Tambah Siklus selalu tersedia untuk menambahkan komoditas lain di lahan yang sama
                 FilledButton.icon(
                   onPressed: () {
                     Navigator.push(
@@ -399,7 +382,6 @@ class DetailLahanScreen extends StatelessWidget {
             const SizedBox(height: AppSpacing.p10),
 
             if (siklusAktifList.isNotEmpty)
-              // Daftar seluruh siklus aktif pada lahan ini
               ListView.separated(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
@@ -411,7 +393,6 @@ class DetailLahanScreen extends StatelessWidget {
                 },
               )
             else
-              // Tampilan kosong jika belum ada siklus aktif
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(AppSpacing.p20),
@@ -444,7 +425,6 @@ class DetailLahanScreen extends StatelessWidget {
 
             const SizedBox(height: AppSpacing.p24),
 
-            // ═══════ 4. RIWAYAT SIKLUS TANAM LAHAN ═══════
             Text(
               'Riwayat Siklus Tanam (${riwayatSiklus.length})',
               style: AppTextStyles.sectionTitle.copyWith(fontSize: 16),

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// Model entitas Laporan Kondisi Lahan 
 class LaporanKondisi {
   final int id;
   final int idLahan;

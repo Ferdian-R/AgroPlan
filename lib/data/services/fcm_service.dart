@@ -17,8 +17,6 @@ import 'package:agroplan/ui/lahan/widgets/daftar_siklus_screen.dart';
 import 'package:agroplan/ui/laporan/widgets/tambah_laporan_screen.dart';
 import 'package:agroplan/ui/perawatan/widgets/jadwal_list_screen.dart';
 
-/// Background message handler top-level untuk FCM (kondisi background & terminated).
-/// Wajib memiliki anotasi `@pragma('vm:entry-point')` agar tidak dihapus oleh tree-shaker.
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   FirebaseOptions? options;
@@ -33,15 +31,6 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   );
 }
 
-/// Layanan Firebase Cloud Messaging (FCM) AgroPlan berbasis Firebase Installation ID (FID).
-///
-/// Menggantikan seluruh sistem local notification sebelumnya dengan arsitektur push notification:
-/// - Registrasi perangkat menggunakan `onRegistered` + `register()` (bukan `getToken()`).
-/// - Sinkronisasi FID ke backend REST API MySQL (`POST /api/notifikasi/register-device`) dengan JWT Bearer token.
-/// - Penanganan 3 kondisi aplikasi: Foreground (`onMessage`), Background (`onMessageOpenedApp`),
-///   dan Terminated (`getInitialMessage()`).
-/// - Navigasi aman berbasis payload (`planting`, `condition_report`, `maintenance`) dengan
-///   validasi autentikasi, kepemilikan akun, dan pencegahan navigasi ganda.
 class FcmService {
   FcmService._();
 
@@ -59,20 +48,16 @@ class FcmService {
 
   static final Set<String> _recentForegroundSignatures = {};
 
-  /// Stream listener yang disimpan agar tidak didaftarkan ganda
   static StreamSubscription<String>? _onRegisteredSub;
   static StreamSubscription<String>? _onUnregisteredSub;
   static StreamSubscription<RemoteMessage>? _onMessageSub;
   static StreamSubscription<RemoteMessage>? _onMessageOpenedAppSub;
 
-  /// Daftar notifikasi foreground yang masuk pada sesi aktif (reaktif untuk UI Pusat Notifikasi)
   static final ValueNotifier<List<PushNotificationMessage>> foregroundNotifications =
       ValueNotifier<List<PushNotificationMessage>>([]);
 
-  /// Status FID terkini agar UI Pusat Notifikasi dapat menampilkan status registrasi perangkat
   static final ValueNotifier<String?> currentFidNotifier = ValueNotifier<String?>(null);
 
-  /// Status izin notifikasi terkini (reaktif untuk UI sesuai Modul 3.8)
   static final ValueNotifier<AuthorizationStatus> permissionStatusNotifier =
       ValueNotifier<AuthorizationStatus>(AuthorizationStatus.notDetermined);
 
@@ -95,7 +80,6 @@ class FcmService {
     };
   }
 
-  /// Inisialisasi Firebase Core secara aman sebelum `runApp()`.
   static Future<bool> ensureFirebaseInitialized({FirebaseOptions? options}) async {
     if (_firebaseReady && Firebase.apps.isNotEmpty) {
       return true;
@@ -120,12 +104,6 @@ class FcmService {
     }
   }
 
-  /// Inisialisasi lengkap FCM sebelum `runApp()`:
-  /// 1. Inisialisasi Firebase Core.
-  /// 2. Daftarkan background handler top-level.
-  /// 3. Minta izin notifikasi (termasuk POST_NOTIFICATIONS Android 13+).
-  /// 4. Pasang listener `onRegistered` & `onUnregistered` SEBELUM memanggil `register()`.
-  /// 5. Pasang listener `onMessage`, `onMessageOpenedApp`, dan cek `getInitialMessage()`.
   static Future<void> init({FirebaseOptions? options}) async {
     if (_messagingInitialized) return;
 
@@ -135,12 +113,10 @@ class FcmService {
     }
 
     try {
-      // Daftarkan background handler untuk kondisi background & terminated
       FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
 
       final messaging = FirebaseMessaging.instance;
 
-      // Minta izin notifikasi (Android 13+ POST_NOTIFICATIONS & iOS)
       final settings = await messaging.requestPermission(
         alert: true,
         badge: true,
@@ -149,7 +125,6 @@ class FcmService {
       _permissionStatus = settings.authorizationStatus;
       permissionStatusNotifier.value = settings.authorizationStatus;
 
-      // 1. Pasang listener onRegistered SEBELUM memanggil register()
       await _onRegisteredSub?.cancel();
       _onRegisteredSub = messaging.onRegistered.listen(
         (String fid) {
@@ -160,7 +135,6 @@ class FcmService {
         },
       );
 
-      // 2. Pasang listener onUnregistered untuk membersihkan FID di backend jika dicabut
       await _onUnregisteredSub?.cancel();
       _onUnregisteredSub = messaging.onUnregistered.listen(
         (String fid) {
@@ -171,17 +145,14 @@ class FcmService {
         },
       );
 
-      // 3. Picu registrasi FID (tanpa menggunakan getToken() agar tidak bentrok)
       await messaging.register();
 
-      // 4. Foreground handler
       await _onMessageSub?.cancel();
       _onMessageSub = FirebaseMessaging.onMessage.listen((RemoteMessage message) {
         final parsed = PushNotificationMessage.fromRemoteMessage(message);
         handleIncomingForegroundMessage(parsed);
       });
 
-      // 5. Background (ketika notifikasi ditekan saat app di background)
       await _onMessageOpenedAppSub?.cancel();
       _onMessageOpenedAppSub =
           FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
@@ -189,7 +160,6 @@ class FcmService {
         handleOpenedNotificationMessage(parsed);
       });
 
-      // 6. Terminated (ketika app dibuka dari kondisi mati total via notifikasi)
       final initialMessage = await messaging.getInitialMessage();
       if (initialMessage != null) {
         _pendingNavigationMessage =
@@ -202,7 +172,6 @@ class FcmService {
     }
   }
 
-  /// Menangani event FID baru atau perubahan FID dari `onRegistered`.
   static Future<void> _handleFidRegistered(String newFid) async {
     final cleanFid = newFid.trim();
     if (cleanFid.isEmpty) return;
@@ -212,12 +181,10 @@ class FcmService {
     currentFidNotifier.value = cleanFid;
     debugPrint('✅ FCM FID terdaftar: $cleanFid');
 
-    // Jika FID berubah dari FID sebelumnya, nonaktifkan FID lama di backend
     if (previousFid != null && previousFid != cleanFid) {
       await _sendUnregisterRequest(fid: previousFid);
     }
 
-    // Jika sudah ada pengguna login, langsung sinkronkan ke backend
     if (_activeUserId != null) {
       await _sendRegisterRequest(fid: cleanFid);
     }
@@ -234,7 +201,6 @@ class FcmService {
     await _sendUnregisterRequest(fid: cleanFid);
   }
 
-  /// Menghubungkan FID perangkat aktif dengan akun pengguna yang baru login/register.
   static Future<bool> syncDeviceForUser(int idPengguna) async {
     _activeUserId = idPengguna;
 
@@ -252,7 +218,6 @@ class FcmService {
     return _sendRegisterRequest(fid: _currentFid!);
   }
 
-  /// Melepas keterkaitan perangkat dengan akun pengguna saat logout.
   static Future<void> unregisterDeviceOnLogout({
     Map<String, String>? authHeadersOverride,
   }) async {
@@ -344,8 +309,6 @@ class FcmService {
     }
   }
 
-  /// Menangani notifikasi yang masuk saat aplikasi berada di foreground.
-  /// Menampilkan in-app banner sesuai desain AgroPlan tanpa notifikasi ganda.
   static void handleIncomingForegroundMessage(PushNotificationMessage msg) {
     final sig = msg.dedupSignature;
     if (_recentForegroundSignatures.contains(sig)) {
@@ -356,7 +319,6 @@ class FcmService {
       _recentForegroundSignatures.remove(_recentForegroundSignatures.first);
     }
 
-    // Validasi kepemilikan jika ada user aktif & payload menyertakan id_pengguna
     if (_activeUserId != null &&
         msg.idPengguna != null &&
         msg.idPengguna != _activeUserId) {
@@ -381,14 +343,12 @@ class FcmService {
     }
   }
 
-  /// Menangani notifikasi yang ditekan (dari foreground banner, background, maupun terminated).
   static bool handleOpenedNotificationMessage(PushNotificationMessage msg) {
     if (!msg.isValidType) {
       debugPrint('⚠️ Payload notifikasi memiliki type tidak dikenal: "${msg.type}"');
       return false;
     }
 
-    // Cegah navigasi ganda dalam jendela 2 detik untuk pesan yang sama
     final sig = msg.dedupSignature;
     final now = DateTime.now();
     if (_lastNavigatedSignature == sig &&
@@ -404,7 +364,6 @@ class FcmService {
       return false;
     }
 
-    // Validasi autentikasi & kepemilikan data
     AuthProvider? authProvider;
     try {
       authProvider = context.read<AuthProvider>();
@@ -412,7 +371,6 @@ class FcmService {
 
     if (authProvider != null) {
       if (!authProvider.isAuthenticated) {
-        // Simpan hingga pengguna menyelesaikan login
         _pendingNavigationMessage = msg;
         return false;
       }
@@ -427,7 +385,6 @@ class FcmService {
       }
     }
 
-    // Validasi idLahan terhadap daftar lahan milik pengguna agar tidak terjadi crash dropdown/akses lintas akun
     int? validatedLahanId = msg.idLahan;
     try {
       final lahanProvider = context.read<LahanProvider>();
@@ -481,14 +438,12 @@ class FcmService {
     }
   }
 
-  /// Mengeksekusi navigasi tertunda (misalnya dari kondisi terminated / setelah login).
   static bool consumePendingNavigation() {
     final pending = _pendingNavigationMessage;
     if (pending == null) return false;
     return handleOpenedNotificationMessage(pending);
   }
 
-  /// Mengambil riwayat pengiriman push notification FCM milik pengguna terautentikasi dari backend.
   static Future<List<PushNotificationMessage>> fetchRiwayatNotifikasi() async {
     final headers = ApiService.authorizationHeaders;
     if (headers.isEmpty && _httpClientOverride == null) {
@@ -517,7 +472,6 @@ class FcmService {
     }
   }
 
-  /// Memicu pengiriman notifikasi FCM uji coba melalui backend (bukan local notification).
   static Future<({bool success, String message})> kirimNotifikasiUjiViaBackend({
     required String type,
     int? idLahan,
@@ -569,8 +523,6 @@ class FcmService {
       if (shouldClose) client.close();
     }
   }
-
-  // ── Helper khusus pengujian (unit & widget test) ──
 
   @visibleForTesting
   static void setHttpClientForTesting(http.Client? client) {

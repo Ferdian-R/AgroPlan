@@ -15,17 +15,7 @@ import 'package:agroplan/ui/core/widgets/jadwal_success_dialog.dart';
 import 'package:agroplan/ui/core/widgets/offline_info_dialog.dart';
 import 'package:agroplan/ui/core/widgets/offline_queue_dialog.dart';
 
-/// Layar Form Tambah Siklus Tanam Baru (Modul 1: FR-05).
-///
-/// Workflow 5 Tahap:
-/// 1. INPUT / EVENT  → User memilih lahan (jika belum terpilih), memilih 1 dari 6 komoditas PRD,
-///                      menentukan tanggal mulai/rencana tanam, dan catatan opsional.
-/// 2. STATE        → Menyimpan state form lokal, tanggal terpilih, dan status loading.
-/// 3. VALIDATION   → Memvalidasi kelengkapan data input (1 lahan dapat memiliki beberapa siklus tanam).
-/// 4. FEEDBACK     → Indikator loading tombol & modal dialog sukses jadwal perawatan ter-generate.
-/// 5. NAVIGATION   → Simpan ke SiklusProvider, otomatis trigger jadwal otomatis, pop kembali.
 class TambahSiklusScreen extends StatefulWidget {
-  /// Lahan yang sudah ditentukan sebelumnya (misal dibuka dari Detail Lahan)
   final Lahan? lahanTerpilih;
 
   const TambahSiklusScreen({super.key, this.lahanTerpilih});
@@ -37,7 +27,6 @@ class TambahSiklusScreen extends StatefulWidget {
 class _TambahSiklusScreenState extends State<TambahSiklusScreen> {
   final _formKey = GlobalKey<FormState>();
 
-  // State
   Lahan? _selectedLahan;
   String? _selectedKomoditas;
   DateTime? _selectedTanggal;
@@ -46,7 +35,6 @@ class _TambahSiklusScreenState extends State<TambahSiklusScreen> {
   bool _isLoading = false;
   bool _autoValidate = false;
 
-  // 6 Komoditas resmi sesuai PRD AgroPlan Bagian 2.5.1
   static const List<String> enamKomoditas = [
     'Padi',
     'Jagung',
@@ -60,7 +48,6 @@ class _TambahSiklusScreenState extends State<TambahSiklusScreen> {
   void initState() {
     super.initState();
     _selectedLahan = widget.lahanTerpilih;
-    // Default tanggal rencana tanam adalah hari ini
     _selectedTanggal = DateTime.now();
   }
 
@@ -70,7 +57,6 @@ class _TambahSiklusScreenState extends State<TambahSiklusScreen> {
     super.dispose();
   }
 
-  /// Date picker untuk memilih tanggal rencana/mulai tanam
   Future<void> _pilihTanggal(BuildContext context) async {
     final now = DateTime.now();
     final picked = await showDatePicker(
@@ -97,7 +83,6 @@ class _TambahSiklusScreenState extends State<TambahSiklusScreen> {
     }
   }
 
-  /// Format tanggal ramah pengguna
   String _formatTanggal(DateTime dt) {
     const bulan = [
       'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
@@ -106,7 +91,6 @@ class _TambahSiklusScreenState extends State<TambahSiklusScreen> {
     return '${dt.day} ${bulan[dt.month - 1]} ${dt.year}';
   }
 
-  // ──────────────── 1. INPUT / EVENT: Simpan Siklus Tanam ────────────────
   Future<void> _simpan() async {
     setState(() => _autoValidate = true);
 
@@ -137,7 +121,6 @@ class _TambahSiklusScreenState extends State<TambahSiklusScreen> {
     final siklusProvider = context.read<SiklusProvider>();
     final perawatanProvider = context.read<PerawatanProvider>();
 
-    // ──────────────── 2. STATE: Set loading ────────────────
     setState(() => _isLoading = true);
 
     final siklusBaru = SiklusTanam(
@@ -193,7 +176,6 @@ class _TambahSiklusScreenState extends State<TambahSiklusScreen> {
         );
       }
 
-      // ──────────────── 5. NAVIGATION / RESULT ────────────────
       if (!mounted) return;
       final navigator = Navigator.of(context);
       navigator.pop(true);
@@ -220,7 +202,6 @@ class _TambahSiklusScreenState extends State<TambahSiklusScreen> {
     final lahanProvider = context.watch<LahanProvider>();
     final daftarLahan = lahanProvider.lahanList;
 
-    // Ambil info produktivitas referensi komoditas terpilih
     final refKomoditas = _selectedKomoditas != null
         ? PerawatanProvider.getReferensiKomoditas(_selectedKomoditas!)
         : null;
@@ -246,7 +227,6 @@ class _TambahSiklusScreenState extends State<TambahSiklusScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // ═══════ BANNER INFORMASI SIKLUS TANAM ═══════
               Container(
                 padding: const EdgeInsets.all(AppSpacing.p14),
                 decoration: BoxDecoration(
@@ -280,11 +260,9 @@ class _TambahSiklusScreenState extends State<TambahSiklusScreen> {
               ),
               const SizedBox(height: AppSpacing.p20),
 
-              // ═══════ FIELD 1: PILIH LAHAN ═══════
               _buildSectionLabel('Pilih Lahan Pertanian *'),
               const SizedBox(height: AppSpacing.p8),
               if (widget.lahanTerpilih != null)
-                // Jika sudah terkunci dari Detail Lahan
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.p16,
@@ -319,7 +297,6 @@ class _TambahSiklusScreenState extends State<TambahSiklusScreen> {
                   ),
                 )
               else
-                // Dropdown pilihan lahan
                 DropdownButtonFormField<int>(
                   initialValue: _selectedLahan?.idLahan,
                   decoration: _inputDecoration(
@@ -348,7 +325,6 @@ class _TambahSiklusScreenState extends State<TambahSiklusScreen> {
                   validator: (_) => _selectedLahan == null ? 'Lahan wajib dipilih' : null,
                 ),
 
-              // Info jika lahan sudah memiliki siklus tanam aktif sebelumnya
               if (_selectedLahan != null) ...[
                 Builder(
                   builder: (context) {
@@ -398,7 +374,6 @@ class _TambahSiklusScreenState extends State<TambahSiklusScreen> {
               ],
               const SizedBox(height: AppSpacing.p20),
 
-              // ═══════ FIELD 2: PILIH ENAM KOMODITAS RESMI (FR-05) ═══════
               _buildSectionLabel('Komoditas yang Ditanam (6 Komoditas Resmi) *'),
               const SizedBox(height: AppSpacing.p8),
               DropdownButtonFormField<String>(
@@ -426,7 +401,6 @@ class _TambahSiklusScreenState extends State<TambahSiklusScreen> {
                 ),
               ),
 
-              // Highlight info produktivitas PRD jika komoditas dipilih
               if (refKomoditas != null) ...[
                 const SizedBox(height: AppSpacing.p8),
                 Container(
@@ -455,7 +429,6 @@ class _TambahSiklusScreenState extends State<TambahSiklusScreen> {
               ],
               const SizedBox(height: AppSpacing.p20),
 
-              // ═══════ FIELD 3: TANGGAL RENCANA / MULAI TANAM ═══════
               _buildSectionLabel('Tanggal Mulai / Rencana Tanam *'),
               const SizedBox(height: AppSpacing.p8),
               InkWell(
@@ -504,7 +477,6 @@ class _TambahSiklusScreenState extends State<TambahSiklusScreen> {
               ],
               const SizedBox(height: AppSpacing.p20),
 
-              // ═══════ FIELD 4: CATATAN (OPSIONAL) ═══════
               _buildSectionLabel('Catatan Siklus (Opsional)'),
               const SizedBox(height: AppSpacing.p8),
               TextFormField(
@@ -518,7 +490,6 @@ class _TambahSiklusScreenState extends State<TambahSiklusScreen> {
               ),
               const SizedBox(height: AppSpacing.p32),
 
-              // ═══════ TOMBOL SUBMIT ═══════
               SizedBox(
                 height: AppSpacing.buttonHeight48,
                 child: FilledButton(

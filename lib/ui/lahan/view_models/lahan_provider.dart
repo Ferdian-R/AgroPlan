@@ -8,8 +8,6 @@ import 'package:agroplan/data/services/offline_manager.dart';
 import 'package:agroplan/data/services/photo_cache_service.dart';
 import 'package:agroplan/data/repositories/api_lahan_repository.dart';
 
-/// Provider pengelola state Lahan (Modul 1: Manajemen Lahan & Siklus Tanam).
-/// Memisahkan logika pengambilan data dari UI HomeScreen.
 class LahanProvider extends ChangeNotifier {
   final LahanRepository _repository;
   final LahanCache? cache;
@@ -106,14 +104,12 @@ class LahanProvider extends ChangeNotifier {
   String? get errorMessage => _errorMessage;
   bool get usingCache => _usingCache;
 
-  /// Called only after the server has authenticated the current user.
   void setCacheAccount(String? account) {
     if (_cacheAccount == account) return;
     clearData();
     _cacheAccount = account;
   }
 
-  /// Memuat daftar lahan dari repository
   Future<void> loadDaftarLahan() async {
     final generation = _generation;
     final requestId = ++_requestId;
@@ -132,7 +128,6 @@ class LahanProvider extends ChangeNotifier {
           notifyListeners();
         }
       } catch (_) {
-        // Kegagalan cache tidak boleh menghalangi permintaan ke server.
       }
     }
     if (generation != _generation || requestId != _requestId) return;
@@ -161,7 +156,7 @@ class LahanProvider extends ChangeNotifier {
         _usingCache = false;
         if (account != null && cache != null) {
           await _pendingCacheWrite;
-          try { await cache!.remove(account); } catch (_) { /* cache is optional */ }
+          try { await cache!.remove(account); } catch (_) {   }
           if (generation != _generation || requestId != _requestId) return;
         }
       } else if (_lahanList.isNotEmpty) {
@@ -172,8 +167,6 @@ class LahanProvider extends ChangeNotifier {
     }
   }
 
-  /// Helper terpusat untuk operasi data (tambah/update/hapus) agar alur loading,
-  /// refresh data, dan penanganan error tidak berulang.
   Future<bool> _kelolaAksi(
     Future<bool> Function() aksi,
     String pesanError,
@@ -191,7 +184,7 @@ class LahanProvider extends ChangeNotifier {
       if (success) {
         if (account != null && cache != null) {
           await _pendingCacheWrite;
-          try { await cache!.remove(account); } catch (_) { /* cache is optional */ }
+          try { await cache!.remove(account); } catch (_) {   }
           if (generation != _generation) return success;
         }
         _lahanList = [];
@@ -212,7 +205,6 @@ class LahanProvider extends ChangeNotifier {
     }
   }
 
-  /// Menambahkan lahan baru (FR-01)
   Future<bool> tambahLahan(Lahan lahan) async {
     _lastSavedOffline = false;
     if (offline != null) {
@@ -245,7 +237,6 @@ class LahanProvider extends ChangeNotifier {
     return _kelolaAksi(() => _repository.tambahLahan(lahan), 'Gagal menambah lahan');
   }
 
-  /// Memperbarui data lahan (FR-02)
   Future<bool> updateLahan(Lahan lahan) async {
     _lastSavedOffline = false;
     if (lahan.idLahan < 0) {
@@ -305,7 +296,6 @@ class LahanProvider extends ChangeNotifier {
     return _kelolaAksi(() => _repository.updateLahan(lahan), 'Gagal memperbarui lahan');
   }
 
-  /// Menghapus data lahan (FR-03)
   Future<bool> hapusLahan(int idLahan) async {
     if (idLahan < 0) {
       _errorMessage = 'Lahan ini belum terkirim ke server. Periksa menu Perubahan di HP dan selesaikan perubahan yang bermasalah terlebih dahulu.';

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:agroplan/ui/core/theme/app_colors.dart';
 
-/// Model data untuk setiap item navigasi.
 class FloatingNavItem {
   const FloatingNavItem({
     required this.icon,
@@ -14,11 +13,6 @@ class FloatingNavItem {
   final String label;
 }
 
-/// Custom Bottom Navigation Bar bergaya "Floating Bubble" ala AgroPlan.
-///
-/// Tombol aktif akan "naik" ke atas bar dengan lingkaran berwarna primer,
-/// sedangkan bar utama berwarna gelap dengan sudut membulat — serupa desain
-/// referensi yang diberikan, namun menggunakan palet warna AgroPlan.
 class FloatingNavBar extends StatelessWidget {
   const FloatingNavBar({
     super.key,
@@ -31,10 +25,9 @@ class FloatingNavBar extends StatelessWidget {
   final List<FloatingNavItem> items;
   final ValueChanged<int> onTap;
 
-  // ── Konstanta Dimensi ─────────────────────────────────────────
   static const double _barHeight = 64.0;
   static const double _bubbleSize = 52.0;
-  static const double _bubbleElevation = 28.0; // seberapa tinggi bubble naik
+  static const double _bubbleElevation = 28.0;
   static const double _barRadius = 24.0;
   static const double _barMarginH = 16.0;
   static const double _barMarginBottom = 12.0;
@@ -49,7 +42,6 @@ class FloatingNavBar extends StatelessWidget {
         clipBehavior: Clip.none,
         alignment: Alignment.bottomCenter,
         children: [
-          // ── Bar Utama ───────────────────────────────────────
           Positioned(
             left: _barMarginH,
             right: _barMarginH,
@@ -57,7 +49,7 @@ class FloatingNavBar extends StatelessWidget {
             child: Container(
               height: _barHeight,
               decoration: BoxDecoration(
-                color: AppColors.primary, // hijau tua AgroPlan
+                color: AppColors.primary,
                 borderRadius: BorderRadius.circular(_barRadius),
                 boxShadow: [
                   BoxShadow(
@@ -89,7 +81,6 @@ class FloatingNavBar extends StatelessWidget {
   }
 }
 
-/// Widget satu slot navigasi (ikon + label + bubble aktif).
 class _NavItemCell extends StatelessWidget {
   const _NavItemCell({
     required this.item,
@@ -118,7 +109,6 @@ class _NavItemCell extends StatelessWidget {
           clipBehavior: Clip.none,
           alignment: Alignment.bottomCenter,
           children: [
-            // ── Label (hanya muncul saat tidak aktif) ─────────
             if (!isActive)
               Positioned(
                 bottom: 0,
@@ -148,7 +138,6 @@ class _NavItemCell extends StatelessWidget {
                 ),
               ),
 
-            // ── Floating Bubble (hanya muncul saat aktif) ─────
             if (isActive)
               Positioned(
                 bottom: barHeight / 2 - bubbleSize / 2 + bubbleElevation / 2,
@@ -164,9 +153,6 @@ class _NavItemCell extends StatelessWidget {
   }
 }
 
-/// Lingkaran yang "melayang" di atas bar saat item aktif.
-/// Menggunakan warna krem (#F9F6ED) sebagai background bubble agar
-/// kontras jelas terhadap bar hijau tua, dengan ikon berwarna hijau primer.
 class _FloatingBubble extends StatelessWidget {
   const _FloatingBubble({
     required this.item,
@@ -176,7 +162,6 @@ class _FloatingBubble extends StatelessWidget {
   final FloatingNavItem item;
   final double size;
 
-  // Warna bubble: krem authBackground AgroPlan — kontras terhadap bar hijau
   static const Color _bubbleColor = Color(0xFFF9F6ED);
 
   @override
@@ -199,9 +184,8 @@ class _FloatingBubble extends StatelessWidget {
       child: Icon(
         item.activeIcon,
         size: 24,
-        color: AppColors.primary, // hijau tua #0F5238 — kontras di atas krem
+        color: AppColors.primary,
       ),
     );
   }
 }
-

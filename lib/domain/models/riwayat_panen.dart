@@ -1,8 +1,3 @@
-/// Model entitas Riwayat Panen (Modul 3: FR-17 & FR-18).
-///
-/// Sesuai PRD v2.0 Bagian 2.5.4 Data Requirements:
-/// - id_panen, id_siklus (FK), tanggal_panen, jumlah_hasil_panen (ton),
-///   estimasi_hasil (hasil kalkulasi), catatan.
 class RiwayatPanen {
   final int idPanen;
   final int idSiklus;
@@ -30,7 +25,6 @@ class RiwayatPanen {
     required this.tanggalDibuat,
   });
 
-  /// Format tanggal Indonesia untuk tampilan (contoh: "26 Okt 2026")
   String get formattedTanggalPanen {
     const bulan = [
       '', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
@@ -39,16 +33,13 @@ class RiwayatPanen {
     return '${tanggalPanen.day} ${bulan[tanggalPanen.month]} ${tanggalPanen.year}';
   }
 
-  /// Selisih hasil panen aktual terhadap estimasi (ton)
   double get selisihTon => jumlahHasilTon - estimasiHasilTon;
 
-  /// Persentase pencapaian hasil aktual terhadap estimasi
   double get persentasePencapaian {
     if (estimasiHasilTon <= 0) return 100.0;
     return (jumlahHasilTon / estimasiHasilTon) * 100.0;
   }
 
-  /// Status efektivitas panen
   String get statusEvaluasi {
     final selisih = selisihTon;
     if (selisih > 0.05) {
@@ -60,10 +51,8 @@ class RiwayatPanen {
     }
   }
 
-  /// Format teks hasil panen aktual (contoh: "2.45 ton")
   String get hasilFormatted => '${jumlahHasilTon.toStringAsFixed(2)} ton';
 
-  /// Format teks estimasi (contoh: "2.30 ton")
   String get estimasiFormatted => '${estimasiHasilTon.toStringAsFixed(2)} ton';
 
   RiwayatPanen copyWith({

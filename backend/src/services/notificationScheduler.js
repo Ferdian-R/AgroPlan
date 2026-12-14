@@ -7,9 +7,6 @@ const MAX_RETRY = parseInt(process.env.FCM_MAX_RETRY || '3', 10);
 
 const _cronTasks = [];
 
-/**
- * Mengembalikan tanggal hari ini dalam format YYYY-MM-DD sesuai zona waktu Asia/Jakarta.
- */
 function getJakartaDateString(date = new Date()) {
   const formatter = new Intl.DateTimeFormat('en-CA', {
     timeZone: JAKARTA_TIMEZONE,
@@ -20,9 +17,6 @@ function getJakartaDateString(date = new Date()) {
   return formatter.format(date);
 }
 
-/**
- * Memastikan tabel FCM tersedia (aman dipanggil saat startup maupun test).
- */
 async function ensureNotificationTables(db = defaultDb) {
   await db.query(`
     CREATE TABLE IF NOT EXISTS perangkat_fcm (
@@ -71,10 +65,6 @@ async function ensureNotificationTables(db = defaultDb) {
   `);
 }
 
-/**
- * Mengirim notifikasi dengan jaminan deduplikasi (dedup_key), pencatatan riwayat,
- * nonaktifkan FID tidak valid, dan batas retry aman.
- */
 async function dispatchNotification({
   db = defaultDb,
   fcmService = defaultFcmService,
@@ -90,7 +80,6 @@ async function dispatchNotification({
   data = {},
   maxRetry = MAX_RETRY,
 }) {
-  // 1. Cek deduplikasi di riwayat_notifikasi
   const [existingRows] = await db.query(
     'SELECT id_notifikasi, status_pengiriman, retry_count FROM riwayat_notifikasi WHERE dedup_key = ?',
     [dedupKey]
@@ -111,7 +100,6 @@ async function dispatchNotification({
     currentRetry = existing.retry_count || 0;
   }
 
-  // 2. Ambil seluruh perangkat aktif milik pengguna
   const [devices] = await db.query(
     'SELECT id_perangkat, fid FROM perangkat_fcm WHERE id_pengguna = ? AND is_active = 1',
     [idPengguna]
@@ -161,7 +149,6 @@ async function dispatchNotification({
     return { status: 'skipped_no_device', dedupKey };
   }
 
-  // 3. Pastikan record log dibuat/diperbarui sebelum kirim
   let logId = existingId;
   if (logId == null) {
     const [insertRes] = await db.query(
@@ -185,7 +172,6 @@ async function dispatchNotification({
     logId = insertRes.insertId;
   }
 
-  // 4. Kirim ke seluruh FID aktif pengguna
   let successMessageId = null;
   let successFid = null;
   const errors = [];
@@ -205,7 +191,6 @@ async function dispatchNotification({
       }
     } else {
       errors.push(`${device.fid}: ${sendResult.code} - ${sendResult.error}`);
-      // Nonaktifkan FID yang sudah tidak valid/unregistered agar tidak mengirim ulang
       if (sendResult.permanentDeviceError) {
         await db.query(
           'UPDATE perangkat_fcm SET is_active = 0 WHERE fid = ?',
@@ -254,12 +239,6 @@ async function dispatchNotification({
   };
 }
 
-/**
- * A. Pengingat Rencana Tanam (FR-06)
- * - Kirim ketika tanggal_rencana_tanam tiba (WIB).
- * - Hanya untuk siklus berstatus 'Berjalan' (tidak dikirim jika 'Selesai' atau dihapus).
- * - Jika tanggal diubah, dedup_key mengikuti tanggal baru.
- */
 async function checkPlantingReminders({
   db = defaultDb,
   fcmService = defaultFcmService,
@@ -295,12 +274,6 @@ async function checkPlantingReminders({
   return results;
 }
 
-/**
- * B. Pengingat Laporan Kondisi Lahan (Modul 2)
- * - Kirim jika belum ada laporan kondisi lahan hari ini untuk siklus aktif ('Berjalan')
- *   yang tanggal rencana tanamnya sudah tiba (<= hari ini).
- * - Tidak dikirim jika laporan hari ini sudah dibuat atau siklus sudah 'Selesai'.
- */
 async function checkConditionReportReminders({
   db = defaultDb,
   fcmService = defaultFcmService,
@@ -341,14 +314,6 @@ async function checkConditionReportReminders({
   return results;
 }
 
-/**
- * C. Pengingat Jadwal Perawatan (Modul 3: FR-19)
- * - Kirim ketika jadwal perawatan jatuh tempo hari ini.
- * - Hanya untuk siklus 'Berjalan'.
- * - Untuk status 'Belum', ikuti tanggal_pelaksanaan.
- * - Untuk status 'Ditunda', ikuti tanggal_ditunda (tanggal baru).
- * - Jangan kirim untuk status 'Selesai'.
- */
 async function checkMaintenanceReminders({
   db = defaultDb,
   fcmService = defaultFcmService,
@@ -391,9 +356,6 @@ async function checkMaintenanceReminders({
   return results;
 }
 
-/**
- * Memeriksa apakah record riwayat notifikasi gagal masih valid untuk di-retry.
- */
 async function isNotificationStillEligible(db, notifRow, tanggalTarget) {
   if (notifRow.tipe_notifikasi === 'planting') {
     const [rows] = await db.query(
@@ -436,9 +398,6 @@ async function isNotificationStillEligible(db, notifRow, tanggalTarget) {
   return false;
 }
 
-/**
- * Menangani retry secara aman untuk notifikasi yang gagal karena gangguan jaringan sementara.
- */
 async function retryFailedNotifications({
   db = defaultDb,
   fcmService = defaultFcmService,
@@ -488,9 +447,6 @@ async function retryFailedNotifications({
   return results;
 }
 
-/**
- * Menjalankan seluruh pengecekan scheduler secara berurutan.
- */
 async function runAllChecks({
   db = defaultDb,
   fcmService = defaultFcmService,
@@ -527,9 +483,6 @@ async function runAllChecks({
   return summary;
 }
 
-/**
- * Memulai cron job otomatis pada zona waktu Asia/Jakarta.
- */
 async function startNotificationScheduler({
   db = defaultDb,
   fcmService = defaultFcmService,
@@ -546,7 +499,6 @@ async function startNotificationScheduler({
     console.warn('⚠️ Gagal memastikan tabel FCM saat startup:', error.message);
   }
 
-  // 1. Pukul 07:00 WIB: Pengingat rencana tanam & jadwal perawatan
   const morningTask = cron.schedule(
     '0 7 * * *',
     async () => {
@@ -564,7 +516,6 @@ async function startNotificationScheduler({
     { timezone: JAKARTA_TIMEZONE }
   );
 
-  // 2. Pukul 16:00 WIB: Pengingat laporan kondisi lahan harian
   const afternoonTask = cron.schedule(
     '0 16 * * *',
     async () => {
@@ -582,7 +533,6 @@ async function startNotificationScheduler({
     { timezone: JAKARTA_TIMEZONE }
   );
 
-  // 3. Setiap 15 menit: Cek jadwal baru hari ini (tanam/perawatan) & retry kegagalan sementara
   const periodicTask = cron.schedule(
     '*/15 * * * *',
     async () => {

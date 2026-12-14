@@ -1,10 +1,5 @@
 import 'package:agroplan/domain/models/lahan.dart';
 
-/// Abstraksi repository untuk data Lahan.
-///
-/// Memungkinkan pemisahan antara lapisan data dan lapisan presentasi/state (Provider).
-/// Pada tahap ini menggunakan mock data lokal, dan siap diganti ke pemanggilan
-/// REST API (MySQL backend) tanpa mengubah kode UI.
 abstract class LahanRepository {
   Future<List<Lahan>> getDaftarLahan();
   Future<Lahan> getDetailLahan(int idLahan);
@@ -13,9 +8,7 @@ abstract class LahanRepository {
   Future<bool> hapusLahan(int idLahan);
 }
 
-/// Implementasi LahanRepository berbasis in-memory untuk pengujian & fallback.
 class MockLahanRepository implements LahanRepository {
-  // Data awal sesuai tampilan Figma
   final List<Lahan> _mockLahan = [
     Lahan(
       idLahan: 1,
@@ -37,7 +30,6 @@ class MockLahanRepository implements LahanRepository {
 
   @override
   Future<List<Lahan>> getDaftarLahan() async {
-    // Simulasi jeda network
     await Future.delayed(const Duration(milliseconds: 300));
     return List.unmodifiable(_mockLahan);
   }

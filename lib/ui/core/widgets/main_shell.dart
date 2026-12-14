@@ -21,7 +21,6 @@ import 'package:agroplan/ui/perawatan/view_models/panen_provider.dart';
 import 'package:agroplan/ui/perawatan/view_models/perawatan_provider.dart';
 import 'package:agroplan/ui/profil/widgets/profil_screen.dart';
 
-/// Shell navigasi utama aplikasi AgroPlan yang membungkus 5 tab utama.
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
 
@@ -35,8 +34,6 @@ class _MainShellState extends State<MainShell> {
   @override
   void initState() {
     super.initState();
-    // Muat data pengguna aktif dari API setelah sesi autentikasi tersedia,
-    // lalu tangani navigasi notifikasi FCM tertunda (kondisi terminated).
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final auth = context.read<AuthProvider>();
@@ -59,7 +56,6 @@ class _MainShellState extends State<MainShell> {
     });
   }
 
-  // Daftar layar untuk masing-masing tab
   final List<Widget> _screens = const [
     HomeScreen(),
     DaftarLahanScreen(),
@@ -68,7 +64,6 @@ class _MainShellState extends State<MainShell> {
     ProfilScreen(),
   ];
 
-  // Definisi item navigasi
   static const List<FloatingNavItem> _navItems = [
     FloatingNavItem(
       icon: Icons.home_outlined,
@@ -105,7 +100,6 @@ class _MainShellState extends State<MainShell> {
         index: _currentIndex,
         children: _screens,
       ),
-      // Sembunyikan bottom nav bawaan; gunakan floating nav via bottomNavigationBar
       bottomNavigationBar: FloatingNavBar(
         currentIndex: _currentIndex,
         items: _navItems,

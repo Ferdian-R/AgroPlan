@@ -3,14 +3,12 @@ import 'package:http/http.dart' as http;
 import 'package:agroplan/config/api_config.dart';
 import 'package:agroplan/data/services/api_service.dart';
 
-/// Respons yang sudah diurai untuk digunakan oleh ViewModel autentikasi.
 class AuthResponse {
   AuthResponse(this.statusCode, this.body);
   final int statusCode;
   final dynamic body;
 }
 
-/// Permintaan autentikasi ke REST API AgroPlan (Email/OTP, Google, Reset Password).
 class AuthRepository {
   AuthRepository({ApiService? service})
     : _service = service ?? const ApiService();
@@ -134,7 +132,6 @@ class AuthRepository {
     return AuthResponse(response.statusCode, _decodeBody(response));
   }
 
-  /// Mengambil profil pengguna terautentikasi dari GET /api/auth/me
   Future<AuthResponse> getProfile() async {
     final response = await _service
         .get(Uri.parse(ApiConfig.authMe))
@@ -142,7 +139,6 @@ class AuthRepository {
     return AuthResponse(response.statusCode, _decodeBody(response));
   }
 
-  /// Memperbarui nama dan nomor telepon pengguna aktif (PUT /api/auth/profile)
   Future<AuthResponse> updateProfile({
     required String nama,
     String? nomorHp,
@@ -161,7 +157,6 @@ class AuthRepository {
     return AuthResponse(response.statusCode, _decodeBody(response));
   }
 
-  /// Mengganti kata sandi akun aktif (PUT /api/auth/change-password)
   Future<AuthResponse> changePassword({
     required String currentPassword,
     required String newPassword,
@@ -179,7 +174,6 @@ class AuthRepository {
     return AuthResponse(response.statusCode, _decodeBody(response));
   }
 
-  /// Menghapus akun aktif secara permanen (DELETE /api/auth/account)
   Future<AuthResponse> deleteAccount({
     String? password,
     String? confirm,

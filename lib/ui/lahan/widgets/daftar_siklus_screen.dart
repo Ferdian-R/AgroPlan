@@ -11,8 +11,6 @@ import 'package:agroplan/ui/perawatan/widgets/jadwal_list_screen.dart';
 import 'package:agroplan/ui/perawatan/widgets/tambah_panen_screen.dart';
 import 'package:agroplan/ui/lahan/widgets/tambah_siklus_screen.dart';
 
-/// Layar Daftar Seluruh Siklus Tanam (Modul 1: FR-05).
-/// Menampilkan siklus aktif dan riwayat siklus tanam di semua lahan.
 class DaftarSiklusScreen extends StatelessWidget {
   final int? highlightedSiklusId;
 
@@ -127,7 +125,7 @@ class DaftarSiklusScreen extends StatelessWidget {
         AppSpacing.screenPadding,
         AppSpacing.p16,
         AppSpacing.screenPadding,
-        100, // Ruang untuk FAB
+        100,
       ),
       itemCount: list.length,
       separatorBuilder: (context, index) => const SizedBox(height: AppSpacing.p12),
@@ -167,7 +165,6 @@ class DaftarSiklusScreen extends StatelessWidget {
         child: InkWell(
           borderRadius: AppSpacing.roundedCard,
           onTap: () {
-            // Aksi melihat jadwal perawatan terkait siklus ini (FR-14)
             Navigator.push(
               context,
               MaterialPageRoute(

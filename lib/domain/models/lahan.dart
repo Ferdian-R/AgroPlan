@@ -1,13 +1,10 @@
-/// Model entitas Lahan sesuai PRD AgroPlan Bagian 2.5 Data Requirements.
-/// Digunakan sebagai entitas acuan utama untuk siklus tanam, laporan kondisi,
-/// jadwal perawatan, dan estimasi panen.
 class Lahan {
   final int idLahan;
   final String namaLahan;
-  final double luasLahan; // Luas dalam hektar (ha)
-  final String komoditasUtama; // misal: Padi, Jagung
-  final String? lokasi; // misal: "Kab. Padang" (dari tampilan Figma)
-  final String? fotoUrl; // Path lokal atau URL gambar lahan
+  final double luasLahan;
+  final String komoditasUtama;
+  final String? lokasi;
+  final String? fotoUrl;
   final DateTime? tanggalDibuat;
   final DateTime? tanggalDiubah;
 
@@ -22,15 +19,12 @@ class Lahan {
     this.tanggalDiubah,
   });
 
-  /// Format luas lahan dalam gaya Indonesia, contoh: "0,5 ha"
   String get luasFormatted {
     final str = luasLahan.toString().replaceAll('.', ',');
-    // Hilangkan ,0 jika integer
     final cleanStr = str.endsWith(',0') ? str.substring(0, str.length - 2) : str;
     return '$cleanStr ha';
   }
 
-  /// Format teks untuk StatusChip di kartu lahan, contoh: "0,5 ha • Padi"
   String get chipText {
     if (komoditasUtama.isEmpty || komoditasUtama == 'Belum Ditanami') {
       return luasFormatted;
@@ -38,7 +32,6 @@ class Lahan {
     return '$luasFormatted • $komoditasUtama';
   }
 
-  /// Konversi dari JSON response REST API backend MySQL
   factory Lahan.fromJson(Map<String, dynamic> json) {
     return Lahan(
       idLahan: json['id_lahan'] is int
@@ -60,7 +53,6 @@ class Lahan {
     );
   }
 
-  /// Serialisasi ke format JSON untuk request body REST API
   Map<String, dynamic> toJson() {
     return {
       'id_lahan': idLahan,

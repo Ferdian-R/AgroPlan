@@ -7,8 +7,6 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 
-/// Menyimpan foto lahan/laporan dari server ke penyimpanan lokal perangkat
-/// agar tetap tampil saat pengguna berada dalam mode offline.
 class PhotoCacheService {
   PhotoCacheService({
     Future<Directory> Function()? directoryProvider,
@@ -27,7 +25,6 @@ class PhotoCacheService {
   Directory? _cachedRootDir;
   bool _storageUnavailable = false;
 
-  /// Mengatur cakupan akun aktif agar cache foto terpisah per akun/server.
   void setAccount(String? account) {
     final next = (account == null || account.isEmpty) ? 'default' : account;
     if (_account == next) return;
@@ -36,7 +33,6 @@ class PhotoCacheService {
     _inFlight.clear();
   }
 
-  /// Mengembalikan file lokal secara sinkron jika sudah ada di memori atau disk yang telah diinisialisasi.
   File? getCachedFileSync(String url) {
     if (kIsWeb || !_isRemoteUrl(url)) return null;
     final key = _cacheKey(url);
@@ -54,7 +50,6 @@ class PhotoCacheService {
     return null;
   }
 
-  /// Mengambil file dari cache disk atau mengunduh dari server jika tersedia.
   Future<File?> getOrFetch(String url) async {
     if (kIsWeb || !_isRemoteUrl(url)) return null;
     final existing = await getCachedFile(url);
@@ -62,7 +57,6 @@ class PhotoCacheService {
     return fetchAndCache(url);
   }
 
-  /// Membaca file cache dari disk jika tersedia.
   Future<File?> getCachedFile(String url) async {
     if (kIsWeb || !_isRemoteUrl(url)) return null;
     final key = _cacheKey(url);
@@ -78,7 +72,6 @@ class PhotoCacheService {
     return null;
   }
 
-  /// Mengunduh foto dari server dengan header otorisasi dan menyimpannya ke disk.
   Future<File?> fetchAndCache(String url) async {
     if (kIsWeb || !_isRemoteUrl(url) || _storageUnavailable) return null;
     final key = _cacheKey(url);
@@ -97,7 +90,6 @@ class PhotoCacheService {
     }
   }
 
-  /// Mengunduh terlebih dahulu daftar URL foto agar siap diakses saat offline.
   Future<void> prefetchUrls(Iterable<String?> urls) async {
     if (kIsWeb || _storageUnavailable) return;
     final targets = urls
@@ -120,7 +112,6 @@ class PhotoCacheService {
     }
   }
 
-  /// Apakah penyimpanan lokal tersedia (false di widget test tanpa channel).
   bool get isStorageUnavailable => _storageUnavailable;
 
   Future<File?> _downloadAndPersist(String account, String key, String url) async {
@@ -171,7 +162,6 @@ class PhotoCacheService {
   static bool _isRemoteUrl(String url) =>
       url.startsWith('http://') || url.startsWith('https://');
 
-  /// Hash deterministik 128-bit berbasis FNV-1a tanpa dependensi eksternal.
   static String _stableHexHash(String input) {
     final bytes = utf8.encode(input);
     var h1 = 0x811c9dc5;

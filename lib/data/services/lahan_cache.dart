@@ -4,7 +4,6 @@ import 'package:agroplan/domain/models/lahan.dart';
 import 'package:flutter/foundation.dart';
 import 'package:sqflite/sqflite.dart';
 
-/// Cache is separated by server URL and authenticated account ID.
 abstract class LahanCache {
   Future<List<Lahan>?> read(String account);
   Future<void> write(String account, List<Lahan> lahan);

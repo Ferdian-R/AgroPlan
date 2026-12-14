@@ -9,7 +9,6 @@ import 'package:agroplan/domain/models/jadwal_perawatan.dart';
 import 'package:agroplan/domain/models/lahan.dart';
 import 'package:agroplan/data/referensi_komoditas.dart';
 
-/// Akses jaringan jadwal. Operasi latar belakang mempertahankan perilaku lama.
 class PerawatanRepository extends ChangeNotifier {
   PerawatanRepository({ApiService? service})
     : _service = service ?? const ApiService();
@@ -56,20 +55,12 @@ class PerawatanRepository extends ChangeNotifier {
       _jadwalList.add(jadwal);
     }
 
-    // Urutkan jadwal berdasarkan tanggal
     _jadwalList.sort(
       (a, b) => a.tanggalPelaksanaan.compareTo(b.tanggalPelaksanaan),
     );
     notifyListeners();
   }
 
-  // ─────────── FR-13: Penyesuaian Jadwal Saat Tanggal Tanam Berubah ───────────
-
-  /// Menyesuaikan tanggal jadwal perawatan saat tanggal tanam berubah (FR-13 & PRD 2.5.3).
-  /// - Jadwal berstatus [StatusPelaksanaan.belum] dihitung ulang:
-  ///   `tanggalPelaksanaan = tanggalTanamBaru + Duration(days: hstPengingat)`
-  /// - Jadwal berstatus [StatusPelaksanaan.selesai] tetap sebagai riwayat.
-  /// - Jadwal otomatis yang ditunda kembali ke Belum mengikuti tanggal tanam baru.
   void sesuaikanTanggalTanam({
     required int idLahan,
     required DateTime tanggalTanamBaru,
@@ -101,9 +92,6 @@ class PerawatanRepository extends ChangeNotifier {
     notifyListeners();
   }
 
-  // ─────────── CRUD Manual ───────────
-
-  /// Tambah jadwal perawatan manual dan sinkronisasi ke REST API
   void tambahJadwal(JadwalPerawatan jadwal) {
     _idCounter++;
     final withId = jadwal.copyWith(id: _idCounter);
@@ -113,11 +101,9 @@ class PerawatanRepository extends ChangeNotifier {
     );
     notifyListeners();
 
-    // Sinkronisasi ke REST API di background
     tambah(withId);
   }
 
-  /// Update jadwal (edit data)
   void updateJadwal(JadwalPerawatan jadwalBaru) {
     final index = _jadwalList.indexWhere((j) => j.id == jadwalBaru.id);
     if (index != -1) {
@@ -129,7 +115,6 @@ class PerawatanRepository extends ChangeNotifier {
     }
   }
 
-  /// Hapus jadwal berdasarkan ID dan sinkronisasi ke API
   void hapusJadwal(int id) {
     _jadwalList.removeWhere((j) => j.id == id);
     notifyListeners();
@@ -137,9 +122,6 @@ class PerawatanRepository extends ChangeNotifier {
     hapus(id);
   }
 
-  // ─────────── FR-15: Update Status Pelaksanaan ───────────
-
-  /// Ubah status menjadi Selesai dan sinkronisasi ke API
   void tandaiSelesai(int id) {
     final index = _jadwalList.indexWhere((j) => j.id == id);
     if (index != -1) {
@@ -152,7 +134,6 @@ class PerawatanRepository extends ChangeNotifier {
     }
   }
 
-  /// Ubah status menjadi Ditunda dengan tanggal baru dan sinkronisasi ke API
   void tandaiDitunda(int id, DateTime tanggalBaru) {
     final index = _jadwalList.indexWhere((j) => j.id == id);
     if (index != -1) {
@@ -167,7 +148,6 @@ class PerawatanRepository extends ChangeNotifier {
     }
   }
 
-  /// Kembalikan status ke Belum (reset)
   void tandaiBelum(int id) {
     final index = _jadwalList.indexWhere((j) => j.id == id);
     if (index != -1) {

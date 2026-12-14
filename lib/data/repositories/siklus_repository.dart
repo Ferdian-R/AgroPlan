@@ -1,6 +1,5 @@
 import 'package:agroplan/domain/models/siklus_tanam.dart';
 
-/// Abstraksi repository untuk entitas Siklus Tanam (Modul 1: FR-05).
 abstract class SiklusRepository {
   Future<List<SiklusTanam>> getDaftarSiklus();
   Future<List<SiklusTanam>> getSiklusByLahan(int idLahan);
@@ -11,7 +10,6 @@ abstract class SiklusRepository {
   Future<bool> updateTanggalTanam(int idSiklus, DateTime tanggalBaru);
 }
 
-/// Implementasi in-memory / mock repository untuk Siklus Tanam.
 class MockSiklusRepository implements SiklusRepository {
   final List<SiklusTanam> _mockSiklus = [
     SiklusTanam(
@@ -66,7 +64,6 @@ class MockSiklusRepository implements SiklusRepository {
   @override
   Future<bool> tambahSiklus(SiklusTanam siklus) async {
     await Future.delayed(const Duration(milliseconds: 250));
-    // 1 Lahan dapat memiliki lebih dari satu siklus tanam aktif (multi-komoditas / tumpang sari)
     _mockSiklus.insert(0, siklus);
     return true;
   }

@@ -77,7 +77,6 @@ class _TambahLaporanScreenState extends State<TambahLaporanScreen> {
     super.dispose();
   }
 
-  // 1. INPUT / EVENT: Pemilihan Foto (Kamera, Galeri, atau Sampel)
   Future<void> _pilihSumberFoto() async {
     showModalBottomSheet<void>(
       context: context,
@@ -160,11 +159,9 @@ class _TambahLaporanScreenState extends State<TambahLaporanScreen> {
     }
   }
 
-  // 3. VALIDATION & 2. STATE: Submit Form & Simpan ke Provider
   Future<void> _submitForm() async {
     setState(() => _autoValidate = true);
 
-    // Validasi form (Lahan, Jenis Kondisi, Catatan >= 5 karakter)
     if (!_formKey.currentState!.validate()) return;
 
     setState(() => _isLoading = true);
@@ -191,11 +188,9 @@ class _TambahLaporanScreenState extends State<TambahLaporanScreen> {
     setState(() => _isLoading = false);
 
     if (success) {
-      // 4. FEEDBACK: Dialog Sukses (Papan Laporan Centang Hijau)
       final openQueue = await _tampilkanDialogSukses(laporanBaru);
 
       if (!mounted) return;
-      // 5. NAVIGATION / RESULT: Pop kembali dan mengembalikan objek laporan baru
       final navigator = Navigator.of(context);
       navigator.pop(laporanBaru);
       if (openQueue) {
@@ -205,7 +200,6 @@ class _TambahLaporanScreenState extends State<TambahLaporanScreen> {
         );
       }
     } else if (_fotoPath != null && _fotoPath!.isNotEmpty) {
-      // PRD User Flow 7a: Gagal unggah foto -> tawarkan Coba Lagi atau Simpan Tanpa Foto
       final aksi = await showDialog<String>(
         context: context,
         builder: (ctx) => AlertDialog(
@@ -248,7 +242,6 @@ class _TambahLaporanScreenState extends State<TambahLaporanScreen> {
     }
   }
 
-  // ─── 4. FEEDBACK: Modal Dialog Sukses Penyimpanan Laporan ───
   Future<bool> _tampilkanDialogSukses(LaporanKondisi laporan) async {
     final isEdit = widget.laporanToEdit != null;
     final savedOffline = !isEdit && context.read<LaporanProvider>().lastSavedOffline;
@@ -296,7 +289,6 @@ class _TambahLaporanScreenState extends State<TambahLaporanScreen> {
                 style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
               ),
               const SizedBox(height: 16),
-              // Ringkasan Data Laporan
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(12),
@@ -377,7 +369,6 @@ class _TambahLaporanScreenState extends State<TambahLaporanScreen> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            // Preview & Input Foto Bukti
             Center(
               child: GestureDetector(
                 onTap: _pilihSumberFoto,
@@ -436,7 +427,6 @@ class _TambahLaporanScreenState extends State<TambahLaporanScreen> {
             ),
             const SizedBox(height: 16),
 
-            // Kartu Input Data
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
@@ -447,7 +437,6 @@ class _TambahLaporanScreenState extends State<TambahLaporanScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // 1. Pilih Lahan
                   const Text('Lahan Pertanian *', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
                   const SizedBox(height: 8),
                   DropdownButtonFormField<int>(
@@ -493,7 +482,6 @@ class _TambahLaporanScreenState extends State<TambahLaporanScreen> {
                   ),
                   const SizedBox(height: 16),
 
-                  // 2. Jenis Kondisi
                   const Text('Jenis Kondisi Tanaman *', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
                   const SizedBox(height: 8),
                   DropdownButtonFormField<String>(
@@ -509,11 +497,9 @@ class _TambahLaporanScreenState extends State<TambahLaporanScreen> {
                   ),
                   const SizedBox(height: 16),
 
-                  // 3. Catatan Observasi
                   const Text('Catatan Observasi Lapangan *', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
                   const SizedBox(height: 6),
 
-                  // Kotak Saran Dinamis Berdasarkan Kondisi Terpilih
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -598,7 +584,6 @@ class _TambahLaporanScreenState extends State<TambahLaporanScreen> {
                   ),
                   const SizedBox(height: 24),
 
-                  // Tombol Submit
                   SizedBox(
                     width: double.infinity,
                     height: 48,

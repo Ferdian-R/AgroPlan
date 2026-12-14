@@ -63,7 +63,6 @@ void main() {
       await cache.prefetchUrls([url]);
       expect(fetchCount, 1);
 
-      // Simulasikan restart memori & mode offline
       online = false;
       final coldCache = PhotoCacheService(
         directoryProvider: () async => dir,
@@ -74,7 +73,6 @@ void main() {
       expect(cachedFile, isNotNull);
       expect(await cachedFile!.readAsBytes(), _valid1x1Png);
 
-      // Akun lain tidak boleh membaca cache akun sebelumnya
       coldCache.setAccount('${ApiConfig.baseUrl}|2');
       expect(await coldCache.getCachedFile(url), isNull);
     } finally {
@@ -177,7 +175,6 @@ void main() {
       ApiService.setToken('token-uji');
       await manager.activate('${ApiConfig.baseUrl}|1');
 
-      // Saat offline: tersimpan lokal dan ditandai lastSavedOffline = true
       final laporan = LaporanKondisi(
         id: 0,
         idLahan: 1,
@@ -204,7 +201,6 @@ void main() {
       await perawatanProvider.ubahStatusServer(10, 'Selesai');
       expect(perawatanProvider.lastSavedOffline, isTrue);
 
-      // Saat online: langsung terkirim dan lastSavedOffline = false
       online = true;
       expect(await laporanProvider.tambahLaporan(laporan), isTrue);
       expect(laporanProvider.lastSavedOffline, isFalse);
@@ -336,13 +332,11 @@ void main() {
     ApiService.onUnauthorized = () => triggered++;
     try {
       ApiService.setToken('token-aktif');
-      // Endpoint password/login tidak boleh memicu force-logout
       ApiService.checkUnauthorized(401, Uri.parse(ApiConfig.authLogin), 'token-aktif');
       ApiService.checkUnauthorized(401, Uri.parse(ApiConfig.authChangePassword), 'token-aktif');
       ApiService.checkUnauthorized(401, Uri.parse(ApiConfig.authDeleteAccount), 'token-aktif');
       expect(triggered, 0);
 
-      // Endpoint data terproteksi harus memicu handler 401 global
       ApiService.checkUnauthorized(401, Uri.parse(ApiConfig.lahan), 'token-aktif');
       expect(triggered, 1);
     } finally {

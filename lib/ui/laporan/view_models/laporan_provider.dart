@@ -6,8 +6,6 @@ import 'package:agroplan/data/services/offline_manager.dart';
 import 'package:agroplan/data/services/photo_cache_service.dart';
 import 'dart:convert';
 
-/// Provider pengelola state Laporan Kondisi Lahan
-
 class LaporanProvider extends ChangeNotifier {
   final LaporanRepository _repository;
   final OfflineManager? offline;
@@ -75,7 +73,7 @@ class LaporanProvider extends ChangeNotifier {
             : -(row['local_id'] as int);
         data['foto_url'] = row['photo_path'];
         local.add(LaporanKondisi.fromJson(data));
-      } catch (_) { /* Data rusak tidak boleh menghentikan daftar server. */ }
+      } catch (_) {   }
     }
     return [...local, ..._laporanList];
   }
@@ -91,15 +89,12 @@ class LaporanProvider extends ChangeNotifier {
   bool get lastSavedOffline => _lastSavedOffline;
   String? get errorMessage => _errorMessage;
 
-  /// Jumlah laporan dengan kondisi bermasalah
   int get jumlahBermasalah =>
       _laporanList.where((item) => item.isBermasalah).length;
 
-  /// Jumlah laporan yang melampirkan foto bukti
   int get jumlahDenganFoto =>
       _laporanList.where((item) => item.hasFoto).length;
 
-  /// Filter daftar laporan berdasarkan jenis kondisi dan opsional siklus tanam (FR-09)
   List<LaporanKondisi> filterByJenisKondisi(String jenis, {int? idSiklus}) {
     Iterable<LaporanKondisi> items = laporanList;
     if (idSiklus != null) {
@@ -111,7 +106,6 @@ class LaporanProvider extends ChangeNotifier {
         .toList();
   }
 
-  /// Memuat riwayat laporan kondisi dari repository
   Future<void> loadDaftarLaporan() async {
     final generation = _generation;
     _isLoading = true;
@@ -133,7 +127,6 @@ class LaporanProvider extends ChangeNotifier {
     }
   }
 
-  /// Menambahkan laporan kondisi baru 
   Future<bool> tambahLaporan(LaporanKondisi laporan) async {
     _isLoading = true;
     _lastSavedOffline = false;
@@ -171,7 +164,6 @@ class LaporanProvider extends ChangeNotifier {
     }
   }
 
-  /// Memperbarui laporan kondisi yang ada 
   Future<bool> updateLaporan(LaporanKondisi laporan) async {
     _isLoading = true;
     _notify();
@@ -190,7 +182,6 @@ class LaporanProvider extends ChangeNotifier {
     }
   }
 
-  /// Menghapus laporan kondisi (FR-11)
   Future<bool> hapusLaporan(int id) async {
     _isLoading = true;
     _notify();
@@ -210,7 +201,6 @@ class LaporanProvider extends ChangeNotifier {
     }
   }
 
-  /// Mendapatkan riwayat laporan untuk satu lahan spesifik
   List<LaporanKondisi> getLaporanByLahan(int idLahan) {
     return _laporanList.where((item) => item.idLahan == idLahan).toList();
   }

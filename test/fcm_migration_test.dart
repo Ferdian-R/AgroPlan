@@ -19,7 +19,6 @@ import 'package:agroplan/ui/laporan/widgets/tambah_laporan_screen.dart';
 import 'package:agroplan/ui/perawatan/view_models/perawatan_provider.dart';
 import 'package:agroplan/ui/perawatan/widgets/jadwal_list_screen.dart';
 
-/// AuthProvider uji untuk mensimulasikan akun login & pergantian akun.
 class _FakeAuthProvider extends AuthProvider {
   bool loggedIn;
   int? uid;
@@ -114,12 +113,10 @@ void main() {
         }),
       );
 
-      // 1. Perangkat mendapat FID awal via onRegistered
       await FcmService.simulateFidRegisteredForTesting('fid-initial-111');
       expect(FcmService.currentFid, equals('fid-initial-111'));
-      expect(requests, isEmpty); // Belum ada user login
+      expect(requests, isEmpty);
 
-      // 2. Pengguna 1 login -> FID tersinkron ke backend dengan JWT Bearer token
       final synced = await FcmService.syncDeviceForUser(1);
       expect(synced, isTrue);
       expect(requests.length, equals(1));
@@ -127,7 +124,6 @@ void main() {
       expect(requests.last.auth, equals('Bearer jwt-test-token'));
       expect(requests.last.body['fid'], equals('fid-initial-111'));
 
-      // 3. FID berubah -> FID lama di-unregister, FID baru didaftarkan
       await FcmService.simulateFidRegisteredForTesting('fid-rotated-222');
       expect(FcmService.currentFid, equals('fid-rotated-222'));
       expect(requests.length, equals(3));
@@ -136,7 +132,6 @@ void main() {
       expect(requests[2].path, endsWith('/notifikasi/register-device'));
       expect(requests[2].body['fid'], equals('fid-rotated-222'));
 
-      // 4. Logout -> FID dinonaktifkan untuk akun 1
       await FcmService.unregisterDeviceOnLogout(
         authHeadersOverride: ApiService.authorizationHeaders,
       );
@@ -144,7 +139,6 @@ void main() {
       expect(requests.last.path, endsWith('/notifikasi/unregister-device'));
       expect(requests.last.body['fid'], equals('fid-rotated-222'));
 
-      // 5. Login akun berbeda (pengguna 2) -> FID terhubung ke akun baru
       await FcmService.syncDeviceForUser(2);
       expect(requests.last.path, endsWith('/notifikasi/register-device'));
       expect(FcmService.activeUserId, equals(2));
@@ -224,7 +218,6 @@ void main() {
           receivedAt: DateTime.now(),
         );
 
-        // Kirim 2 kali pesan identik -> hanya 1 yang masuk & ditampilkan
         FcmService.handleIncomingForegroundMessage(msg);
         FcmService.handleIncomingForegroundMessage(msg);
         await tester.pump();
@@ -234,7 +227,6 @@ void main() {
         expect(find.text('Pengingat Rencana Tanam: Padi'), findsOneWidget);
         expect(find.text('Buka'), findsOneWidget);
 
-        // Tekan tombol Buka -> arahkan ke DaftarSiklusScreen
         await tester.tap(find.text('Buka'));
         await tester.pumpAndSettle();
         expect(find.byType(DaftarSiklusScreen), findsOneWidget);
@@ -260,14 +252,12 @@ void main() {
 
         final opened1 = FcmService.handleOpenedNotificationMessage(condMsg);
         expect(opened1, isTrue);
-        // Cegah navigasi ganda pada tap berulang untuk pesan sama
         final openedDup = FcmService.handleOpenedNotificationMessage(condMsg);
         expect(openedDup, isFalse);
 
         await tester.pumpAndSettle();
         expect(find.byType(TambahLaporanScreen), findsOneWidget);
 
-        // Navigasi maintenance
         final maintMsg = PushNotificationMessage(
           messageId: 'bg-maint-1',
           type: PushNotificationType.maintenance,
@@ -306,17 +296,14 @@ void main() {
 
         FcmService.setPendingNotificationForTesting(terminatedMsg);
 
-        // Belum login -> pending dipertahankan, belum navigasi
         expect(FcmService.consumePendingNavigation(), isFalse);
         expect(FcmService.pendingNavigationMessage, isNotNull);
 
-        // Login sebagai akun 1 (bukan pemilik notifikasi) -> navigasi ditolak
         auth.setUser(1, loggedIn: true);
         expect(FcmService.consumePendingNavigation(), isFalse);
         await tester.pumpAndSettle();
         expect(find.byType(DaftarSiklusScreen), findsNothing);
 
-        // Login sebagai akun 2 (pemilik sah) -> navigasi berhasil
         auth.setUser(2, loggedIn: true);
         expect(FcmService.consumePendingNavigation(), isTrue);
         await tester.pumpAndSettle();

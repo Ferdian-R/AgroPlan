@@ -5,12 +5,9 @@ import 'package:agroplan/domain/models/riwayat_panen.dart';
 import 'package:agroplan/config/api_config.dart';
 import 'package:agroplan/data/repositories/panen_repository.dart';
 
-/// Implementasi PanenRepository menggunakan REST API backend MySQL
-/// dengan penanganan kegagalan melalui error kepada pengguna.
 class ApiPanenRepository implements PanenRepository {
   ApiPanenRepository({ApiService? service}) : _service = service ?? const ApiService();
   final ApiService _service;
-
 
   @override
   Future<List<RiwayatPanen>> getRiwayatPanen() async {

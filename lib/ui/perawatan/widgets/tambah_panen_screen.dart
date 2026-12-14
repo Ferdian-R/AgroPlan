@@ -15,12 +15,6 @@ import 'package:agroplan/ui/core/widgets/offline_info_dialog.dart';
 import 'package:agroplan/ui/core/widgets/offline_queue_dialog.dart';
 import 'package:agroplan/ui/core/widgets/primary_button.dart';
 
-/// Layar Pencatatan Hasil Panen (Modul 3: FR-17 & FR-18).
-///
-/// Logika & Aturan:
-/// - Pengguna mencatat hasil panen aktual (ton) untuk siklus tanam yang sedang aktif.
-/// - Data divalidasi: tanggal panen tidak boleh sebelum tanggal tanam, jumlah > 0.
-/// - Menyimpan data panen akan mengubah status siklus tanam menjadi 'Selesai' (FR-18).
 class TambahPanenScreen extends StatefulWidget {
   final int? initialLahanId;
   final int? initialSiklusId;
@@ -38,11 +32,9 @@ class TambahPanenScreen extends StatefulWidget {
 class _TambahPanenScreenState extends State<TambahPanenScreen> {
   final _formKey = GlobalKey<FormState>();
 
-  // Controllers
   final _jumlahHasilController = TextEditingController();
   final _catatanController = TextEditingController();
 
-  // State
   SiklusTanam? _selectedSiklus;
   Lahan? _selectedLahan;
   DateTime? _tanggalPanen = DateTime.now();
@@ -103,7 +95,6 @@ class _TambahPanenScreenState extends State<TambahPanenScreen> {
     super.dispose();
   }
 
-  /// Menghitung estimasi hasil panen otomatis berdasarkan luas dan komoditas (null jika tidak tersedia)
   double? _hitungEstimasiPanen() {
     return PanenProvider.estimasiPanen(
       _selectedSiklus?.komoditas,
@@ -123,7 +114,7 @@ class _TambahPanenScreenState extends State<TambahPanenScreen> {
     final picked = await showDatePicker(
       context: context,
       initialDate: safeInitial,
-      firstDate: tanggalTanam, // PRD: Tanggal panen tidak boleh sebelum tanggal tanam
+      firstDate: tanggalTanam,
       lastDate: now.add(const Duration(days: 30)),
       helpText: 'Pilih Tanggal Panen',
       builder: (context, child) {
@@ -163,7 +154,6 @@ class _TambahPanenScreenState extends State<TambahPanenScreen> {
       return;
     }
 
-    // Validasi aturan PRD: Tanggal panen tidak boleh sebelum tanggal tanam (aktual atau rencana)
     final tanggalAcuan = _tanggalAcuanTanam!;
     final acuanDateOnly = DateTime(tanggalAcuan.year, tanggalAcuan.month, tanggalAcuan.day);
     final panenDateOnly = DateTime(_tanggalPanen!.year, _tanggalPanen!.month, _tanggalPanen!.day);
@@ -192,7 +182,6 @@ class _TambahPanenScreenState extends State<TambahPanenScreen> {
       return;
     }
 
-    // Dialog Konfirmasi Penyelesaian Siklus (FR-18)
     final konfirmasi = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -328,7 +317,6 @@ class _TambahPanenScreenState extends State<TambahPanenScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // Banner panduan
                     Container(
                       padding: const EdgeInsets.all(AppSpacing.p14),
                       decoration: BoxDecoration(
@@ -354,7 +342,6 @@ class _TambahPanenScreenState extends State<TambahPanenScreen> {
                     ),
                     const SizedBox(height: AppSpacing.p20),
 
-                    // Pilih Siklus Tanam Aktif
                     _buildLabel('Pilih Siklus Tanam Aktif *'),
                     const SizedBox(height: AppSpacing.p8),
                     DropdownButtonFormField<SiklusTanam>(
@@ -389,12 +376,10 @@ class _TambahPanenScreenState extends State<TambahPanenScreen> {
                     ),
                     const SizedBox(height: AppSpacing.p16),
 
-                    // Kartu Info Proyeksi Estimasi
                     if (_selectedSiklus != null) _buildEstimasiInfoCard(),
 
                     const SizedBox(height: AppSpacing.p16),
 
-                    // Field: Tanggal Panen
                     _buildLabel('Tanggal Panen *'),
                     const SizedBox(height: AppSpacing.p8),
                     GestureDetector(
@@ -420,7 +405,6 @@ class _TambahPanenScreenState extends State<TambahPanenScreen> {
                     ),
                     const SizedBox(height: AppSpacing.p16),
 
-                    // Field: Jumlah Hasil Panen (ton)
                     _buildLabel('Hasil Panen Aktual (ton) *'),
                     const SizedBox(height: AppSpacing.p8),
                     TextFormField(
@@ -439,7 +423,6 @@ class _TambahPanenScreenState extends State<TambahPanenScreen> {
                     ),
                     const SizedBox(height: AppSpacing.p16),
 
-                    // Field: Catatan Panen
                     _buildLabel('Catatan Panen (Opsional)'),
                     const SizedBox(height: AppSpacing.p8),
                     TextFormField(
@@ -452,7 +435,6 @@ class _TambahPanenScreenState extends State<TambahPanenScreen> {
                     ),
                     const SizedBox(height: AppSpacing.p28),
 
-                    // Tombol Submit
                     PrimaryButton(
                       text: 'Simpan & Selesaikan Siklus',
                       isLoading: _isLoading,

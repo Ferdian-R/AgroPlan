@@ -38,7 +38,6 @@ void main() {
     });
 
     test('PanenProvider.catatPanen otomatis mengubah status siklus tanam menjadi Selesai (FR-18)', () async {
-      // Pastikan ada siklus aktif id = 1
       final siklusAwal = siklusProvider.getSiklusById(1);
       expect(siklusAwal, isNotNull);
       expect(siklusAwal!.isBerjalan, isTrue);
@@ -57,17 +56,14 @@ void main() {
         tanggalDibuat: DateTime.now(),
       );
 
-      // Simpan panen dengan integrasi siklusProvider
       final success = await panenProvider.catatPanen(
         panen: panenBaru,
         selesaikanSiklus: siklusProvider.selesaikanSiklus,
       );
 
       expect(success, isTrue);
-      // Data panen bertambah
       expect(panenProvider.riwayatList.any((p) => p.idSiklus == 1), isTrue);
 
-      // Status siklus tanam terkait harus otomatis menjadi 'Selesai' (FR-18)
       final siklusAkhir = siklusProvider.getSiklusById(1);
       expect(siklusAkhir!.isBerjalan, isFalse);
       expect(siklusAkhir.statusSiklus, equals('Selesai'));

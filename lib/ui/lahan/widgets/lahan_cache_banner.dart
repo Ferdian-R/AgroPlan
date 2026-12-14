@@ -5,8 +5,6 @@ import 'package:agroplan/ui/lahan/view_models/lahan_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-/// Pengamat status cache lahan: tidak menampilkan banner di atas layar,
-/// melainkan memicu pop-up informasi offline satu kali saat gagal memuat dari server.
 class LahanCacheBanner extends StatelessWidget {
   const LahanCacheBanner({super.key});
 

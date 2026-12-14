@@ -9,8 +9,6 @@ import 'package:agroplan/ui/core/theme/app_colors.dart';
 import 'package:agroplan/ui/core/theme/page_transitions.dart';
 import 'package:agroplan/ui/core/widgets/main_shell.dart';
 
-/// Layar Masuk (Login) AgroPlan dengan kartu putih/krem penuh ke bawah
-/// dan ilustrasi lanskap pertanian sesuai desain mockup.
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -24,7 +22,6 @@ class _LoginScreenState extends State<LoginScreen> {
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
 
-  // Warna lembar form putih/krem hangat sesuai mockup
   static const Color _cardBgColor = Color(0xFFFEF9F0);
 
   @override
@@ -34,7 +31,6 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  /// Validasi format email
   String? _validateEmail(String? value) {
     if (value == null || value.trim().isEmpty) {
       return 'Email wajib diisi';
@@ -46,7 +42,6 @@ class _LoginScreenState extends State<LoginScreen> {
     return null;
   }
 
-  /// Validasi kata sandi
   String? _validatePassword(String? value) {
     if (value == null || value.isEmpty) {
       return 'Kata sandi wajib diisi';
@@ -54,7 +49,6 @@ class _LoginScreenState extends State<LoginScreen> {
     return null;
   }
 
-  /// Proses masuk ke aplikasi
   Future<void> _handleLogin() async {
     FocusScope.of(context).unfocus();
     ScaffoldMessenger.of(context).clearSnackBars();
@@ -139,14 +133,12 @@ class _LoginScreenState extends State<LoginScreen> {
     final size = MediaQuery.of(context).size;
     final isLoading = context.watch<AuthProvider>().isLoading;
 
-    // Menghitung tinggi header agar lengkungan kartu pas di bawah ilustrasi
     final headerHeight = (size.width * (410 / 576)).clamp(180.0, 310.0);
 
     return Scaffold(
       backgroundColor: _cardBgColor,
       body: Stack(
         children: [
-          // 1. Gambar header ilustrasi di posisi paling atas
           Positioned(
             top: 0,
             left: 0,
@@ -166,17 +158,14 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ),
 
-          // 2. Formulir kartu yang membentang scrollable dan FULL sampai dasar layar
           Positioned.fill(
             child: SingleChildScrollView(
               physics: const ClampingScrollPhysics(),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // Ruang transparan agar ilustrasi header terlihat
                   SizedBox(height: headerHeight),
 
-                  // Kartu putih/krem yang memanjang 100% sampai bawah
                   Container(
                     width: double.infinity,
                     constraints: BoxConstraints(
@@ -200,7 +189,6 @@ class _LoginScreenState extends State<LoginScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          // Judul: "Selamat datang kembali"
                           Text(
                             'Selamat datang kembali',
                             style: GoogleFonts.plusJakartaSans(
@@ -212,7 +200,6 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                           const SizedBox(height: 6),
 
-                          // Subtitle
                           Text(
                             'Masuk untuk melanjutkan\npengelolaan lahan Anda.',
                             style: GoogleFonts.inter(
@@ -223,11 +210,9 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                           const SizedBox(height: 22),
 
-                          // Label Email
                           _buildFieldLabel('Email'),
                           const SizedBox(height: 8),
 
-                          // Input Email
                           TextFormField(
                             controller: _emailController,
                             keyboardType: TextInputType.emailAddress,
@@ -244,11 +229,9 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                           const SizedBox(height: 16),
 
-                          // Label Kata Sandi
                           _buildFieldLabel('Kata Sandi'),
                           const SizedBox(height: 8),
 
-                          // Input Kata Sandi
                           TextFormField(
                             controller: _passwordController,
                             obscureText: _obscurePassword,
@@ -279,7 +262,6 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                           const SizedBox(height: 10),
 
-                          // Link Lupa kata sandi?
                           Align(
                             alignment: Alignment.centerRight,
                             child: GestureDetector(
@@ -306,7 +288,6 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                           const SizedBox(height: 24),
 
-                          // Tombol Masuk ->
                           SizedBox(
                             width: double.infinity,
                             height: 52,
@@ -360,7 +341,6 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                           const SizedBox(height: 22),
 
-                          // Footer: "Belum punya akun? Daftar"
                           Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [

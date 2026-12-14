@@ -3,7 +3,7 @@ const fs = require('fs/promises');
 const path = require('path');
 
 const PHOTO_NAME_RE = /^[a-f0-9]{32}\.(jpg|png|webp)$/;
-const DEFAULT_GRACE_MS = 15 * 60 * 1000; // 15 menit agar upload aktif tidak ikut terhapus
+const DEFAULT_GRACE_MS = 15 * 60 * 1000;
 
 function extractPhotosFromJson(raw, targetSet) {
   if (!raw) return;
@@ -20,10 +20,6 @@ function extractPhotosFromJson(raw, targetSet) {
   } catch (_) {}
 }
 
-/**
- * Rekonsiliasi & pembersihan file foto yatim di folder uploads/ yang tidak lagi
- * direferensikan oleh tabel lahan, laporan_kondisi, maupun offline_operations.
- */
 async function reconcileOrphanPhotos({
   queryFn,
   uploadDir = path.resolve(process.env.AGROPLAN_UPLOAD_DIR || path.resolve(__dirname, '../uploads')),
@@ -68,7 +64,6 @@ async function reconcileOrphanPhotos({
       extractPhotosFromJson(row.result_json, referenced);
     }
   } catch (_) {
-    // Tabel offline_operations bersifat opsional pada instalasi lama sebelum migrasi 004.
   }
 
   const orphans = [];

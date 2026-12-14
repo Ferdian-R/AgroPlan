@@ -25,8 +25,6 @@ import 'package:agroplan/ui/lahan/view_models/siklus_provider.dart';
 import 'package:agroplan/data/services/fcm_service.dart';
 import 'package:agroplan/ui/core/theme/app_theme.dart';
 
-/// Root Widget aplikasi AgroPlan.
-/// Mengonfigurasi Provider, Tema, Rute Navigasi, serta Handler Sesi 401 Global.
 class AgroPlanApp extends StatefulWidget {
   final String initialRoute;
 
@@ -185,8 +183,6 @@ class _AgroPlanAppState extends State<AgroPlanApp> {
         debugShowCheckedModeBanner: false,
         theme: AppTheme.lightTheme,
         initialRoute: widget.initialRoute,
-        // Navigator default membentuk '/' dan '/login' sekaligus. Karena '/'
-        // adalah splash, timer tersembunyi dapat mengubah layar setelah masuk.
         onGenerateInitialRoutes: (name) {
           final builder = AppRoutes.routes[name];
           if (builder == null) return [AppRoutes.unknown(RouteSettings(name: name))];

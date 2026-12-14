@@ -6,7 +6,6 @@ import 'dart:convert';
 class OfflineQueueDialog extends StatelessWidget {
   const OfflineQueueDialog({super.key});
 
-  /// Mengubah kode status sinkronisasi lokal menjadi label yang mudah dipahami pengguna.
   static String? statusLabel(
     String? state, {
     String conflictMessage = 'Perlu perhatian: data server berubah',

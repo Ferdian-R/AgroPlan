@@ -11,13 +11,6 @@ import 'package:agroplan/data/services/offline_manager.dart';
 import 'package:agroplan/data/services/api_cache_service.dart';
 import 'dart:convert';
 
-/// Provider pengelola state Jadwal Perawatan & Estimasi Panen (Modul 3).
-///
-/// Mengelola:
-/// - Jadwal perawatan otomatis dari template komoditas (FR-13)
-/// - Jadwal perawatan manual yang ditambah pengguna
-/// - Status pelaksanaan: Belum / Selesai / Ditunda (FR-15)
-/// - Estimasi panen otomatis: Luas (ha) × Produktivitas (ton/ha) (FR-16)
 class PerawatanProvider extends ChangeNotifier {
   PerawatanProvider({
     PerawatanRepository? repository,
@@ -42,7 +35,6 @@ class PerawatanProvider extends ChangeNotifier {
   }
 
   final PerawatanRepository _repository;
-  // ─────────────── STATE ───────────────
   List<JadwalPerawatan> get _jadwalList {
     final items = _repository.jadwalList.toList();
     for (final row in offline?.rows ?? <Map<String, Object?>>[]) {
@@ -59,7 +51,7 @@ class PerawatanProvider extends ChangeNotifier {
         };
         items[index] = items[index].copyWith(status: status,
           tanggalDitunda: change['tanggal_ditunda'] == null ? null : DateTime.parse(change['tanggal_ditunda'] as String));
-      } catch (_) { /* Antrean rusak tetap tersimpan untuk pemeriksaan. */ }
+      } catch (_) {   }
     }
     return items;
   }
@@ -124,7 +116,6 @@ class PerawatanProvider extends ChangeNotifier {
     await loadJadwalDariApi();
   }
 
-  /// Memuat jadwal perawatan langsung dari REST API MySQL backend
   Future<void> loadJadwalDariApi({int? idLahan, int? idSiklus}) async {
     final generation = _generation;
     final syncedBeforeLoad = (offline?.rows ?? <Map<String, Object?>>[])
@@ -163,10 +154,6 @@ class PerawatanProvider extends ChangeNotifier {
     }
   }
 
-  // ─────────── FR-13: Generate Jadwal Otomatis dari Template ───────────
-
-  /// Buat jadwal perawatan otomatis berdasarkan komoditas dan tanggal tanam.
-  /// Dipanggil saat siklus tanam baru dibuat (Modul 1 → Modul 3).
   void generateJadwalOtomatis({
     required Lahan lahan,
     required String komoditas,
@@ -197,7 +184,6 @@ class PerawatanProvider extends ChangeNotifier {
       _repository.tandaiDitunda(id, tanggalBaru);
   void tandaiBelum(int id) => _repository.tandaiBelum(id);
 
-  /// Mengisi jadwal lokal dengan aturan yang sebelumnya berada di layar.
   void siapkanJadwal(List<Lahan> lahanList, List<SiklusTanam> siklusList) {
     if (jadwalList.isNotEmpty) return;
     for (final lahan in lahanList) {
@@ -227,7 +213,6 @@ class PerawatanProvider extends ChangeNotifier {
     }
   }
 
-  /// Mengirim push notification uji coba jadwal perawatan melalui backend FCM.
   Future<({bool success, String message})> kirimPengingatManual() async {
     final belum = jadwalDenganStatus(StatusPelaksanaan.belum);
     if (belum.isEmpty) {
@@ -247,24 +232,18 @@ class PerawatanProvider extends ChangeNotifier {
     );
   }
 
-  // ─────────── FR-14: Filter & Query ───────────
-
-  /// Jadwal untuk lahan tertentu
   List<JadwalPerawatan> jadwalUntukLahan(int idLahan) {
     return _jadwalList.where((j) => j.idLahan == idLahan).toList();
   }
 
-  /// Jadwal untuk siklus tanam tertentu (FR-14)
   List<JadwalPerawatan> jadwalUntukSiklus(int idSiklus) {
     return _jadwalList.where((j) => j.idSiklus == idSiklus).toList();
   }
 
-  /// Jadwal dengan status tertentu
   List<JadwalPerawatan> jadwalDenganStatus(StatusPelaksanaan status) {
     return _jadwalList.where((j) => j.status == status).toList();
   }
 
-  /// Jumlah jadwal per status (untuk ringkasan)
   int get jumlahBelum =>
       _jadwalList.where((j) => j.status == StatusPelaksanaan.belum).length;
   int get jumlahSelesai =>
@@ -272,18 +251,12 @@ class PerawatanProvider extends ChangeNotifier {
   int get jumlahDitunda =>
       _jadwalList.where((j) => j.status == StatusPelaksanaan.ditunda).length;
 
-  /// Jadwal yang sudah jatuh tempo dan belum selesai (termasuk yang ditunda & tanggal barunya tiba)
   List<JadwalPerawatan> get jadwalJatuhTempo {
     return _jadwalList
         .where((j) => j.isJatuhTempo && j.status != StatusPelaksanaan.selesai)
         .toList();
   }
 
-  // ─────────── FR-16: Estimasi Panen ───────────
-
-  /// Hitung estimasi panen untuk komoditas dan luas lahan tertentu.
-  /// Rumus PRD: Estimasi (ton) = Luas (ha) × Produktivitas (ton/ha)
-  /// Mengembalikan null jika komoditas tidak ditemukan.
   static double? hitungEstimasi({
     required String komoditas,
     required double luasHa,
@@ -293,7 +266,6 @@ class PerawatanProvider extends ChangeNotifier {
     return luasHa * ref.produktivitas;
   }
 
-  /// Ambil data referensi komoditas (untuk tampilan detail estimasi)
   static List<ReferensiKomoditas> get daftarKomoditas =>
       DataReferensi.daftarKomoditas;
   static List<TemplateJadwal> templateKomoditas(String komoditas) =>

@@ -8,10 +8,6 @@ enum StatusChipVariant {
   grey,
 }
 
-/// Chip indikator komoditas dan luas lahan pada kartu lahan.
-/// Varian:
-/// - [StatusChipVariant.green]: #E8F5E9 dengan teks #0F5238 (misal: "0,5 ha • Padi")
-/// - [StatusChipVariant.grey]: #E7E9E5 dengan teks #404943 (misal: "0,3 ha • Jagung")
 class StatusChip extends StatelessWidget {
   final String label;
   final StatusChipVariant variant;

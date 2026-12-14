@@ -8,7 +8,6 @@ import 'package:agroplan/ui/core/theme/app_colors.dart';
 import 'package:agroplan/ui/core/theme/page_transitions.dart';
 import 'package:agroplan/ui/core/widgets/main_shell.dart';
 
-/// Layar verifikasi kode OTP 6 digit yang dikirim ke Gmail/email pendaftar.
 class VerifyOtpScreen extends StatefulWidget {
   const VerifyOtpScreen({
     super.key,

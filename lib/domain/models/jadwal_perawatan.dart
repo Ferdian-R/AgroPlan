@@ -1,16 +1,3 @@
-// Model entitas Jadwal Perawatan (Modul 3: FR-13 s.d FR-15, FR-19).
-//
-// Sesuai PRD v2.0 Bagian 2.5 Data Requirements:
-// - id_jadwal, id_siklus (FK), id_template (FK), jenis kegiatan,
-//   tanggal terjadwal, status pelaksanaan (Belum/Selesai/Ditunda),
-//   tanggal baru (jika ditunda).
-//
-// Status pelaksanaan mengikuti enum [StatusPelaksanaan]:
-// - Belum: jadwal belum dilaksanakan
-// - Selesai: kegiatan sudah dilakukan
-// - Ditunda: jadwal ditunda ke tanggal baru yang ditentukan pengguna
-
-/// Enum status pelaksanaan jadwal perawatan sesuai PRD v2.0.
 enum StatusPelaksanaan {
   belum('Belum'),
   selesai('Selesai'),
@@ -31,22 +18,16 @@ class JadwalPerawatan {
   final String? catatan;
   final DateTime tanggalDibuat;
 
-  /// Status pelaksanaan: Belum / Selesai / Ditunda (FR-15)
   final StatusPelaksanaan status;
 
-  /// Tanggal baru jika status = Ditunda (FR-15)
   final DateTime? tanggalDitunda;
 
-  /// Rentang HST dari sumber (misal: "7-10 HST") untuk tampilan detail
   final String? waktuSumber;
 
-  /// HST pengingat (Hari Setelah Tanam) dari template
   final int? hstPengingat;
 
-  /// Nama komoditas (untuk konteks jadwal otomatis)
   final String? komoditas;
 
-  /// Apakah jadwal ini dibuat otomatis dari template
   final bool isOtomatis;
 
   const JadwalPerawatan({
@@ -67,7 +48,6 @@ class JadwalPerawatan {
     this.isOtomatis = false,
   });
 
-  /// Daftar jenis perawatan yang tersedia
   static const List<String> daftarJenisPerawatan = [
     'Pemupukan',
     'Penyiraman',
@@ -79,7 +59,6 @@ class JadwalPerawatan {
     'Lainnya',
   ];
 
-  /// Format tanggal pelaksanaan ke string Indonesia, contoh: "15 Okt 2026"
   String get tanggalFormatted {
     const bulan = [
       '', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
@@ -88,7 +67,6 @@ class JadwalPerawatan {
     return '${tanggalPelaksanaan.day} ${bulan[tanggalPelaksanaan.month]} ${tanggalPelaksanaan.year}';
   }
 
-  /// Format tanggal tunda (jika ada)
   String? get tanggalDitundaFormatted {
     if (tanggalDitunda == null) return null;
     const bulan = [
@@ -98,10 +76,8 @@ class JadwalPerawatan {
     return '${tanggalDitunda!.day} ${bulan[tanggalDitunda!.month]} ${tanggalDitunda!.year}';
   }
 
-  /// Tanggal efektif: jika ditunda, pakai tanggal baru; jika tidak, tanggal asli
   DateTime get tanggalEfektif => tanggalDitunda ?? tanggalPelaksanaan;
 
-  /// Apakah jadwal sudah jatuh tempo (tanggal efektif <= hari ini)
   bool get isJatuhTempo {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
@@ -113,7 +89,6 @@ class JadwalPerawatan {
     return efektif.isBefore(today) || efektif.isAtSameMomentAs(today);
   }
 
-  /// Icon sesuai jenis perawatan (untuk tampilan di list)
   String get jenisIcon {
     final lower = jenisPerawatan.toLowerCase();
     if (lower.contains('pupuk') || lower.contains('pemupukan')) return '🌿';
@@ -128,7 +103,6 @@ class JadwalPerawatan {
     return '📋';
   }
 
-  /// Tentukan jenis perawatan berdasarkan nama kegiatan (untuk jadwal otomatis)
   static String _tentukanJenis(String namaKegiatan) {
     final lower = namaKegiatan.toLowerCase();
     if (lower.contains('pupuk') || lower.contains('pemupukan')) return 'Pemupukan';
@@ -141,7 +115,6 @@ class JadwalPerawatan {
     return 'Lainnya';
   }
 
-  /// Factory: buat jadwal otomatis dari template
   factory JadwalPerawatan.dariTemplate({
     required int id,
     int? idSiklus,

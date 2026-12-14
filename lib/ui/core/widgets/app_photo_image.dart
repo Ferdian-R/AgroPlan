@@ -5,8 +5,6 @@ import 'package:agroplan/data/services/photo_cache_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
-/// Widget penampil gambar terpadu (asset, file lokal, URL jaringan dengan cache offline).
-/// Saat offline, foto jaringan tetap tampil jika sebelumnya sudah tersimpan di cache lokal.
 class AppPhotoImage extends StatefulWidget {
   const AppPhotoImage({
     super.key,

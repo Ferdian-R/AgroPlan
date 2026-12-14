@@ -2,11 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:agroplan/ui/core/theme/app_colors.dart';
 
-/// Gaya tipografi AgroPlan berbasis Google Fonts (Inter & Plus Jakarta Sans).
 class AppTextStyles {
   AppTextStyles._();
 
-  // --- Auth & Button Styles ---
   static TextStyle get authButton => GoogleFonts.inter(
         fontSize: 14,
         fontWeight: FontWeight.w600,
@@ -14,7 +12,6 @@ class AppTextStyles {
         color: Colors.white,
       );
 
-  // --- Header & Hero Styles ---
   static TextStyle get greeting => GoogleFonts.plusJakartaSans(
         fontSize: 24,
         fontWeight: FontWeight.w800,
@@ -22,7 +19,6 @@ class AppTextStyles {
         color: AppColors.textPrimary,
       );
 
-  // --- Section & Common Styles ---
   static TextStyle get sectionTitle => GoogleFonts.plusJakartaSans(
         fontSize: 18,
         fontWeight: FontWeight.w700,

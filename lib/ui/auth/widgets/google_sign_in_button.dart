@@ -2,7 +2,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Tombol "Masuk dengan Google" yang konsisten dipakai pada layar Login & Register.
 class GoogleSignInButton extends StatelessWidget {
   const GoogleSignInButton({
     super.key,
@@ -76,7 +75,6 @@ class GoogleSignInButton extends StatelessWidget {
   }
 }
 
-/// Ikon vektor sederhana logo huruf 'G' 4-warna Google agar tajam di semua ukuran layar.
 class _GoogleLogoPainter extends CustomPainter {
   const _GoogleLogoPainter();
 
@@ -96,16 +94,11 @@ class _GoogleLogoPainter extends CustomPainter {
       ..strokeWidth = stroke
       ..strokeCap = StrokeCap.butt;
 
-    // Merah (atas)
     canvas.drawArc(rect, -math.pi * 0.80, math.pi * 0.62, false, arcPaint(const Color(0xFFEA4335)));
-    // Kuning (kiri)
     canvas.drawArc(rect, math.pi * 0.80, math.pi * 0.40, false, arcPaint(const Color(0xFFFBBC05)));
-    // Hijau (bawah)
     canvas.drawArc(rect, math.pi * 0.18, math.pi * 0.62, false, arcPaint(const Color(0xFF34A853)));
-    // Biru (kanan)
     canvas.drawArc(rect, -math.pi * 0.02, math.pi * 0.25, false, arcPaint(const Color(0xFF4285F4)));
 
-    // Batang horizontal huruf G (biru)
     final barPaint = Paint()
       ..color = const Color(0xFF4285F4)
       ..style = PaintingStyle.fill;

@@ -175,7 +175,6 @@ test('Alur OTP register, blokir login sebelum verifikasi, batas salah OTP, dan r
 
   const headers = { 'Content-Type': 'application/json' };
   try {
-    // 1. Register -> tidak menerbitkan token sebelum verifikasi OTP
     const regRes = await req('/api/auth/register', {
       method: 'POST',
       headers,
@@ -191,7 +190,6 @@ test('Alur OTP register, blokir login sebelum verifikasi, batas salah OTP, dan r
     assert.equal(regRes.body.data.token, undefined);
     assert.match(String(lastSentOtp), /^\d{6}$/);
 
-    // 2. Login sebelum verifikasi OTP -> ditolak 403 EMAIL_NOT_VERIFIED
     const unverifiedLogin = await req('/api/auth/login', {
       method: 'POST',
       headers,
@@ -203,7 +201,6 @@ test('Alur OTP register, blokir login sebelum verifikasi, batas salah OTP, dan r
     assert.equal(unverifiedLogin.status, 403);
     assert.equal(unverifiedLogin.body.code, 'EMAIL_NOT_VERIFIED');
 
-    // 3. Salah OTP 5x -> terkunci (429), lalu resend OTP bekerja
     for (let i = 0; i < 5; i++) {
       const wrongOtp = lastSentOtp === '000000' ? '111111' : '000000';
       const badRes = await req('/api/auth/verify-email', {
@@ -227,7 +224,6 @@ test('Alur OTP register, blokir login sebelum verifikasi, batas salah OTP, dan r
     });
     assert.equal(resendRes.status, 200);
 
-    // 4. Verifikasi OTP benar -> dapat JWT token
     const verifyRes = await req('/api/auth/verify-email', {
       method: 'POST',
       headers,
@@ -237,7 +233,6 @@ test('Alur OTP register, blokir login sebelum verifikasi, batas salah OTP, dan r
     assert.ok(verifyRes.body.data.token);
     assert.equal(verifyRes.body.data.email_verified, true);
 
-    // 5. Lupa kata sandi & reset kata sandi
     const forgotRes = await req('/api/auth/forgot-password', {
       method: 'POST',
       headers,
@@ -295,7 +290,6 @@ test('Google Sign-In memverifikasi token Gmail, membuat akun terverifikasi, dan 
       };
     });
 
-    // Token belum terverifikasi ditolak 401
     const rejected = await req('/api/auth/google', {
       method: 'POST',
       headers,
@@ -303,7 +297,6 @@ test('Google Sign-In memverifikasi token Gmail, membuat akun terverifikasi, dan 
     });
     assert.equal(rejected.status, 401);
 
-    // Token Gmail valid membuat akun baru terverifikasi & menerbitkan JWT
     const login1 = await req('/api/auth/google', {
       method: 'POST',
       headers,
@@ -316,7 +309,6 @@ test('Google Sign-In memverifikasi token Gmail, membuat akun terverifikasi, dan 
     assert.equal(login1.body.data.email_verified, true);
     assert.equal(mem.users.length, 1);
 
-    // Login ulang dengan akun Google yang sama tidak menduplikasi akun
     const login2 = await req('/api/auth/google', {
       method: 'POST',
       headers,

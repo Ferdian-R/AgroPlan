@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:agroplan/domain/models/siklus_tanam.dart';
 import 'package:agroplan/ui/core/theme/app_colors.dart';
 
-/// Penjelasan yang sama digunakan pada beranda dan halaman perawatan.
 void tampilkanPenjelasanHst(BuildContext context) {
   showDialog<void>(
     context: context,

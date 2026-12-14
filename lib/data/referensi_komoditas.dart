@@ -1,20 +1,8 @@
-// Data referensi komoditas dan template jadwal perawatan
-// berdasarkan PRD AgroPlan v2.0 Bagian 2.5.2 dan 2.5.3.
-//
-// Sumber data:
-// - Produktivitas: BPS dan Kementerian Pertanian (Tabel 2.5.2)
-// - Template jadwal: Publikasi Kementan & Dinas Pertanian (Tabel 2.5.3)
-
 import 'package:agroplan/domain/models/referensi_komoditas.dart';
 export 'package:agroplan/domain/models/referensi_komoditas.dart';
 
-/// Kelas utilitas berisi data statis referensi PRD v2.0.
 class DataReferensi {
   DataReferensi._();
-
-  // ═══════════════════════════════════════════════════════
-  // Tabel 2.5.2 – Produktivitas Komoditas (ton/ha)
-  // ═══════════════════════════════════════════════════════
 
   static const List<ReferensiKomoditas> daftarKomoditas = [
     ReferensiKomoditas(
@@ -49,8 +37,6 @@ class DataReferensi {
     ),
   ];
 
-  /// Cari referensi komoditas berdasarkan nama (case-insensitive).
-  /// Mengembalikan null jika tidak ditemukan.
   static ReferensiKomoditas? cariKomoditas(String nama) {
     final lower = nama.toLowerCase();
     for (final k in daftarKomoditas) {
@@ -59,12 +45,7 @@ class DataReferensi {
     return null;
   }
 
-  // ═══════════════════════════════════════════════════════
-  // Tabel 2.5.3 – Template Jadwal Perawatan per Komoditas
-  // ═══════════════════════════════════════════════════════
-
   static const List<TemplateJadwal> templateJadwal = [
-    // ── Padi ──
     TemplateJadwal(
       komoditas: 'Padi',
       namaKegiatan: 'Pemupukan susulan I',
@@ -108,7 +89,6 @@ class DataReferensi {
       sumber: 'S4',
     ),
 
-    // ── Jagung ──
     TemplateJadwal(
       komoditas: 'Jagung',
       namaKegiatan: 'Pemupukan I',
@@ -145,7 +125,6 @@ class DataReferensi {
       sumber: 'S7',
     ),
 
-    // ── Kedelai ──
     TemplateJadwal(
       komoditas: 'Kedelai',
       namaKegiatan: 'Pemupukan',
@@ -175,7 +154,6 @@ class DataReferensi {
       sumber: 'S8, S9',
     ),
 
-    // ── Cabai Merah ──
     TemplateJadwal(
       komoditas: 'Cabai Merah',
       namaKegiatan: 'Pemasangan ajir',
@@ -219,7 +197,6 @@ class DataReferensi {
       sumber: 'S12',
     ),
 
-    // ── Bawang Merah ──
     TemplateJadwal(
       komoditas: 'Bawang Merah',
       namaKegiatan: 'Penyulaman',
@@ -263,7 +240,6 @@ class DataReferensi {
       sumber: 'S14',
     ),
 
-    // ── Tomat ──
     TemplateJadwal(
       komoditas: 'Tomat',
       namaKegiatan: 'Pemasangan ajir',
@@ -329,7 +305,6 @@ class DataReferensi {
     ),
   ];
 
-  /// Ambil template jadwal untuk komoditas tertentu.
   static List<TemplateJadwal> templateUntukKomoditas(String komoditas) {
     final lower = komoditas.toLowerCase();
     return templateJadwal

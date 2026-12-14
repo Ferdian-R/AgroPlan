@@ -6,8 +6,6 @@ import 'package:sqflite/sqflite.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:flutter/services.dart';
 
-/// Persistent queue. Values are scoped to the authenticated account and server;
-/// tokens and passwords must never be placed in payloads.
 class OfflineOutbox {
   OfflineOutbox(this.database);
   final Database database;
@@ -76,8 +74,6 @@ class OfflineOutbox {
     }));
   }
 
-  /// Persist the photo before the queue row, so a successful save never
-  /// references the temporary image-picker file.
   Future<int> enqueueReport({
     required String account,
     required Map<String, dynamic> payload,
@@ -182,8 +178,6 @@ class OfflineOutbox {
         where: 'account = ? AND local_id = ?', whereArgs: [account, localId]);
   }
 
-  /// After an unexpected stop, a sending operation must be retried with the
-  /// same operation ID; the server decides whether it was already committed.
   Future<void> recoverInterrupted(String account) async {
     await database.update('offline_outbox', {'state': 'pending'},
         where: 'account = ? AND state = ?', whereArgs: [account, 'sending']);

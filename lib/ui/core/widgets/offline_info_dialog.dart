@@ -3,8 +3,6 @@ import 'package:agroplan/ui/core/theme/app_text_styles.dart';
 import 'package:agroplan/ui/core/widgets/offline_queue_dialog.dart';
 import 'package:flutter/material.dart';
 
-/// Pop-up terpadu untuk memberi tahu pengguna status mode offline
-/// maupun konfirmasi data yang tersimpan sementara di perangkat.
 class OfflineInfoDialog extends StatelessWidget {
   const OfflineInfoDialog({
     super.key,
@@ -28,12 +26,10 @@ class OfflineInfoDialog extends StatelessWidget {
   static bool _isOfflineModalOpen = false;
   static bool _notifiedForOfflineSession = false;
 
-  /// Reset penanda notifikasi offline saat koneksi/data segar kembali tersedia.
   static void resetOfflineNotice() {
     _notifiedForOfflineSession = false;
   }
 
-  /// Menampilkan pop-up satu kali per sesi offline saat data tersimpan ditampilkan.
   static void notifyCachedModeOnce(
     BuildContext? context, {
     int pendingCount = 0,
@@ -48,7 +44,6 @@ class OfflineInfoDialog extends StatelessWidget {
     });
   }
 
-  /// Menampilkan pop-up status offline secara langsung.
   static Future<void> showCachedMode(
     BuildContext context, {
     int pendingCount = 0,
@@ -81,8 +76,6 @@ class OfflineInfoDialog extends StatelessWidget {
     }
   }
 
-  /// Menampilkan pop-up konfirmasi ketika data berhasil diinputkan saat offline.
-  /// Mengembalikan `true` jika pengguna memilih untuk membuka antrean perubahan.
   static Future<bool> showSavedOffline(
     BuildContext context, {
     String title = 'Data Berhasil Diinputkan',

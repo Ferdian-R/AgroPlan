@@ -6,10 +6,6 @@ const notificationScheduler = require('../services/notificationScheduler');
 
 const VALID_TYPES = new Set(['planting', 'condition_report', 'maintenance']);
 
-/**
- * POST /api/notifikasi/register-device
- * Mendaftarkan atau memperbarui Firebase Installation ID (FID) milik pengguna terautentikasi (JWT).
- */
 exports.registerDevice = asyncRoute(async (req, res) => {
   const userId = req.userId;
   const fid = typeof req.body.fid === 'string' ? req.body.fid.trim() : '';
@@ -26,7 +22,6 @@ exports.registerDevice = asyncRoute(async (req, res) => {
     fail(400, 'Field fid wajib diisi dengan format yang valid.');
   }
 
-  // Upsert berdasarkan FID unik; jika perangkat berpindah akun, FID langsung dialihkan ke req.userId
   await query(
     `INSERT INTO perangkat_fcm (id_pengguna, fid, platform, app_version, is_active, last_seen_at)
      VALUES (?, ?, ?, ?, 1, NOW())
@@ -52,10 +47,6 @@ exports.registerDevice = asyncRoute(async (req, res) => {
   });
 });
 
-/**
- * POST /api/notifikasi/unregister-device
- * Menonaktifkan FID perangkat milik pengguna saat logout atau unregister.
- */
 exports.unregisterDevice = asyncRoute(async (req, res) => {
   const userId = req.userId;
   const fid = typeof req.body.fid === 'string' ? req.body.fid.trim() : '';
@@ -78,10 +69,6 @@ exports.unregisterDevice = asyncRoute(async (req, res) => {
   });
 });
 
-/**
- * GET /api/notifikasi/riwayat
- * Mengambil riwayat pengiriman push notification FCM milik pengguna terautentikasi.
- */
 exports.getRiwayatNotifikasi = asyncRoute(async (req, res) => {
   const userId = req.userId;
   const limitRaw = parseInt(req.query.limit, 10);
@@ -106,10 +93,6 @@ exports.getRiwayatNotifikasi = asyncRoute(async (req, res) => {
   });
 });
 
-/**
- * GET /api/notifikasi/status
- * Status konfigurasi Firebase Admin SDK & jumlah perangkat FID aktif milik pengguna.
- */
 exports.getFcmStatus = asyncRoute(async (req, res) => {
   const userId = req.userId;
   const status = fcmService.getFcmStatus();
@@ -153,10 +136,6 @@ function verifySchedulerAccess(req) {
   }
 }
 
-/**
- * POST /api/notifikasi/trigger-scheduler
- * Memicu pemeriksaan scheduler FCM secara manual (untuk verifikasi/admin).
- */
 exports.triggerScheduler = asyncRoute(async (req, res) => {
   verifySchedulerAccess(req);
   const tanggal =
@@ -174,10 +153,6 @@ exports.triggerScheduler = asyncRoute(async (req, res) => {
 
 exports.verifySchedulerAccess = verifySchedulerAccess;
 
-/**
- * POST /api/notifikasi/send-test
- * Mengirim push notification uji coba ke seluruh perangkat FID aktif milik pengguna terautentikasi.
- */
 exports.sendTestNotification = asyncRoute(async (req, res) => {
   const userId = req.userId;
   const type = VALID_TYPES.has(req.body.type) ? req.body.type : 'planting';

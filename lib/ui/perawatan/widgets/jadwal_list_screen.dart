@@ -15,15 +15,6 @@ import 'package:agroplan/ui/perawatan/widgets/tambah_jadwal_screen.dart';
 import 'package:agroplan/ui/perawatan/widgets/estimasi_panen_screen.dart';
 import 'package:agroplan/ui/lahan/widgets/ringkasan_umur_tanaman.dart';
 
-/// Layar Daftar Jadwal Perawatan (Modul 3: FR-13, FR-14, FR-15).
-///
-/// Workflow Lengkap:
-/// - Create: Tap FAB "+" → Form → Dialog Sukses → Muncul di List.
-/// - Read: Empty state jika belum ada, List Card jika sudah ada.
-/// - Update Status: Tap tombol status → Pilih Belum/Selesai/Ditunda (FR-15).
-/// - Update Data: Tap kartu / icon edit → Form edit → Simpan.
-/// - Delete: Tap icon hapus → Konfirmasi dialog → Terhapus.
-/// - Estimasi Panen: Navigasi ke layar estimasi panen (FR-16).
 class JadwalListScreen extends StatefulWidget {
   final int? highlightedJadwalId;
   final int? initialSiklusId;
@@ -39,8 +30,7 @@ class JadwalListScreen extends StatefulWidget {
 }
 
 class _JadwalListScreenState extends State<JadwalListScreen> {
-  // Filter status & siklus aktif (FR-14)
-  String _filterStatus = 'Semua'; // 'Semua', 'Belum', 'Selesai', 'Ditunda'
+  String _filterStatus = 'Semua';
   int? _selectedSiklusId;
 
   @override
@@ -52,7 +42,6 @@ class _JadwalListScreenState extends State<JadwalListScreen> {
     });
   }
 
-  /// FR-19: Kirim push notification pengingat jadwal melalui backend FCM
   Future<void> _kirimNotifikasiPengingat() async {
     final res = await context.read<PerawatanProvider>().kirimPengingatManual();
     if (!mounted) return;
@@ -65,7 +54,6 @@ class _JadwalListScreenState extends State<JadwalListScreen> {
     );
   }
 
-  /// INPUT/EVENT: User tap FAB "+" untuk tambah jadwal baru
   Future<void> _bukaTambahJadwal() async {
     final lahanProvider = context.read<LahanProvider>();
     if (lahanProvider.lahanList.isEmpty) {
@@ -109,7 +97,6 @@ class _JadwalListScreenState extends State<JadwalListScreen> {
     );
   }
 
-  /// INPUT/EVENT: User tap icon edit / kartu jadwal untuk update
   Future<void> _bukaEditJadwal(JadwalPerawatan jadwal) async {
     final lahanProvider = context.read<LahanProvider>();
     if (lahanProvider.lahanList.isEmpty) {
@@ -142,7 +129,6 @@ class _JadwalListScreenState extends State<JadwalListScreen> {
     );
   }
 
-  /// INPUT/EVENT: User tap icon hapus untuk delete
   Future<void> _konfirmasiHapus(JadwalPerawatan jadwal) async {
     final konfirmasi = await showDialog<bool>(
       context: context,
@@ -218,7 +204,6 @@ class _JadwalListScreenState extends State<JadwalListScreen> {
     }
   }
 
-  /// FR-15: Tampilkan bottom sheet untuk update status pelaksanaan
   Future<void> _ubahStatusPelaksanaan(JadwalPerawatan jadwal) async {
     final provider = context.read<PerawatanProvider>();
 
@@ -236,7 +221,6 @@ class _JadwalListScreenState extends State<JadwalListScreen> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Handle bar
                 Center(
                   child: Container(
                     width: 40,
@@ -260,7 +244,6 @@ class _JadwalListScreenState extends State<JadwalListScreen> {
                 ),
                 const SizedBox(height: 16),
 
-                // Status: Belum
                 _buildStatusOption(
                   icon: Icons.schedule_outlined,
                   label: 'Belum',
@@ -275,7 +258,6 @@ class _JadwalListScreenState extends State<JadwalListScreen> {
                 ),
                 const SizedBox(height: 8),
 
-                // Status: Selesai
                 _buildStatusOption(
                   icon: Icons.check_circle_outline,
                   label: 'Selesai',
@@ -290,7 +272,6 @@ class _JadwalListScreenState extends State<JadwalListScreen> {
                 ),
                 const SizedBox(height: 8),
 
-                // Status: Ditunda
                 _buildStatusOption(
                   icon: Icons.update_outlined,
                   label: 'Ditunda',
@@ -299,7 +280,6 @@ class _JadwalListScreenState extends State<JadwalListScreen> {
                   isSelected: jadwal.status == StatusPelaksanaan.ditunda,
                   onTap: () async {
                     Navigator.pop(ctx);
-                    // Pilih tanggal tunda baru
                     await _pilihTanggalTunda(jadwal);
                   },
                 ),
@@ -311,7 +291,6 @@ class _JadwalListScreenState extends State<JadwalListScreen> {
     );
   }
 
-  /// Pilih tanggal tunda baru (bagian dari FR-15: Ditunda)
   Future<void> _pilihTanggalTunda(JadwalPerawatan jadwal) async {
     final now = DateTime.now();
     final picked = await showDatePicker(
@@ -439,14 +418,12 @@ class _JadwalListScreenState extends State<JadwalListScreen> {
             tooltip: 'Dasar jadwal perawatan',
             onPressed: () => tampilkanPenjelasanHst(context),
           ),
-          // FR-19: Tombol kirim notifikasi pengingat ke status bar / control panel HP
           IconButton(
             icon: const Icon(Icons.notifications_active_outlined,
                 color: AppColors.primary, size: 24),
             tooltip: 'Kirim pengingat percobaan',
             onPressed: _kirimNotifikasiPengingat,
           ),
-          // Tombol navigasi ke Estimasi Panen (FR-16)
           IconButton(
             icon: const Icon(Icons.bar_chart_rounded,
                 color: AppColors.primary, size: 24),
@@ -490,7 +467,6 @@ class _JadwalListScreenState extends State<JadwalListScreen> {
     );
   }
 
-  /// Konten utama: ringkasan status + filter siklus (FR-14) + filter status + list jadwal
   Widget _buildContentView(PerawatanProvider provider) {
     List<SiklusTanam> daftarSiklus = const [];
     try {
@@ -499,14 +475,12 @@ class _JadwalListScreenState extends State<JadwalListScreen> {
 
     final selectedSiklus = daftarSiklus.where((s) => s.idSiklus == _selectedSiklusId).firstOrNull;
 
-    // Filter siklus terlebih dahulu (FR-14)
     final baseList = _selectedSiklusId == null
         ? provider.jadwalList
         : provider.jadwalList
             .where((j) => j.idSiklus == _selectedSiklusId)
             .toList();
 
-    // Terapkan filter status
     final List<JadwalPerawatan> filteredList;
     if (_filterStatus == 'Belum') {
       filteredList = baseList.where((j) => j.status == StatusPelaksanaan.belum).toList();
@@ -521,12 +495,10 @@ class _JadwalListScreenState extends State<JadwalListScreen> {
     return CustomScrollView(
       physics: const BouncingScrollPhysics(),
       slivers: [
-        // 1. Ringkasan statistik status
         SliverToBoxAdapter(
           child: _buildStatistikHeader(provider),
         ),
 
-        // 1b. Filter Siklus Tanam (FR-14)
         if (daftarSiklus.isNotEmpty)
           SliverToBoxAdapter(
             child: Padding(
@@ -599,12 +571,10 @@ class _JadwalListScreenState extends State<JadwalListScreen> {
             ),
           ),
 
-        // 2. Filter chip bar
         SliverToBoxAdapter(
           child: _buildFilterBar(provider),
         ),
 
-        // 3. Daftar jadwal
         if (filteredList.isEmpty)
           SliverFillRemaining(
             child: Center(
@@ -620,7 +590,7 @@ class _JadwalListScreenState extends State<JadwalListScreen> {
               AppSpacing.screenPadding,
               0,
               AppSpacing.screenPadding,
-              100, // ruang untuk FAB
+              100,
             ),
             sliver: SliverList.separated(
               itemCount: filteredList.length,
@@ -635,7 +605,6 @@ class _JadwalListScreenState extends State<JadwalListScreen> {
     );
   }
 
-  /// Ringkasan jumlah jadwal per status
   Widget _buildStatistikHeader(PerawatanProvider provider) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(
@@ -717,7 +686,6 @@ class _JadwalListScreenState extends State<JadwalListScreen> {
     );
   }
 
-  /// Filter chip bar
   Widget _buildFilterBar(PerawatanProvider provider) {
     final filters = ['Semua', 'Belum', 'Selesai', 'Ditunda'];
     return Padding(
@@ -758,7 +726,6 @@ class _JadwalListScreenState extends State<JadwalListScreen> {
     );
   }
 
-  /// Tampilan saat belum ada jadwal
   Widget _buildEmptyView() {
     return Center(
       child: Padding(
@@ -796,7 +763,6 @@ class _JadwalListScreenState extends State<JadwalListScreen> {
     );
   }
 
-  /// Kartu jadwal perawatan individual
   Widget _buildJadwalCard(JadwalPerawatan jadwal) {
     final statusColor = switch (jadwal.status) {
       StatusPelaksanaan.belum => const Color(0xFF757575),
@@ -849,7 +815,6 @@ class _JadwalListScreenState extends State<JadwalListScreen> {
               children: [
                 Row(
                   children: [
-                    // Ikon jenis perawatan
                     Container(
                       width: 44,
                       height: 44,
@@ -867,7 +832,6 @@ class _JadwalListScreenState extends State<JadwalListScreen> {
                     ),
                     const SizedBox(width: AppSpacing.p12),
 
-                    // Info jadwal
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -921,7 +885,6 @@ class _JadwalListScreenState extends State<JadwalListScreen> {
                     ),
                   ),
 
-                // Baris info tanggal dan aksi
                 Row(
                   children: [
                     Expanded(child: Wrap(
@@ -929,7 +892,6 @@ class _JadwalListScreenState extends State<JadwalListScreen> {
                       runSpacing: 4,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                    // Tanggal pelaksanaan
                     Icon(
                       Icons.calendar_today_outlined,
                       size: 12,
@@ -946,7 +908,6 @@ class _JadwalListScreenState extends State<JadwalListScreen> {
                       ),
                     ),
 
-                    // Tanggal tunda (jika ada)
                     if (jadwal.status == StatusPelaksanaan.ditunda &&
                         jadwal.tanggalDitundaFormatted != null) ...[
                       const SizedBox(width: 6),
@@ -962,7 +923,6 @@ class _JadwalListScreenState extends State<JadwalListScreen> {
                       ),
                     ],
 
-                    // HST info (jika jadwal otomatis)
                     if (jadwal.hstPengingat != null) ...[
                       const SizedBox(width: 8),
                       Container(
@@ -1013,7 +973,6 @@ class _JadwalListScreenState extends State<JadwalListScreen> {
                   ],
                 ),
 
-                // Catatan (jika ada)
                 if (jadwal.catatan != null &&
                     jadwal.catatan!.isNotEmpty) ...[
                   const SizedBox(height: AppSpacing.p6),
@@ -1028,7 +987,6 @@ class _JadwalListScreenState extends State<JadwalListScreen> {
                   ),
                 ],
 
-                // Waktu sumber info (jika jadwal otomatis)
                 if (jadwal.isOtomatis && jadwal.waktuSumber != null) ...[
                   const SizedBox(height: AppSpacing.p4),
                   Row(
@@ -1045,7 +1003,6 @@ class _JadwalListScreenState extends State<JadwalListScreen> {
                   ),
                 ],
 
-                // Badge jatuh tempo
                 if (jadwal.isJatuhTempo &&
                     jadwal.status == StatusPelaksanaan.belum) ...[
                   const SizedBox(height: AppSpacing.p6),

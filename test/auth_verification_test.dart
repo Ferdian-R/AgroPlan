@@ -357,7 +357,6 @@ void main() {
     final storage = InMemorySessionStorage();
     final api = MockAuthApiService();
 
-    // Sesi pertama: login Google menyimpan token ke SessionStorage
     final vm1 = AuthProvider(
       repository: AuthRepository(service: api),
       googleAuthService: FakeGoogleAuthService(),
@@ -366,9 +365,8 @@ void main() {
     expect(await vm1.loginWithGoogle(), isTrue);
     expect(storage.savedToken, isNotNull);
 
-    // Simulasi aplikasi ditutup (RAM kosong, tapi storage masih punya token)
     ApiService.setToken(null);
-    api.emailVerified = 1; // MySQL dapat mengembalikan TINYINT sebagai angka.
+    api.emailVerified = 1;
     final vm2 = AuthProvider(
       repository: AuthRepository(service: api),
       googleAuthService: FakeGoogleAuthService(),
@@ -380,7 +378,6 @@ void main() {
     expect(vm2.emailVerified, isTrue);
     expect(ApiService.authorizationHeaders['Authorization'], 'Bearer jwt-google-token');
 
-    // Logout menghapus token dari storage
     vm2.logout();
     expect(storage.savedToken, isNull);
     vm1.dispose();

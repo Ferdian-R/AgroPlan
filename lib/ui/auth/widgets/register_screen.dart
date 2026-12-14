@@ -9,8 +9,6 @@ import 'package:agroplan/ui/core/theme/app_colors.dart';
 import 'package:agroplan/ui/core/theme/page_transitions.dart';
 import 'package:agroplan/ui/core/widgets/main_shell.dart';
 
-/// Layar Registrasi (Daftar) AgroPlan dengan kartu putih/krem penuh ke bawah
-/// dan ilustrasi petani sesuai desain mockup.
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
 
@@ -29,7 +27,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
 
-  // Warna lembar form putih/krem hangat sesuai mockup
   static const Color _cardBgColor = Color(0xFFFEF9F0);
 
   @override
@@ -42,7 +39,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
     super.dispose();
   }
 
-  /// Validasi nama lengkap
   String? _validateNama(String? value) {
     if (value == null || value.trim().isEmpty) {
       return 'Nama lengkap wajib diisi';
@@ -53,7 +49,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
     return null;
   }
 
-  /// Validasi format email
   String? _validateEmail(String? value) {
     if (value == null || value.trim().isEmpty) {
       return 'Email wajib diisi';
@@ -65,12 +60,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
     return null;
   }
 
-  /// Validasi kata sandi (minimal 8 karakter sesuai aturan keamanan backend)
   String? _validatePassword(String? value) {
     return Validators.newPassword(value);
   }
 
-  /// Validasi konfirmasi kata sandi
   String? _validateConfirmPassword(String? value) {
     if (value == null || value.isEmpty) {
       return 'Konfirmasi kata sandi wajib diisi';
@@ -81,7 +74,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
     return null;
   }
 
-  /// Proses registrasi akun
   Future<void> _handleRegister() async {
     FocusScope.of(context).unfocus();
 
@@ -180,14 +172,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final size = MediaQuery.of(context).size;
     final isLoading = context.watch<AuthProvider>().isLoading;
 
-    // Menghitung tinggi header agar lengkungan kartu pas di bawah ilustrasi
     final headerHeight = (size.width * (350 / 576)).clamp(160.0, 270.0);
 
     return Scaffold(
       backgroundColor: _cardBgColor,
       body: Stack(
         children: [
-          // 1. Gambar header ilustrasi petani di posisi paling atas
           Positioned(
             top: 0,
             left: 0,
@@ -207,17 +197,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
             ),
           ),
 
-          // 2. Formulir kartu yang membentang scrollable dan FULL sampai dasar layar
           Positioned.fill(
             child: SingleChildScrollView(
               physics: const ClampingScrollPhysics(),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // Ruang transparan agar ilustrasi header terlihat
                   SizedBox(height: headerHeight),
 
-                  // Kartu putih/krem yang memanjang 100% sampai bawah
                   Container(
                     width: double.infinity,
                     constraints: BoxConstraints(
@@ -241,7 +228,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          // Judul: "Buat Akun AgroPlan"
                           Text(
                             'Buat Akun AgroPlan',
                             style: GoogleFonts.plusJakartaSans(
@@ -253,7 +239,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           ),
                           const SizedBox(height: 6),
 
-                          // Subtitle
                           Text(
                             'Mulai kelola lahan dan siklus tanam Anda.',
                             style: GoogleFonts.inter(
@@ -271,11 +256,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           ),
                           const SizedBox(height: 22),
 
-                          // 1. Label Nama Lengkap
                           _buildFieldLabel('Nama Lengkap'),
                           const SizedBox(height: 8),
 
-                          // Input Nama Lengkap
                           TextFormField(
                             controller: _namaController,
                             keyboardType: TextInputType.name,
@@ -292,11 +275,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           ),
                           const SizedBox(height: 16),
 
-                          // 2. Label Email
                           _buildFieldLabel('Email'),
                           const SizedBox(height: 8),
 
-                          // Input Email
                           TextFormField(
                             controller: _emailController,
                             keyboardType: TextInputType.emailAddress,
@@ -313,7 +294,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           ),
                           const SizedBox(height: 16),
 
-                          // Label Nomor HP (Opsional)
                           _buildFieldLabel('Nomor HP (Opsional)'),
                           const SizedBox(height: 8),
 
@@ -332,11 +312,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           ),
                           const SizedBox(height: 16),
 
-                          // 3. Label Kata Sandi
                           _buildFieldLabel('Kata Sandi'),
                           const SizedBox(height: 8),
 
-                          // Input Kata Sandi
                           TextFormField(
                             controller: _passwordController,
                             obscureText: _obscurePassword,
@@ -367,11 +345,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           ),
                           const SizedBox(height: 16),
 
-                          // 4. Label Konfirmasi Kata Sandi
                           _buildFieldLabel('Konfirmasi Kata Sandi'),
                           const SizedBox(height: 8),
 
-                          // Input Konfirmasi Kata Sandi
                           TextFormField(
                             controller: _confirmPasswordController,
                             obscureText: _obscureConfirmPassword,
@@ -403,7 +379,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           ),
                           const SizedBox(height: 24),
 
-                          // Tombol Daftar ->
                           SizedBox(
                             width: double.infinity,
                             height: 52,
@@ -458,7 +433,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           ),
                           const SizedBox(height: 22),
 
-                          // Footer: "Sudah punya akun? Masuk"
                           Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [

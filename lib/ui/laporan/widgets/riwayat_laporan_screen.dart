@@ -11,8 +11,6 @@ import 'package:agroplan/ui/core/widgets/laporan_card.dart';
 import 'package:agroplan/ui/core/widgets/offline_queue_dialog.dart';
 import 'package:agroplan/ui/laporan/widgets/tambah_laporan_screen.dart';
 
-/// Screen 1: Riwayat Pemantauan Kondisi Lahan (Modul 2)
-/// Menampilkan daftar observasi, filter jenis kondisi, metrik, dan menerima feedback dari Screen 2.
 class RiwayatLaporanScreen extends StatefulWidget {
   final int? initialSiklusId;
 
@@ -80,11 +78,9 @@ class _RiwayatLaporanScreenState extends State<RiwayatLaporanScreen> {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.all(16),
               children: [
-                // 1. Kartu Ringkasan Metrik
                 _buildMetricCards(baseBySiklus.length, countBermasalah),
                 const SizedBox(height: 12),
 
-                // Filter Siklus Tanam (FR-09: Riwayat laporan untuk satu siklus tanam)
                 if (daftarSiklus.isNotEmpty) ...[
                   DropdownButtonFormField<int?>(
                     initialValue: daftarSiklus.any((s) => s.idSiklus == _selectedSiklusId)
@@ -136,7 +132,6 @@ class _RiwayatLaporanScreenState extends State<RiwayatLaporanScreen> {
                   const SizedBox(height: 12),
                 ],
 
-                // Filter Chips berdasarkan Jenis Kondisi
                 SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   child: Row(
@@ -157,7 +152,6 @@ class _RiwayatLaporanScreenState extends State<RiwayatLaporanScreen> {
                 ),
               const SizedBox(height: 16),
 
-              // 2. Daftar Laporan
               if (filteredList.isEmpty)
                 _buildEmptyState()
               else
@@ -171,7 +165,7 @@ class _RiwayatLaporanScreenState extends State<RiwayatLaporanScreen> {
                       onEdit: item.id < 0 ? null : () => _editLaporan(item),
                       onDelete: item.id < 0 ? null : () => _konfirmasiHapusLaporan(item),
                     )),
-              const SizedBox(height: 70), // Ruang untuk FAB
+              const SizedBox(height: 70),
             ],
           ),
         );
@@ -187,7 +181,6 @@ class _RiwayatLaporanScreenState extends State<RiwayatLaporanScreen> {
     );
   }
 
-  // ─── Header Kartu Metrik ───
   Widget _buildMetricCards(int total, int bermasalah) {
     return Row(
       children: [
@@ -263,7 +256,6 @@ class _RiwayatLaporanScreenState extends State<RiwayatLaporanScreen> {
     );
   }
 
- 
   Future<void> _tambahLaporanBaru() async {
     final siklus = context.read<SiklusProvider>().siklusList
         .where((item) => item.idSiklus == _selectedSiklusId && item.isBerjalan)

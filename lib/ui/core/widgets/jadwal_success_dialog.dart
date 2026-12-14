@@ -1,11 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:agroplan/ui/core/theme/app_text_styles.dart';
 
-/// Dialog modal sukses persis sesuai desain pada Gambar Kedua:
-/// - Ilustrasi kalender centang hijau
-/// - Judul tebal ("Jadwal perawatan berhasil ditambahkan!")
-/// - Deskripsi ("Jadwal perawatan tanaman telah disimpan...")
-/// - Tombol pill OK berwarna teal-green
 class JadwalSuccessDialog extends StatelessWidget {
   final String title;
   final String subtitle;
@@ -22,7 +17,6 @@ class JadwalSuccessDialog extends StatelessWidget {
     this.onConfirm,
   });
 
-  /// Helper statis untuk menampilkan dialog
   static Future<void> show(
     BuildContext context, {
     required String title,
@@ -58,7 +52,6 @@ class JadwalSuccessDialog extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            // Ilustrasi Kalender / Lahan Centang Hijau
             Image.asset(
               imagePath,
               height: 180,
@@ -66,7 +59,6 @@ class JadwalSuccessDialog extends StatelessWidget {
             ),
             const SizedBox(height: 20),
 
-            // Judul
             Text(
               title,
               textAlign: TextAlign.center,
@@ -79,7 +71,6 @@ class JadwalSuccessDialog extends StatelessWidget {
             ),
             const SizedBox(height: 12),
 
-            // Deskripsi Subtitle
             Text(
               subtitle,
               textAlign: TextAlign.center,
@@ -91,7 +82,6 @@ class JadwalSuccessDialog extends StatelessWidget {
             ),
             const SizedBox(height: 28),
 
-            // Tombol OK Hijau Teal (Pill Shape)
             SizedBox(
               width: double.infinity,
               height: 50,

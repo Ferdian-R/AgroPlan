@@ -9,8 +9,6 @@ import 'package:agroplan/data/services/google_auth_service.dart';
 import 'package:agroplan/data/services/session_storage.dart';
 import 'package:agroplan/config/api_config.dart';
 
-/// Provider pengelola status autentikasi pengguna (Login, Register + OTP, Google Sign-In, Reset Password, Logout).
-/// Terhubung ke REST API; kegagalan jaringan tidak pernah membuat sesi palsu.
 class AuthProvider extends ChangeNotifier {
   AuthProvider({
     AuthRepository? repository,
@@ -111,7 +109,6 @@ class AuthProvider extends ChangeNotifier {
     return fallback;
   }
 
-  /// Melakukan login pengguna ke REST API MySQL (POST /api/auth/login)
   Future<bool> login(String email, String password) async {
     _sessionGeneration++;
     ApiService.setToken(null);
@@ -161,7 +158,6 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  /// Melakukan registrasi pengguna baru (mengirim OTP ke email atau langsung masuk jika server mengeluarkan token)
   Future<bool> register({
     required String nama,
     required String email,
@@ -228,7 +224,6 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  /// Verifikasi OTP email hasil registrasi (POST /api/auth/verify-email)
   Future<bool> verifyEmail({
     required String email,
     required String otp,
@@ -262,7 +257,6 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  /// Mengirim ulang kode OTP (POST /api/auth/resend-otp)
   Future<bool> resendOtp({
     required String email,
     String tujuan = 'register',
@@ -299,7 +293,6 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  /// Masuk atau daftar menggunakan akun Google/Gmail (POST /api/auth/google)
   Future<bool> loginWithGoogle() async {
     _sessionGeneration++;
     ApiService.setToken(null);
@@ -341,7 +334,6 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  /// Meminta kode OTP reset kata sandi (POST /api/auth/forgot-password)
   Future<bool> forgotPassword({required String email}) async {
     _isLoading = true;
     _errorMessage = null;
@@ -375,7 +367,6 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  /// Mengatur ulang kata sandi menggunakan OTP email (POST /api/auth/reset-password)
   Future<bool> resetPassword({
     required String email,
     required String otp,
@@ -417,7 +408,6 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  /// Menyegarkan profil pengguna dari GET /api/auth/me
   Future<bool> refreshProfile() async {
     if (!_isAuthenticated) return false;
     try {
@@ -443,8 +433,6 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  /// Memulihkan sesi login terakhir saat aplikasi dibuka kembali (auto-login).
-  /// Memvalidasi token tersimpan ke GET /api/auth/me; jika kedaluwarsa, token dibersihkan.
   Future<bool> restoreSession() async {
     if (_isAuthenticated) return true;
     final generation = _sessionGeneration;
@@ -453,7 +441,6 @@ class AuthProvider extends ChangeNotifier {
     try {
       savedToken = await _sessionStorage.readToken().timeout(const Duration(seconds: 5));
     } catch (_) {
-      // Penyimpanan yang lambat tidak boleh membuat layar pembuka macet.
       return false;
     }
     if (generation != _sessionGeneration) return false;
@@ -492,7 +479,6 @@ class AuthProvider extends ChangeNotifier {
           cached = await _sessionStorage.readVerifiedSession(savedToken, ApiConfig.baseUrl)
               .timeout(const Duration(seconds: 5));
         } catch (_) {
-          // Sesi offline tidak dapat diverifikasi; biarkan pengguna masuk lagi.
         }
       }
       if (generation != _sessionGeneration) return false;
@@ -510,7 +496,6 @@ class AuthProvider extends ChangeNotifier {
       }
     }
 
-    // Gangguan jaringan tidak membuktikan token tidak valid; jangan hapus sesi tersimpan.
     ApiService.setToken(null);
     _isAuthenticated = false;
     _isOfflineSession = false;
@@ -520,7 +505,6 @@ class AuthProvider extends ChangeNotifier {
     return false;
   }
 
-  /// Memperbarui nama dan nomor telepon akun aktif (PUT /api/auth/profile)
   Future<bool> updateProfile({
     required String nama,
     String? nomorHp,
@@ -570,7 +554,6 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  /// Mengganti kata sandi akun aktif (PUT /api/auth/change-password)
   Future<bool> changePassword({
     required String currentPassword,
     required String newPassword,
@@ -604,7 +587,6 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  /// Menghapus akun aktif secara permanen (DELETE /api/auth/account)
   Future<bool> deleteAccount({
     String? password,
     String? confirm,
@@ -637,7 +619,6 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  /// Keluar dari sesi aplikasi
   void logout() {
     _sessionGeneration++;
     final previousAuthHeaders = Map<String, String>.from(

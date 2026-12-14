@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:agroplan/config/api_config.dart';
 
-/// Pengecualian terstruktur untuk kegagalan atau pembatalan Google Sign-In.
 class GoogleAuthException implements Exception {
   const GoogleAuthException(this.message, {this.isCanceled = false});
   final String message;
@@ -14,7 +13,6 @@ class GoogleAuthException implements Exception {
   String toString() => message;
 }
 
-/// Pembungkus layanan Google Sign-In untuk memperoleh ID Token terverifikasi.
 class GoogleAuthService {
   GoogleAuthService();
 
@@ -28,7 +26,6 @@ class GoogleAuthService {
     );
   }
 
-  /// Memulai alur pilih akun Google/Gmail dan mengembalikan ID Token.
   Future<String> signInAndGetIdToken() async {
     try {
       await _ensureInitialized();
@@ -55,7 +52,6 @@ class GoogleAuthService {
         );
       }
 
-      // Sinkronkan juga sesi FirebaseAuth bila Firebase sudah aktif & provider Google siap.
       if (Firebase.apps.isNotEmpty) {
         try {
           final credential = GoogleAuthProvider.credential(
@@ -82,7 +78,6 @@ class GoogleAuthService {
     }
   }
 
-  /// Membersihkan sesi Google Sign-In dan FirebaseAuth saat logout.
   Future<void> signOut() async {
     try {
       if (_initFuture != null) {

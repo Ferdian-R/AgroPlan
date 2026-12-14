@@ -15,10 +15,6 @@ const PERMANENT_FID_ERROR_CODES = new Set([
   'messaging/unregistered',
 ]);
 
-/**
- * Menginisialisasi Firebase Admin SDK menggunakan Service Account dari environment.
- * Tidak menyimpan kredensial hardcoded di dalam repository.
- */
 function initFirebaseAdmin() {
   if (_messagingOverride) {
     _initialized = true;
@@ -113,9 +109,6 @@ function getMessagingClient() {
   return getMessaging();
 }
 
-/**
- * Mengubah seluruh nilai data payload menjadi string sesuai syarat FCM HTTP v1 API.
- */
 function stringifyDataPayload(data = {}) {
   const result = {};
   for (const [key, value] of Object.entries(data)) {
@@ -130,10 +123,6 @@ function isPermanentDeviceError(errorCode) {
   return Boolean(errorCode && PERMANENT_FID_ERROR_CODES.has(errorCode));
 }
 
-/**
- * Membangun payload FCM HTTP v1 (kombinasi notification + data message)
- * dengan target Firebase Installation ID (FID) sesuai firebase-admin v14+.
- */
 function buildFidMessage({ fid, title, body, data = {} }) {
   return {
     fid,
@@ -163,9 +152,6 @@ function buildFidMessage({ fid, title, body, data = {} }) {
   };
 }
 
-/**
- * Mengirim push notification FCM ke satu perangkat berdasarkan Firebase Installation ID (FID).
- */
 async function sendToFid({ fid, title, body, data = {} }) {
   if (!fid || typeof fid !== 'string' || !fid.trim()) {
     return {
@@ -207,9 +193,6 @@ async function sendToFid({ fid, title, body, data = {} }) {
   }
 }
 
-/**
- * Helper khusus pengujian unit/integrasi untuk menyuntikkan mock FCM messaging client.
- */
 function setMessagingClientForTesting(mockClient) {
   _messagingOverride = mockClient;
   if (!mockClient) {

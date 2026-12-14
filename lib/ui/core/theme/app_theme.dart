@@ -4,7 +4,6 @@ import 'package:agroplan/ui/core/theme/app_colors.dart';
 import 'package:agroplan/ui/core/theme/app_spacing.dart';
 import 'package:agroplan/ui/core/theme/app_text_styles.dart';
 
-/// Konfigurasi tema global AgroPlan (Material 3) dengan transisi mulus Cupertino.
 class AppTheme {
   AppTheme._();
 

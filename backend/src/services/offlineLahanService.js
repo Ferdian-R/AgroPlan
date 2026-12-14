@@ -11,7 +11,6 @@ const {
   executeIdempotentPhotoTransaction,
 } = require('./offlineOperationHelper');
 
-// Operasi edit hanya mengubah metadata lahan (nama, lokasi, luas) secara atomik.
 function createOfflineLahanService(repository = store) {
   return async function editLahan(user, body) {
     const operationId = validateOperationRequest(body);

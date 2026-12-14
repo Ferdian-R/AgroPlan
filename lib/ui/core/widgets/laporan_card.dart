@@ -3,7 +3,6 @@ import 'package:agroplan/domain/models/laporan_kondisi.dart';
 import 'package:agroplan/ui/core/theme/app_colors.dart';
 import 'package:agroplan/ui/core/widgets/app_photo_image.dart';
 
-/// Kartu tampilan laporan kondisi lahan (Modul 2)
 class LaporanCard extends StatelessWidget {
   final LaporanKondisi laporan;
   final VoidCallback? onTap;
@@ -44,7 +43,6 @@ class LaporanCard extends StatelessWidget {
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Text(syncStatus!, style: const TextStyle(color: Colors.deepOrange, fontWeight: FontWeight.w600)),
               ),
-              // Baris Atas: Badge Jenis Kondisi, Badge Foto, & Menu Titik Tiga
               Row(
                 children: [
                   Container(
@@ -130,7 +128,6 @@ class LaporanCard extends StatelessWidget {
               ),
               const SizedBox(height: 10),
 
-              // Baris Tengah: Thumbnail & Info Laporan
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -162,7 +159,6 @@ class LaporanCard extends StatelessWidget {
               ),
               const Divider(height: 16),
 
-              // Baris Bawah: Tanggal Lapor & ID
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [

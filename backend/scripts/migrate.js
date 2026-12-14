@@ -4,10 +4,6 @@ const path = require('path');
 const mysql = require('mysql2/promise');
 const { ensureAuthSchema } = require('../src/services/authService');
 
-/**
- * Menjalankan seluruh migrasi SQL (001..004) dan seed referensi secara idempoten
- * pada database target yang dikonfigurasi di .env.
- */
 async function runMigrations() {
   const dbName = process.env.DB_NAME || 'agroplan_db';
   const conn = await mysql.createConnection({
@@ -35,7 +31,6 @@ async function runMigrations() {
       console.log(`✔ Migrasi diterapkan: ${file}`);
     }
 
-    // 003_auth_verification menggunakan ALTER TABLE; ensureAuthSchema memeriksa kolom/indeks secara idempoten
     await ensureAuthSchema(conn);
     console.log('✔ Migrasi diterapkan: 003_auth_verification (idempotent schema check)');
 

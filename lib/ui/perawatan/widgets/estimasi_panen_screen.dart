@@ -10,12 +10,6 @@ import 'package:agroplan/ui/core/theme/app_colors.dart';
 import 'package:agroplan/ui/core/theme/app_spacing.dart';
 import 'package:agroplan/ui/core/theme/app_text_styles.dart';
 
-/// Layar Estimasi Hasil Panen (Modul 3).
-///
-/// Logika & Aturan:
-/// - Estimasi (ton) = Luas (ha) × Produktivitas (ton/ha)
-/// - Mode 1: Hitung dari data Lahan terdaftar
-/// - Mode 2: Kalkulator mandiri / simulasi bebas
 class EstimasiPanenScreen extends StatefulWidget {
   final Lahan? lahanAwal;
 
@@ -29,14 +23,11 @@ class EstimasiPanenScreen extends StatefulWidget {
 }
 
 class _EstimasiPanenScreenState extends State<EstimasiPanenScreen> {
-  // Mode: 0 = Dari Lahan Terdaftar, 1 = Simulasi Bebas
   int _tabMode = 0;
 
-  // State Mode 1: Siklus Aktif / Lahan Terdaftar
   SiklusTanam? _selectedSiklus;
   Lahan? _selectedLahan;
 
-  // State Mode 2: Simulasi Bebas
   String _selectedKomoditasSimulasi = 'Padi';
   final _luasSimulasiController = TextEditingController(text: '1.0');
 
@@ -60,7 +51,6 @@ class _EstimasiPanenScreenState extends State<EstimasiPanenScreen> {
     super.dispose();
   }
 
-  /// Dialog informasi bantuan perhitungan estimasi panen
   void _tampilkanDialogInformasi(BuildContext context) {
     showDialog(
       context: context,
@@ -160,25 +150,20 @@ class _EstimasiPanenScreenState extends State<EstimasiPanenScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // ═══════ HEADER INFO BANNER ═══════
             _buildInfoBanner(),
             const SizedBox(height: AppSpacing.p16),
 
-            // ═══════ TAB PEMILIH MODE ═══════
             _buildModeSelector(),
             const SizedBox(height: AppSpacing.p16),
 
             if (_tabMode == 0) ...[
-              // MODE 1: DARI SIKLUS AKTIF / LAHAN TERDAFTAR (PRD 2.5.2)
               _buildModeSiklusAktif(daftarSiklusAktif, daftarLahan),
             ] else ...[
-              // MODE 2: SIMULASI MANDIRI
               _buildModeSimulasi(),
             ],
 
             const SizedBox(height: AppSpacing.p24),
 
-            // ═══════ TABEL REFERENSI PRODUKTIVITAS ═══════
             _buildTabelReferensi(),
             const SizedBox(height: AppSpacing.p24),
           ],
@@ -187,7 +172,6 @@ class _EstimasiPanenScreenState extends State<EstimasiPanenScreen> {
     );
   }
 
-  // ──────────────── Info Banner ────────────────
   Widget _buildInfoBanner() {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.p14),
@@ -232,7 +216,6 @@ class _EstimasiPanenScreenState extends State<EstimasiPanenScreen> {
     );
   }
 
-  // ──────────────── Pemilih Mode Tab ────────────────
   Widget _buildModeSelector() {
     return Container(
       padding: const EdgeInsets.all(4),
@@ -302,7 +285,6 @@ class _EstimasiPanenScreenState extends State<EstimasiPanenScreen> {
     );
   }
 
-  // ──────────────── MODE 1: Siklus Tanam Aktif (PRD 2.5 & FR-16) ────────────────
   Widget _buildModeSiklusAktif(
     List<SiklusTanam> daftarSiklusAktif,
     List<Lahan> daftarLahan,
@@ -334,7 +316,6 @@ class _EstimasiPanenScreenState extends State<EstimasiPanenScreen> {
       );
     }
 
-    // Pilih siklus aktif (prioritas lahanAwal jika dikirim, lalu _selectedSiklus)
     SiklusTanam siklus;
     if (_selectedSiklus != null &&
         daftarSiklusAktif.any((s) => s.idSiklus == _selectedSiklus!.idSiklus)) {
@@ -371,7 +352,6 @@ class _EstimasiPanenScreenState extends State<EstimasiPanenScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Dropdown Pemilihan Siklus Tanam Aktif
         Container(
           padding: const EdgeInsets.all(AppSpacing.p16),
           decoration: BoxDecoration(
@@ -442,7 +422,6 @@ class _EstimasiPanenScreenState extends State<EstimasiPanenScreen> {
         ),
         const SizedBox(height: AppSpacing.p16),
 
-        // Hasil Perhitungan Siklus Terpilih
         _buildHasilKalkulasiCard(
           komoditas: komoditas,
           luasHa: luasHa,
@@ -453,7 +432,6 @@ class _EstimasiPanenScreenState extends State<EstimasiPanenScreen> {
     );
   }
 
-  // ──────────────── MODE 2: Simulasi Bebas ────────────────
   Widget _buildModeSimulasi() {
     final double? luasInput = double.tryParse(
       _luasSimulasiController.text.replaceAll(',', '.'),
@@ -481,7 +459,6 @@ class _EstimasiPanenScreenState extends State<EstimasiPanenScreen> {
               Text('Parameter Simulasi', style: AppTextStyles.cardTitle),
               const SizedBox(height: AppSpacing.p12),
 
-              // Dropdown Komoditas
               Text(
                 'Komoditas Pertanian',
                 style: AppTextStyles.cardSubtitle.copyWith(fontSize: 13),
@@ -520,7 +497,6 @@ class _EstimasiPanenScreenState extends State<EstimasiPanenScreen> {
               ),
               const SizedBox(height: AppSpacing.p16),
 
-              // Input Luas Lahan (ha)
               Text(
                 'Luas Lahan (Hektare / ha)',
                 style: AppTextStyles.cardSubtitle.copyWith(fontSize: 13),
@@ -555,7 +531,6 @@ class _EstimasiPanenScreenState extends State<EstimasiPanenScreen> {
         ),
         const SizedBox(height: AppSpacing.p16),
 
-        // Hasil Perhitungan Simulasi
         _buildHasilKalkulasiCard(
           komoditas: _selectedKomoditasSimulasi,
           luasHa: luasInput ?? 0.0,
@@ -566,7 +541,6 @@ class _EstimasiPanenScreenState extends State<EstimasiPanenScreen> {
     );
   }
 
-  // ──────────────── Kartu Tampilan Hasil Kalkulasi ────────────────
   Widget _buildHasilKalkulasiCard({
     required String komoditas,
     required double luasHa,
@@ -661,7 +635,6 @@ class _EstimasiPanenScreenState extends State<EstimasiPanenScreen> {
           ),
           const SizedBox(height: AppSpacing.p14),
 
-          // Angka Utama (Ton)
           Row(
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
@@ -688,7 +661,6 @@ class _EstimasiPanenScreenState extends State<EstimasiPanenScreen> {
           ),
           const SizedBox(height: 6),
 
-          // Konversi alternatif
           Text(
             '≈ ${hasilKg.toStringAsFixed(1)} kg  |  ≈ ${hasilKuintal.toStringAsFixed(2)} kuintal',
             style: AppTextStyles.cardSubtitle.copyWith(
@@ -699,7 +671,6 @@ class _EstimasiPanenScreenState extends State<EstimasiPanenScreen> {
           ),
           const Divider(height: 28),
 
-          // Rincian Kalkulasi Bersih & Esensial
           _buildDetailRow(
             label: 'Komoditas',
             value: referensi.nama,
@@ -742,7 +713,6 @@ class _EstimasiPanenScreenState extends State<EstimasiPanenScreen> {
     );
   }
 
-  // ──────────────── Tabel Referensi Produktivitas Komoditas ────────────────
   Widget _buildTabelReferensi() {
     return Container(
       decoration: BoxDecoration(

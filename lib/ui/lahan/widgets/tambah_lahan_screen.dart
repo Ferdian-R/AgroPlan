@@ -13,16 +13,7 @@ import 'package:agroplan/ui/core/widgets/jadwal_success_dialog.dart';
 import 'package:agroplan/ui/core/widgets/offline_info_dialog.dart';
 import 'package:agroplan/ui/core/widgets/offline_queue_dialog.dart';
 
-/// Layar Form Tambah & Edit Data Lahan (Modul 1: FR-01 & FR-02).
-///
-/// Workflow 5 Tahap Lengkap:
-/// 1. INPUT / EVENT  → User mengisi formulir & mengunggah foto lahan (Kamera/Galeri/Contoh).
-/// 2. STATE        → Input memperbarui state lokal form, foto, dan status proses.
-/// 3. VALIDATION   → Validasi komprehensif (nama min 3 char, luas > 0, dropdown wajib, lokasi min 3 char).
-/// 4. FEEDBACK     → Loading tombol & Modal Sukses Gambar 2 dengan ilustrasi lahan.
-/// 5. NAVIGATION   → Simpan ke LahanProvider, pop kembali ke Beranda / Daftar Lahan dengan foto terpilih.
 class TambahLahanScreen extends StatefulWidget {
-  /// Objek lahan yang akan diedit (jika null, berarti mode tambah baru)
   final Lahan? lahanToEdit;
 
   const TambahLahanScreen({super.key, this.lahanToEdit});
@@ -32,18 +23,14 @@ class TambahLahanScreen extends StatefulWidget {
 }
 
 class _TambahLahanScreenState extends State<TambahLahanScreen> {
-  // ──────────────────── 2. STATE ────────────────────
   final _formKey = GlobalKey<FormState>();
 
-  // Text Controllers
   final _namaController = TextEditingController();
   final _luasController = TextEditingController();
   final _lokasiController = TextEditingController();
 
-  // Foto State (bisa path file lokal dari kamera/galeri, atau asset path)
   String? _fotoPath;
 
-  // Process States
   bool _isLoading = false;
   bool _autoValidate = false;
 
@@ -52,7 +39,6 @@ class _TambahLahanScreenState extends State<TambahLahanScreen> {
   @override
   void initState() {
     super.initState();
-    // Jika mode edit, inisialisasi form dengan data lama
     if (widget.lahanToEdit != null) {
       final l = widget.lahanToEdit!;
       _namaController.text = l.namaLahan;
@@ -70,7 +56,6 @@ class _TambahLahanScreenState extends State<TambahLahanScreen> {
     super.dispose();
   }
 
-  // ──────────────── 1. INPUT / EVENT: Memilih & Mengunggah Foto Lahan ────────────────
   Future<void> _pilihSumberFoto() async {
     showModalBottomSheet<void>(
       context: context,
@@ -99,7 +84,6 @@ class _TambahLahanScreenState extends State<TambahLahanScreen> {
               ),
               const SizedBox(height: AppSpacing.p8),
 
-              // Opsi 1: Kamera
               ListTile(
                 leading: Container(
                   padding: const EdgeInsets.all(8),
@@ -117,7 +101,6 @@ class _TambahLahanScreenState extends State<TambahLahanScreen> {
                 },
               ),
 
-              // Opsi 2: Galeri
               ListTile(
                 leading: Container(
                   padding: const EdgeInsets.all(8),
@@ -135,7 +118,6 @@ class _TambahLahanScreenState extends State<TambahLahanScreen> {
                 },
               ),
 
-              // Opsi 3: Gunakan Contoh Foto
               ListTile(
                 leading: Container(
                   padding: const EdgeInsets.all(8),
@@ -152,7 +134,6 @@ class _TambahLahanScreenState extends State<TambahLahanScreen> {
                 },
               ),
 
-              // Opsi 4: Hapus Foto (jika sudah ada foto terpilih)
               if (_fotoPath != null)
                 ListTile(
                   leading: Container(
@@ -239,18 +220,13 @@ class _TambahLahanScreenState extends State<TambahLahanScreen> {
     );
   }
 
-  // ──────────────── 1. INPUT / EVENT: Tap Simpan Lahan ────────────────
   Future<void> _simpan() async {
-    // Aktifkan validasi visual real-time setelah submit pertama
     setState(() => _autoValidate = true);
 
-    // ──────────────── 3. VALIDATION: Validasi Form ────────────────
-    // Menjalankan validator semua TextFormField dan DropdownButtonFormField
     if (!(_formKey.currentState?.validate() ?? false)) {
       return;
     }
 
-    // Ubah state proses menjadi loading
     setState(() => _isLoading = true);
 
     final nama = _namaController.text.trim();
@@ -259,7 +235,6 @@ class _TambahLahanScreenState extends State<TambahLahanScreen> {
         ? 'Lokasi belum diatur'
         : _lokasiController.text.trim();
 
-    // Foto lahan: opsional, jika tidak diunggah maka null (kosong, tanpa foto default)
     final fotoFinal = _fotoPath;
 
     final lahanProvider = context.read<LahanProvider>();
@@ -267,7 +242,6 @@ class _TambahLahanScreenState extends State<TambahLahanScreen> {
     final bool success;
 
     if (isEdit) {
-      // Perbarui data lahan yang sudah ada
       final updated = widget.lahanToEdit!.copyWith(
         namaLahan: nama,
         luasLahan: luas,
@@ -276,7 +250,6 @@ class _TambahLahanScreenState extends State<TambahLahanScreen> {
       );
       success = await lahanProvider.updateLahan(updated);
     } else {
-      // Simpan data lahan baru (komoditas akan ditentukan saat membuat Siklus Tanam)
       final baru = Lahan(
         idLahan: DateTime.now().millisecondsSinceEpoch % 10000,
         namaLahan: nama,
@@ -316,7 +289,6 @@ class _TambahLahanScreenState extends State<TambahLahanScreen> {
         );
       }
 
-      // ──────────────── 5. NAVIGATION / RESULT: Kembali ke Layar Sebelumnya ────────────────
       if (!mounted) return;
       final navigator = Navigator.of(context);
       navigator.pop(true);
@@ -365,13 +337,11 @@ class _TambahLahanScreenState extends State<TambahLahanScreen> {
             children: [
               const SizedBox(height: AppSpacing.p8),
 
-              // ═══════ SEKSI UPLOAD FOTO LAHAN ═══════
               _buildSectionLabel('Foto Lahan'),
               const SizedBox(height: AppSpacing.p8),
               _buildPhotoUploadArea(),
               const SizedBox(height: AppSpacing.p20),
 
-              // ═══════ FIELD 1: Nama Lahan ═══════
               _buildSectionLabel('Nama Lahan *'),
               const SizedBox(height: AppSpacing.p8),
               TextFormField(
@@ -389,7 +359,6 @@ class _TambahLahanScreenState extends State<TambahLahanScreen> {
               ),
               const SizedBox(height: AppSpacing.p20),
 
-              // ═══════ FIELD 2: Luas Lahan (Hektar) ═══════
               _buildSectionLabel('Luas Lahan (Hektar) *'),
               const SizedBox(height: AppSpacing.p8),
               TextFormField(
@@ -408,7 +377,6 @@ class _TambahLahanScreenState extends State<TambahLahanScreen> {
               ),
               const SizedBox(height: AppSpacing.p20),
 
-              // ═══════ FIELD 3: Lokasi Lahan ═══════
               _buildSectionLabel('Lokasi Lahan *'),
               const SizedBox(height: AppSpacing.p8),
               TextFormField(
@@ -426,7 +394,6 @@ class _TambahLahanScreenState extends State<TambahLahanScreen> {
               ),
               const SizedBox(height: AppSpacing.p32),
 
-              // ═══════ TOMBOL SIMPAN LAHAN ═══════
               SizedBox(
                 height: AppSpacing.buttonHeight48,
                 child: FilledButton(
@@ -454,10 +421,8 @@ class _TambahLahanScreenState extends State<TambahLahanScreen> {
     );
   }
 
-  /// Komponen UI untuk area Unggah Foto Lahan
   Widget _buildPhotoUploadArea() {
     if (_fotoPath != null) {
-      // Tampilan jika sudah ada foto terpilih
       return Container(
         height: 180,
         decoration: BoxDecoration(
@@ -471,7 +436,6 @@ class _TambahLahanScreenState extends State<TambahLahanScreen> {
               borderRadius: AppSpacing.roundedCard,
               child: _buildPreviewPhoto(_fotoPath!),
             ),
-            // Tombol Ganti & Hapus di atas preview foto
             Positioned(
               bottom: 10,
               right: 10,
@@ -509,7 +473,6 @@ class _TambahLahanScreenState extends State<TambahLahanScreen> {
       );
     }
 
-    // Tampilan jika belum ada foto (kotak unggah interaktif)
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -561,7 +524,6 @@ class _TambahLahanScreenState extends State<TambahLahanScreen> {
     );
   }
 
-  /// Helper penampil gambar preview sesuai jenis path (asset / web-network / file lokal)
   Widget _buildPreviewPhoto(String path) => AppPhotoImage(
         path: path,
         fallback: Container(
@@ -579,7 +541,6 @@ class _TambahLahanScreenState extends State<TambahLahanScreen> {
     );
   }
 
-  /// Helper pembuat border input agar tidak redundan
   OutlineInputBorder _border([Color color = AppColors.divider, double width = 1.0]) {
     return OutlineInputBorder(
       borderRadius: AppSpacing.roundedCard,

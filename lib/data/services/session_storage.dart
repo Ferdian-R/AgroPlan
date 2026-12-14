@@ -2,8 +2,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'dart:convert';
 
-/// Penyimpanan sederhana untuk token JWT sesi login agar pengguna tidak perlu
-/// login ulang setiap kali aplikasi ditutup (termasuk saat membuka notifikasi FCM).
 class SessionStorage {
   const SessionStorage();
 
@@ -23,7 +21,6 @@ class SessionStorage {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(_tokenKey);
     } catch (_) {
-      // Abaikan secara aman pada lingkungan tanpa plugin storage (misal unit test).
     }
   });
 
@@ -55,7 +52,6 @@ class SessionStorage {
     } catch (_) {}
   });
 
-  /// Simpan identitas yang terakhir diverifikasi server, terikat token dan server.
   Future<void> saveVerifiedSession(String token, String server, Map<String, dynamic> profile) => _serialize(() async {
     try {
       await _secure.write(key: _profileKey, value: jsonEncode({

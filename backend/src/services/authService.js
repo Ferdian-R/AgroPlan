@@ -85,9 +85,6 @@ function safeCompareHash(a, b) {
   return crypto.timingSafeEqual(Buffer.from(a, 'utf8'), Buffer.from(b, 'utf8'));
 }
 
-/**
- * Memastikan kolom & tabel autentikasi verifikasi email dan Google Sign-In tersedia.
- */
 async function ensureAuthSchema(db = store.db) {
   const [cols] = await db.query(
     `SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
@@ -172,9 +169,6 @@ async function verifyOtpRecord({ email, purpose, otp, connection = undefined }) 
   await store.query(queries.markOtpUsed, [record.id_otp], connection);
 }
 
-/**
- * Memverifikasi Google ID Token atau Firebase Auth ID Token secara kriptografis.
- */
 async function verifyExternalGoogleToken(idToken) {
   if (_googleVerifierOverride) {
     return _googleVerifierOverride(idToken);
@@ -188,7 +182,6 @@ async function verifyExternalGoogleToken(idToken) {
     .flatMap((entry) => entry.split(',').map((s) => s.trim()))
     .filter(Boolean);
 
-  // 1. Coba verifikasi sebagai Google OAuth ID Token terlebih dahulu
   try {
     const ticket = await googleClient.verifyIdToken({
       idToken,
@@ -205,10 +198,8 @@ async function verifyExternalGoogleToken(idToken) {
       };
     }
   } catch (_) {
-    // Lanjut coba sebagai Firebase ID Token jika Firebase Admin aktif
   }
 
-  // 2. Fallback: verifikasi sebagai Firebase Auth ID Token bila Firebase Admin SDK aktif
   if (fcmService.initFirebaseAdmin()) {
     try {
       const decoded = await getAuth().verifyIdToken(idToken);
@@ -222,7 +213,6 @@ async function verifyExternalGoogleToken(idToken) {
         };
       }
     } catch (_) {
-      // Token tidak valid
     }
   }
 
@@ -514,7 +504,6 @@ exports.deleteAccount = async (id, body = {}) => {
     try {
       await store.query(queries.deleteOfflineOperationsByUser, [id], c);
     } catch (_) {
-      // Abaikan jika tabel offline_operations belum dimigrasi pada DB lama.
     }
     await store.query(queries.deletePenggunaById, [id], c);
     return [

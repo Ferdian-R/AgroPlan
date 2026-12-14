@@ -1,7 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
-// Menggunakan tabel TEMPORARY khusus koneksi; tabel dan data pengguna tidak diubah.
 test('MySQL menghitung ulang hanya jadwal otomatis belum selesai pada siklus terpilih',
   { skip: process.env.AGROPLAN_TEMP_TABLE_TEST !== '1' }, async () => {
     require('dotenv').config();

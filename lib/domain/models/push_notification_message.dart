@@ -1,6 +1,5 @@
 import 'package:firebase_messaging/firebase_messaging.dart';
 
-/// Tipe notifikasi push AgroPlan yang dikirim dari backend FCM.
 class PushNotificationType {
   PushNotificationType._();
 
@@ -15,8 +14,6 @@ class PushNotificationType {
   };
 }
 
-/// Model terstruktur untuk pesan push notification FCM AgroPlan
-/// (kombinasi notification message + data message).
 class PushNotificationMessage {
   final String? messageId;
   final String type;
@@ -46,7 +43,6 @@ class PushNotificationMessage {
 
   bool get isValidType => PushNotificationType.validTypes.contains(type);
 
-  /// Kunci unik untuk mencegah tampilan atau navigasi ganda pada pesan yang sama.
   String get dedupSignature {
     if (messageId != null && messageId!.isNotEmpty) {
       return 'mid:$messageId';

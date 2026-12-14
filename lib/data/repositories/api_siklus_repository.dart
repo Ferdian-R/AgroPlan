@@ -5,12 +5,9 @@ import 'package:agroplan/domain/models/siklus_tanam.dart';
 import 'package:agroplan/config/api_config.dart';
 import 'package:agroplan/data/repositories/siklus_repository.dart';
 
-/// Implementasi SiklusRepository menggunakan REST API backend MySQL
-/// dengan penanganan kegagalan melalui error kepada pengguna.
 class ApiSiklusRepository implements SiklusRepository {
   ApiSiklusRepository({ApiService? service}) : _service = service ?? const ApiService();
   final ApiService _service;
-
 
   @override
   Future<List<SiklusTanam>> getDaftarSiklus() async {

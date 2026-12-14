@@ -3,7 +3,6 @@ const bcrypt = require('bcryptjs');
 const mysql = require('mysql2/promise');
 const { stdin, stdout } = process;
 
-// Manual, explicit account recovery after the administrator verifies identity.
 function promptPassword(label) {
   return new Promise((resolve, reject) => {
     stdout.write(label); let value = '';

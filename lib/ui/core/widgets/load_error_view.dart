@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// Menjelaskan kegagalan jaringan agar data tidak disalahartikan kosong.
 class LoadErrorView extends StatelessWidget {
   const LoadErrorView({super.key, required this.label, required this.onRetry});
 

@@ -2,7 +2,6 @@ import 'dart:convert';
 
 import 'package:agroplan/data/services/offline_outbox.dart';
 
-/// Result of sending one durable operation. A retry must keep its operation ID.
 class OfflineSendResult {
   const OfflineSendResult(this.statusCode, {this.serverId});
   final int statusCode;
@@ -20,7 +19,6 @@ class OfflineSync {
   final void Function(int localId)? onSynced;
   static final Set<String> _running = {};
 
-  /// Preserve ordering after conflicts, except for operations known to be independent.
   Future<void> sync(String account) async {
     if (account.isEmpty || currentAccount() != account || !_running.add(account)) return;
     try {
@@ -35,8 +33,6 @@ class OfflineSync {
           conflictingKinds.add(row['kind'] as String);
           continue;
         }
-        // New land is independent. Land metadata and condition reports are
-        // independent of maintenance status, but not of other conflicts.
         final kind = row['kind'] as String;
         final independent = kind == 'lahan_baru' ||
             ((kind == 'lahan_edit' || kind == 'laporan') &&

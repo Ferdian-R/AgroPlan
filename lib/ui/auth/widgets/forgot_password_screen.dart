@@ -6,7 +6,6 @@ import 'package:provider/provider.dart';
 import 'package:agroplan/ui/auth/view_models/auth_provider.dart';
 import 'package:agroplan/ui/core/theme/app_colors.dart';
 
-/// Layar Lupa Kata Sandi dengan verifikasi OTP Gmail (2 langkah).
 class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key, this.initialEmail});
 

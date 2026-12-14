@@ -1,7 +1,6 @@
-/// Model data produktivitas satu komoditas.
 class ReferensiKomoditas {
   final String nama;
-  final double produktivitas; // ton/ha
+  final double produktivitas;
   final String wilayahAcuan;
   final String statusVerifikasi;
 
@@ -13,13 +12,12 @@ class ReferensiKomoditas {
   });
 }
 
-/// Model satu baris template kegiatan perawatan per komoditas.
 class TemplateJadwal {
   final String komoditas;
   final String namaKegiatan;
-  final String waktuSumber; // Deskripsi rentang dari sumber
-  final int hstPengingat; // Hari Setelah Tanam untuk pengingat
-  final String sumber; // Kode sumber (S1, S2, dst.)
+  final String waktuSumber;
+  final int hstPengingat;
+  final String sumber;
 
   const TemplateJadwal({
     required this.komoditas,

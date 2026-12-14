@@ -63,7 +63,6 @@ exports.changeDate = async (user, id, body) => {
       return siklus;
     }
 
-    // Simpan perubahan siklus dan penyesuaian jadwal dalam transaksi yang sama.
     await query(queries.updateSiklusTanam2, [tanggal, tanggal, id], connection);
     await query(queries.updateJadwalPerawatan1, [tanggal, id], connection);
     return (await query(owned, [id, user], connection))[0];

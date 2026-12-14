@@ -1,12 +1,9 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
-/// Utilitas transisi rute khusus AgroPlan yang mulus, dinamis, dan elegan.
 class AgroPlanRouteTransitions {
   AgroPlanRouteTransitions._();
 
-  /// Transisi geser horizontal mulus ala iOS / Material 3 yang modern.
-  /// Layar baru bergeser dari kanan ke kiri dengan kurva lembut.
   static Route<T> slideHorizontal<T>(
     Widget page, {
     Duration duration = const Duration(milliseconds: 380),
@@ -47,8 +44,6 @@ class AgroPlanRouteTransitions {
     );
   }
 
-  /// Transisi geser ke atas (Slide Up) yang sangat elegan saat masuk ke Beranda.
-  /// Memberikan kepuasan visual yang jelas dan responsif saat pengguna menekan "Masuk".
   static Route<T> slideUp<T>(
     Widget page, {
     Duration duration = const Duration(milliseconds: 450),
@@ -87,7 +82,6 @@ class AgroPlanRouteTransitions {
     );
   }
 
-  /// Transisi Fade sinematik yang lembut (misal dari Splash ke Login).
   static Route<T> crossFade<T>(
     Widget page, {
     Duration duration = const Duration(milliseconds: 400),

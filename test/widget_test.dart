@@ -5,22 +5,18 @@ import 'package:agroplan/ui/splash/widgets/splash_screen.dart';
 
 void main() {
   testWidgets('AgroPlan smoke test - menampilkan layar Splash Screen', (WidgetTester tester) async {
-    // Bangun aplikasi AgroPlan (default initialRoute: /splash)
     await tester.pumpWidget(const AgroPlanApp());
     await tester.pump();
 
-    // Verifikasi SplashScreen aktif
     expect(find.byType(SplashScreen), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(seconds: 6));
   });
 
   testWidgets('AgroPlan smoke test - menampilkan layar Masuk', (WidgetTester tester) async {
-    // Bangun aplikasi AgroPlan langsung ke /login
     await tester.pumpWidget(const AgroPlanApp(initialRoute: '/login'));
     await tester.pump();
 
-    // Verifikasi keberadaan komponen utama layar Masuk
     expect(find.text('Selamat datang kembali'), findsOneWidget);
     expect(find.text('Masuk'), findsWidgets);
     expect(find.text('Email'), findsOneWidget);
@@ -53,11 +49,9 @@ void main() {
   });
 
   testWidgets('AgroPlan smoke test - menampilkan layar Daftar', (WidgetTester tester) async {
-    // Bangun aplikasi AgroPlan langsung ke /register
     await tester.pumpWidget(const AgroPlanApp(initialRoute: '/register'));
     await tester.pump();
 
-    // Verifikasi keberadaan komponen utama layar Daftar
     expect(find.text('Buat Akun AgroPlan'), findsOneWidget);
     expect(find.text('Nama Lengkap'), findsOneWidget);
     expect(find.text('Email'), findsOneWidget);

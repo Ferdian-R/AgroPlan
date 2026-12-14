@@ -1,12 +1,10 @@
 import 'package:agroplan/domain/models/riwayat_panen.dart';
 
-/// Abstraksi repository untuk data riwayat hasil panen (FR-18).
 abstract class PanenRepository {
   Future<List<RiwayatPanen>> getRiwayatPanen();
   Future<bool> tambahCatatanPanen(RiwayatPanen panen);
 }
 
-/// Implementasi repository Panen berbasis mock data lokal in-memory.
 class MockPanenRepository implements PanenRepository {
   final List<RiwayatPanen> _mockList = [
     RiwayatPanen(

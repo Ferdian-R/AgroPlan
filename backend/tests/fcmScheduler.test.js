@@ -3,9 +3,6 @@ const assert = require('node:assert/strict');
 const fcmService = require('../src/services/fcmService');
 const scheduler = require('../src/services/notificationScheduler');
 
-/**
- * In-memory Fake DB mensimulasikan tabel MySQL AgroPlan untuk pengujian scheduler & deduplikasi.
- */
 function createFakeDb() {
   const state = {
     perangkat_fcm: [],
@@ -27,13 +24,11 @@ function createFakeDb() {
     async query(sql, params = []) {
       const normalized = sql.replace(/\s+/g, ' ').trim();
 
-      // 1. Cek deduplikasi riwayat_notifikasi
       if (normalized.startsWith('SELECT id_notifikasi, status_pengiriman, retry_count FROM riwayat_notifikasi WHERE dedup_key = ?')) {
         const rows = state.riwayat_notifikasi.filter((r) => r.dedup_key === params[0]);
         return [rows];
       }
 
-      // 2. Ambil perangkat aktif pengguna
       if (normalized.startsWith('SELECT id_perangkat, fid FROM perangkat_fcm WHERE id_pengguna = ? AND is_active = 1')) {
         const rows = state.perangkat_fcm.filter(
           (d) => d.id_pengguna === params[0] && d.is_active === 1
@@ -41,7 +36,6 @@ function createFakeDb() {
         return [rows];
       }
 
-      // 3. Insert riwayat_notifikasi (skipped no device)
       if (normalized.includes("INSERT INTO riwayat_notifikasi") && normalized.includes("'skipped'")) {
         const row = {
           id_notifikasi: state.nextNotifId++,
@@ -65,7 +59,6 @@ function createFakeDb() {
         return [{ insertId: row.id_notifikasi }];
       }
 
-      // 4. Insert riwayat_notifikasi (pending)
       if (normalized.includes("INSERT INTO riwayat_notifikasi") && normalized.includes("'pending'")) {
         const row = {
           id_notifikasi: state.nextNotifId++,
@@ -89,7 +82,6 @@ function createFakeDb() {
         return [{ insertId: row.id_notifikasi }];
       }
 
-      // 5. Update riwayat_notifikasi -> sent
       if (normalized.includes("UPDATE riwayat_notifikasi SET status_pengiriman = 'sent'")) {
         const row = state.riwayat_notifikasi.find((r) => r.id_notifikasi === params[2]);
         if (row) {
@@ -101,7 +93,6 @@ function createFakeDb() {
         return [{ affectedRows: row ? 1 : 0 }];
       }
 
-      // 6. Update riwayat_notifikasi -> failed
       if (normalized.includes("UPDATE riwayat_notifikasi SET status_pengiriman = 'failed'")) {
         const row = state.riwayat_notifikasi.find((r) => r.id_notifikasi === params[2]);
         if (row) {
@@ -112,7 +103,6 @@ function createFakeDb() {
         return [{ affectedRows: row ? 1 : 0 }];
       }
 
-      // 7. Update riwayat_notifikasi -> skipped
       if (normalized.includes("UPDATE riwayat_notifikasi SET status_pengiriman = 'skipped'")) {
         const id = params[params.length - 1];
         const row = state.riwayat_notifikasi.find((r) => r.id_notifikasi === id);
@@ -123,14 +113,12 @@ function createFakeDb() {
         return [{ affectedRows: row ? 1 : 0 }];
       }
 
-      // 8. Deactivate perangkat_fcm
       if (normalized.startsWith('UPDATE perangkat_fcm SET is_active = 0 WHERE fid = ?')) {
         const d = state.perangkat_fcm.find((x) => x.fid === params[0]);
         if (d) d.is_active = 0;
         return [{ affectedRows: d ? 1 : 0 }];
       }
 
-      // 9. Query planting reminders
       if (normalized.includes('FROM siklus_tanam s JOIN lahan l ON s.id_lahan = l.id_lahan') && normalized.includes('DATE(s.tanggal_rencana_tanam) = ?')) {
         const targetDate = params[0];
         const rows = state.siklus_tanam
@@ -147,7 +135,6 @@ function createFakeDb() {
         return [rows];
       }
 
-      // 10. Query condition_report reminders
       if (normalized.includes('NOT EXISTS ( SELECT 1 FROM laporan_kondisi lp')) {
         const targetDate = params[0];
         const rows = state.siklus_tanam
@@ -166,7 +153,6 @@ function createFakeDb() {
         return [rows];
       }
 
-      // 11. Query maintenance reminders
       if (normalized.includes('FROM jadwal_perawatan j JOIN siklus_tanam s ON j.id_siklus = s.id_siklus')) {
         const targetDate = params[0];
         const rows = state.jadwal_perawatan
@@ -195,7 +181,6 @@ function createFakeDb() {
         return [rows];
       }
 
-      // 12. Query failed rows for retry
       if (normalized.startsWith("SELECT * FROM riwayat_notifikasi WHERE status_pengiriman = 'failed'")) {
         const [maxRetry, targetDate] = params;
         const rows = state.riwayat_notifikasi.filter(
@@ -207,7 +192,6 @@ function createFakeDb() {
         return [rows];
       }
 
-      // 13. Eligibility checks for retry
       if (normalized.startsWith("SELECT 1 FROM siklus_tanam WHERE id_siklus = ? AND status_siklus = 'Berjalan'")) {
         const ok = state.siklus_tanam.some(
           (s) =>
@@ -248,7 +232,7 @@ test('fcmService.buildFidMessage membangun kombinasi notification + data dengan 
   });
 
   assert.equal(msg.fid, 'fid-device-001');
-  assert.equal(msg.token, undefined); // Memastikan tidak memakai token lama
+  assert.equal(msg.token, undefined);
   assert.equal(msg.notification.title, 'Pengingat Perawatan');
   assert.equal(msg.data.type, 'maintenance');
   assert.equal(msg.data.id_lahan, '12');
@@ -274,7 +258,6 @@ test('Scheduler A (planting): mengirim tepat tanggal rencana tanam, mencegah dup
     { id_siklus: 101, id_lahan: 1, komoditas: 'Jagung', tanggal_rencana_tanam: '2026-12-10', status_siklus: 'Selesai' }
   );
 
-  // Run pertama -> hanya siklus 100 (Berjalan) yang dikirim
   const r1 = await scheduler.checkPlantingReminders({ db, fcmService, tanggalTarget: '2026-12-10' });
   assert.equal(r1.length, 1);
   assert.equal(r1[0].status, 'sent');
@@ -283,12 +266,10 @@ test('Scheduler A (planting): mengirim tepat tanggal rencana tanam, mencegah dup
   assert.equal(sentMessages[0].data.type, 'planting');
   assert.equal(sentMessages[0].data.id_siklus, '100');
 
-  // Run kedua di tanggal sama -> deduplikasi mencegah kirim ulang
   const r2 = await scheduler.checkPlantingReminders({ db, fcmService, tanggalTarget: '2026-12-10' });
   assert.equal(r2[0].status, 'duplicate_skipped');
   assert.equal(sentMessages.length, 1);
 
-  // Tanggal rencana tanam berubah ke 2026-12-15 -> terkirim pada tanggal baru
   db.state.siklus_tanam[0].tanggal_rencana_tanam = '2026-12-15';
   const r3 = await scheduler.checkPlantingReminders({ db, fcmService, tanggalTarget: '2026-12-15' });
   assert.equal(r3[0].status, 'sent');
@@ -313,7 +294,6 @@ test('Scheduler B (condition_report): hanya mengirim jika belum ada laporan kond
     { id_siklus: 200, id_lahan: 2, komoditas: 'Cabai Merah', tanggal_rencana_tanam: '2026-12-01', status_siklus: 'Berjalan' },
     { id_siklus: 201, id_lahan: 2, komoditas: 'Tomat', tanggal_rencana_tanam: '2026-12-01', status_siklus: 'Berjalan' }
   );
-  // Siklus 201 sudah membuat laporan hari ini
   db.state.laporan_kondisi.push({ id_laporan: 1, id_siklus: 201, id_lahan: 2, tanggal_lapor: '2026-12-10' });
 
   const res = await scheduler.checkConditionReportReminders({ db, fcmService, tanggalTarget: '2026-12-10' });
@@ -388,18 +368,15 @@ test('Retry aman saat gagal jaringan, deaktivasi FID unregistered, dan skip jika
     status_siklus: 'Berjalan',
   });
 
-  // Percobaan pertama gagal -> tercatat failed, retry_count = 1
   const r1 = await scheduler.checkPlantingReminders({ db, fcmService, tanggalTarget: '2026-12-10' });
   assert.equal(r1[0].status, 'failed');
   assert.equal(db.state.riwayat_notifikasi[0].retry_count, 1);
 
-  // Retry berhasil -> status berubah menjadi sent
   const retryRes = await scheduler.retryFailedNotifications({ db, fcmService, tanggalTarget: '2026-12-10' });
   assert.equal(retryRes.length, 1);
   assert.equal(retryRes[0].status, 'sent');
   assert.equal(db.state.riwayat_notifikasi[0].status_pengiriman, 'sent');
 
-  // Uji deaktivasi FID unregistered
   fcmService.setMessagingClientForTesting({
     async send() {
       const err = new Error('Unregistered');
