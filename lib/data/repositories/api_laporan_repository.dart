@@ -36,104 +36,73 @@ class ApiLaporanRepository implements LaporanRepository {
     throw Exception('Gagal mengakses server. Periksa koneksi atau sesi Anda.');
   }
 
-  @override
-  Future<bool> tambahLaporan(LaporanKondisi laporan) async {
-    if (laporan.idSiklus == null) throw Exception('Pilih siklus tanam yang aktif.');
+  Future<bool> _kirimLaporan(LaporanKondisi laporan, {required bool edit}) async {
+    final uri = Uri.parse(edit ? '${ApiConfig.laporan}/${laporan.id}' : ApiConfig.laporan);
+    final tanggal = laporan.tanggalLapor.toIso8601String().split('T')[0];
+    final photoPath = laporan.fotoUrl;
+    final hasPhotoFile =
+        photoPath != null && photoPath.isNotEmpty && File(photoPath).existsSync();
+
+    if (!edit && photoPath != null && photoPath.isNotEmpty && !hasPhotoFile) {
+      throw const FormatException('Foto tidak ditemukan. Pilih kembali foto Anda.');
+    }
+
     try {
-      if (laporan.fotoUrl != null && laporan.fotoUrl!.isNotEmpty && !File(laporan.fotoUrl!).existsSync()) {
-        throw const FormatException('Foto tidak ditemukan. Pilih kembali foto Anda.');
-      }
-      // Jika ada file foto lokal, kirim via multipart
-      if (laporan.fotoUrl != null &&
-          laporan.fotoUrl!.isNotEmpty &&
-          File(laporan.fotoUrl!).existsSync()) {
-        final request = _service.multipart('POST', Uri.parse(ApiConfig.laporan));
-        request.fields['id_lahan'] = laporan.idLahan.toString();
-        request.fields['id_siklus'] = laporan.idSiklus.toString();
-        request.fields['tanggal_lapor'] = laporan.tanggalLapor.toIso8601String().split('T')[0];
-        request.fields['jenis_kondisi'] = laporan.jenisKondisi;
-        request.fields['tingkat_keparahan'] = laporan.tingkatKeparahan;
-        request.fields['catatan'] = laporan.catatan;
-
-        request.files.add(await _service.fileFromPath('foto', laporan.fotoUrl!));
+      final int statusCode;
+      if (hasPhotoFile) {
+        final request = _service.multipart(edit ? 'PUT' : 'POST', uri);
+        request.fields.addAll({
+          if (!edit) 'id_lahan': laporan.idLahan.toString(),
+          if (!edit) 'id_siklus': laporan.idSiklus.toString(),
+          'tanggal_lapor': tanggal,
+          'jenis_kondisi': laporan.jenisKondisi,
+          'tingkat_keparahan': laporan.tingkatKeparahan,
+          'catatan': laporan.catatan,
+        });
+        request.files.add(await _service.fileFromPath('foto', photoPath));
         final streamedResponse = await request.send().timeout(const Duration(seconds: 25));
-        ApiService.checkUnauthorized(streamedResponse.statusCode, Uri.parse(ApiConfig.laporan), ApiService.currentToken);
-        if (streamedResponse.statusCode == 201 || streamedResponse.statusCode == 200) {
-          await _service.invalidateReadCache();
-          return true;
-        }
+        statusCode = streamedResponse.statusCode;
+        ApiService.checkUnauthorized(statusCode, uri, ApiService.currentToken);
       } else {
-        // Kirim via JSON biasa
-        final response = await _service.post(
-              Uri.parse(ApiConfig.laporan),
-              headers: {'Content-Type': 'application/json'},
-              body: json.encode({
-                'id_lahan': laporan.idLahan,
-                'id_siklus': laporan.idSiklus,
-                'tanggal_lapor': laporan.tanggalLapor.toIso8601String().split('T')[0],
-                'jenis_kondisi': laporan.jenisKondisi,
-                'tingkat_keparahan': laporan.tingkatKeparahan,
-                'catatan': laporan.catatan,
-                'foto_url': laporan.fotoUrl,
-              }),
-            )
+        final payload = {
+          if (!edit) 'id_lahan': laporan.idLahan,
+          if (!edit) 'id_siklus': laporan.idSiklus,
+          'tanggal_lapor': tanggal,
+          'jenis_kondisi': laporan.jenisKondisi,
+          'tingkat_keparahan': laporan.tingkatKeparahan,
+          'catatan': laporan.catatan,
+          if (!edit) 'foto_url': laporan.fotoUrl,
+          if (edit && laporan.fotoUrl == null) 'hapus_foto': true,
+        };
+        const headers = {'Content-Type': 'application/json'};
+        final body = json.encode(payload);
+        final response = await (edit
+                ? _service.put(uri, headers: headers, body: body)
+                : _service.post(uri, headers: headers, body: body))
             .timeout(const Duration(seconds: 15));
+        statusCode = response.statusCode;
+      }
 
-        if (response.statusCode == 201 || response.statusCode == 200) {
-          await _service.invalidateReadCache();
-          return true;
-        }
+      if (statusCode == 200 || (!edit && statusCode == 201)) {
+        await _service.invalidateReadCache();
+        return true;
       }
     } on FormatException {
       rethrow;
     } catch (e) {
-      debugPrint('⚠️ ApiLaporanRepository.tambahLaporan gagal: $e');
+      debugPrint('⚠️ ApiLaporanRepository.${edit ? 'updateLaporan' : 'tambahLaporan'} gagal: $e');
     }
     throw Exception('Gagal mengakses server. Periksa koneksi atau sesi Anda.');
   }
 
   @override
-  Future<bool> updateLaporan(LaporanKondisi laporan) async {
-    try {
-      if (laporan.fotoUrl != null && File(laporan.fotoUrl!).existsSync()) {
-        final request = _service.multipart('PUT', Uri.parse('${ApiConfig.laporan}/${laporan.id}'));
-        request.fields.addAll({
-          'jenis_kondisi': laporan.jenisKondisi,
-          'tingkat_keparahan': laporan.tingkatKeparahan,
-          'catatan': laporan.catatan,
-          'tanggal_lapor': laporan.tanggalLapor.toIso8601String().split('T')[0],
-        });
-        request.files.add(await _service.fileFromPath('foto', laporan.fotoUrl!));
-        final response = await request.send().timeout(const Duration(seconds: 25));
-        ApiService.checkUnauthorized(response.statusCode, Uri.parse('${ApiConfig.laporan}/${laporan.id}'), ApiService.currentToken);
-        if (response.statusCode == 200) {
-          await _service.invalidateReadCache();
-          return true;
-        }
-        throw Exception('Gagal memperbarui laporan.');
-      }
-      final response = await _service.put(
-            Uri.parse('${ApiConfig.laporan}/${laporan.id}'),
-            headers: {'Content-Type': 'application/json'},
-            body: json.encode({
-              'jenis_kondisi': laporan.jenisKondisi,
-              'tingkat_keparahan': laporan.tingkatKeparahan,
-              'catatan': laporan.catatan,
-              'tanggal_lapor': laporan.tanggalLapor.toIso8601String().split('T')[0],
-              if (laporan.fotoUrl == null) 'hapus_foto': true,
-            }),
-          )
-          .timeout(const Duration(seconds: 15));
-
-      if (response.statusCode == 200) {
-        await _service.invalidateReadCache();
-        return true;
-      }
-    } catch (e) {
-      debugPrint('⚠️ ApiLaporanRepository.updateLaporan gagal: $e');
-    }
-    throw Exception('Gagal mengakses server. Periksa koneksi atau sesi Anda.');
+  Future<bool> tambahLaporan(LaporanKondisi laporan) async {
+    if (laporan.idSiklus == null) throw Exception('Pilih siklus tanam yang aktif.');
+    return _kirimLaporan(laporan, edit: false);
   }
+
+  @override
+  Future<bool> updateLaporan(LaporanKondisi laporan) => _kirimLaporan(laporan, edit: true);
 
   @override
   Future<bool> hapusLaporan(int id) async {

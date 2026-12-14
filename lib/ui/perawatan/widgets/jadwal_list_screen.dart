@@ -10,6 +10,7 @@ import 'package:agroplan/ui/core/theme/app_spacing.dart';
 import 'package:agroplan/ui/core/theme/app_text_styles.dart';
 import 'package:agroplan/ui/core/widgets/jadwal_success_dialog.dart';
 import 'package:agroplan/ui/core/widgets/offline_info_dialog.dart';
+import 'package:agroplan/ui/core/widgets/offline_queue_dialog.dart';
 import 'package:agroplan/ui/perawatan/widgets/tambah_jadwal_screen.dart';
 import 'package:agroplan/ui/perawatan/widgets/estimasi_panen_screen.dart';
 import 'package:agroplan/ui/lahan/widgets/ringkasan_umur_tanaman.dart';
@@ -908,15 +909,17 @@ class _JadwalListScreenState extends State<JadwalListScreen> {
                 const SizedBox(height: AppSpacing.p8),
 
                 if (context.watch<PerawatanProvider>().statusLokal(jadwal.id) case final String state)
-                  Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(
-                    switch (state) {
-                      'pending' => 'Menunggu dikirim',
-                      'sending' => 'Sedang mengirim',
-                      'failed' => 'Belum terkirim — tersimpan di HP',
-                      'conflict' => 'Perlu perhatian: jadwal berubah di server',
-                      'synced' => 'Berhasil dikirim',
-                      _ => 'Tersimpan di HP',
-                    }, style: const TextStyle(color: Colors.deepOrange, fontWeight: FontWeight.w600))),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Text(
+                      OfflineQueueDialog.statusLabel(
+                            state,
+                            conflictMessage: 'Perlu perhatian: jadwal berubah di server',
+                          ) ??
+                          'Tersimpan di HP',
+                      style: const TextStyle(color: Colors.deepOrange, fontWeight: FontWeight.w600),
+                    ),
+                  ),
 
                 // Baris info tanggal dan aksi
                 Row(

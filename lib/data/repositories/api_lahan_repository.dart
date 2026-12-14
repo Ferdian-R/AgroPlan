@@ -49,11 +49,7 @@ class ApiLahanRepository implements LahanRepository {
       request.files.add(http.MultipartFile.fromBytes('foto', bytes,
           filename: 'lahan.webp', contentType: MediaType('image', 'webp')));
     } else if (!photo.startsWith('http://') && !photo.startsWith('https://')) {
-      final bytes = await File(photo).readAsBytes();
-      final type = bytes.length >= 12 && ascii.decode(bytes.sublist(0, 4), allowInvalid: true) == 'RIFF'
-          ? 'webp' : bytes.length >= 8 && bytes[0] == 137 && bytes[1] == 80 ? 'png' : 'jpeg';
-      request.files.add(http.MultipartFile.fromBytes('foto', bytes,
-          filename: 'lahan.$type', contentType: MediaType('image', type)));
+      request.files.add(await _service.fileFromPath('foto', photo));
     }
     final http.StreamedResponse response;
     try {

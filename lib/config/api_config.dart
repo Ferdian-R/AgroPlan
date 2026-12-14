@@ -46,12 +46,6 @@ class ApiConfig {
     return 'http://localhost:$_port/api';
   }
 
-  /// URL static untuk gambar/foto yang diunggah
-  static String get uploadsUrl {
-    final base = baseUrl.replaceAll('/api', '');
-    return '$base/uploads';
-  }
-
   // Endpoints
   static String get authLogin => '$baseUrl/auth/login';
   static String get authRegister => '$baseUrl/auth/register';
@@ -69,13 +63,11 @@ class ApiConfig {
   static String get siklus => '$baseUrl/siklus';
   static String get laporan => '$baseUrl/laporan';
   static String get jadwal => '$baseUrl/jadwal';
-  static String get estimasi => '$baseUrl/jadwal/estimasi';
   static String get panen => '$baseUrl/panen';
 
   // Push Notification FCM Endpoints
   static String get notifikasiRegisterDevice => '$baseUrl/notifikasi/register-device';
   static String get notifikasiUnregisterDevice => '$baseUrl/notifikasi/unregister-device';
   static String get notifikasiRiwayat => '$baseUrl/notifikasi/riwayat';
-  static String get notifikasiStatus => '$baseUrl/notifikasi/status';
   static String get notifikasiSendTest => '$baseUrl/notifikasi/send-test';
 }

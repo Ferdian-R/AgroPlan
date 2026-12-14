@@ -8,6 +8,7 @@ import 'package:agroplan/ui/lahan/view_models/siklus_provider.dart';
 import 'package:agroplan/ui/laporan/view_models/laporan_provider.dart';
 import 'package:agroplan/ui/core/theme/app_colors.dart';
 import 'package:agroplan/ui/core/widgets/laporan_card.dart';
+import 'package:agroplan/ui/core/widgets/offline_queue_dialog.dart';
 import 'package:agroplan/ui/laporan/widgets/tambah_laporan_screen.dart';
 
 /// Screen 1: Riwayat Pemantauan Kondisi Lahan (Modul 2)
@@ -162,15 +163,10 @@ class _RiwayatLaporanScreenState extends State<RiwayatLaporanScreen> {
               else
                 ...filteredList.map((item) => LaporanCard(
                       laporan: item,
-                      syncStatus: switch (provider.statusLokal(item.id)) {
-                        'pending' => 'Menunggu dikirim',
-                        'sending' => 'Sedang mengirim',
-                        'failed' => 'Belum terkirim — tersimpan di HP',
-                        'conflict' => 'Perlu perhatian: data di server berubah',
-                        'synced' => 'Berhasil dikirim',
-                        'archived' => 'Disimpan di HP — tidak dikirim',
-                        _ => null,
-                      },
+                      syncStatus: OfflineQueueDialog.statusLabel(
+                        provider.statusLokal(item.id),
+                        conflictMessage: 'Perlu perhatian: data di server berubah',
+                      ),
                       onTap: () => _bukaDetailLaporan(item),
                       onEdit: item.id < 0 ? null : () => _editLaporan(item),
                       onDelete: item.id < 0 ? null : () => _konfirmasiHapusLaporan(item),

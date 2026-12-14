@@ -13,7 +13,7 @@ exports.get = async (user, id) => {
   return rows[0];
 };
 exports.create = async (user, body, file) => {
-  const nama = v.text(body.nama_lahan, 'Nama laahan', 100);
+  const nama = v.text(body.nama_lahan, 'Nama lahan', 100);
   const lokasi = v.text(body.lokasi, 'Lokasi', 200);
   const luas = v.decimal(body.luas_lahan, 'Luas lahan', 999999.99, 2);
   let photo;

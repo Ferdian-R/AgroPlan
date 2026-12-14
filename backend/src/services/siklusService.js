@@ -69,5 +69,3 @@ exports.changeDate = async (user, id, body) => {
     return (await query(owned, [id, user], connection))[0];
   });
 };
-
-exports.owned = owned;

@@ -6,6 +6,21 @@ import 'dart:convert';
 class OfflineQueueDialog extends StatelessWidget {
   const OfflineQueueDialog({super.key});
 
+  /// Mengubah kode status sinkronisasi lokal menjadi label yang mudah dipahami pengguna.
+  static String? statusLabel(
+    String? state, {
+    String conflictMessage = 'Perlu perhatian: data server berubah',
+  }) =>
+      switch (state) {
+        'pending' => 'Menunggu dikirim',
+        'sending' => 'Sedang mengirim',
+        'failed' => 'Belum terkirim — tersimpan di HP',
+        'conflict' => conflictMessage,
+        'synced' => 'Berhasil dikirim',
+        'archived' => 'Disimpan di HP, tidak dikirim',
+        _ => state,
+      };
+
   static String _titleForKind(String kind) => switch (kind) {
     'laporan' => 'Laporan kondisi',
     'jadwal' => 'Status perawatan',
@@ -50,14 +65,7 @@ class OfflineQueueDialog extends StatelessWidget {
         Map payload = {};
         try { payload = jsonDecode(row['payload'] as String) as Map; } catch (_) {}
         final detail = _detailForRow(kind, payload);
-        final label = switch (state) {
-          'pending' => 'Menunggu dikirim',
-          'sending' => 'Sedang mengirim',
-          'failed' => 'Belum terkirim — tersimpan di HP',
-          'conflict' => 'Perlu perhatian: data server berubah',
-          'archived' => 'Disimpan di HP, tidak dikirim',
-          _ => state,
-        };
+        final label = statusLabel(state) ?? state;
         return ListTile(
           title: Text(_titleForKind(kind)),
           subtitle: Text('$detail\n$label${row['error'] == null ? '' : '\n${row['error']}'}'),

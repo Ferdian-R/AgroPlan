@@ -17,6 +17,11 @@ class LaporanProvider extends ChangeNotifier {
   bool _lastSavedOffline = false;
   String? _errorMessage;
   int _generation = 0;
+  bool _disposed = false;
+
+  void _notify() {
+    if (!_disposed) notifyListeners();
+  }
 
   LaporanProvider({LaporanRepository? repository, this.offline, bool autoLoad = true})
       : _repository = repository ?? MockLaporanRepository() {
@@ -28,13 +33,14 @@ class LaporanProvider extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
     _generation++;
     offline?.removeListener(_onOfflineChanged);
     super.dispose();
   }
 
   void _onOfflineChanged() {
-    notifyListeners();
+    _notify();
     final serverIds = _laporanList.map((item) => item.id).toSet();
     final hasNewlySynced = (offline?.rows ?? const <Map<String, Object?>>[]).any(
       (row) =>
@@ -53,7 +59,7 @@ class LaporanProvider extends ChangeNotifier {
     _laporanList = [];
     _isLoading = false;
     _errorMessage = null;
-    notifyListeners();
+    _notify();
   }
 
   List<LaporanKondisi> get laporanList {
@@ -110,20 +116,20 @@ class LaporanProvider extends ChangeNotifier {
     final generation = _generation;
     _isLoading = true;
     _errorMessage = null;
-    notifyListeners();
+    _notify();
 
     try {
       final result = await _repository.getDaftarLaporan();
       if (generation != _generation) return;
       _laporanList = result;
       _isLoading = false;
-      notifyListeners();
+      _notify();
       unawaited(PhotoCacheService.instance.prefetchUrls(result.map((l) => l.fotoUrl)));
     } catch (e) {
       if (generation != _generation) return;
       _isLoading = false;
       _errorMessage = 'Gagal memuat riwayat laporan: $e';
-      notifyListeners();
+      _notify();
     }
   }
 
@@ -131,7 +137,7 @@ class LaporanProvider extends ChangeNotifier {
   Future<bool> tambahLaporan(LaporanKondisi laporan) async {
     _isLoading = true;
     _lastSavedOffline = false;
-    notifyListeners();
+    _notify();
 
     try {
       if (offline != null) {
@@ -148,7 +154,7 @@ class LaporanProvider extends ChangeNotifier {
           await loadDaftarLaporan();
         } else {
           _isLoading = false;
-          notifyListeners();
+          _notify();
         }
         return true;
       }
@@ -160,7 +166,7 @@ class LaporanProvider extends ChangeNotifier {
     } catch (e) {
       _isLoading = false;
       _errorMessage = 'Gagal menambahkan laporan: $e';
-      notifyListeners();
+      _notify();
       return false;
     }
   }
@@ -168,7 +174,7 @@ class LaporanProvider extends ChangeNotifier {
   /// Memperbarui laporan kondisi yang ada 
   Future<bool> updateLaporan(LaporanKondisi laporan) async {
     _isLoading = true;
-    notifyListeners();
+    _notify();
 
     try {
       final success = await _repository.updateLaporan(laporan);
@@ -179,7 +185,7 @@ class LaporanProvider extends ChangeNotifier {
     } catch (e) {
       _isLoading = false;
       _errorMessage = 'Gagal memperbarui laporan: $e';
-      notifyListeners();
+      _notify();
       return false;
     }
   }
@@ -187,7 +193,7 @@ class LaporanProvider extends ChangeNotifier {
   /// Menghapus laporan kondisi (FR-11)
   Future<bool> hapusLaporan(int id) async {
     _isLoading = true;
-    notifyListeners();
+    _notify();
 
     try {
       final success = await _repository.hapusLaporan(id);
@@ -199,7 +205,7 @@ class LaporanProvider extends ChangeNotifier {
     } catch (e) {
       _isLoading = false;
       _errorMessage = 'Gagal menghapus laporan: $e';
-      notifyListeners();
+      _notify();
       return false;
     }
   }

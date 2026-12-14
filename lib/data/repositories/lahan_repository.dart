@@ -13,20 +13,7 @@ abstract class LahanRepository {
   Future<bool> hapusLahan(int idLahan);
 }
 
-/// Implementasi sementara LahanRepository berbasis in-memory / mock data.
-///
-/// Data awal diambil persis sesuai desain Figma (Lahan Utama & Lahan Belakang).
-/// TODO: Ganti implementasi kelas ini ke RestApiLahanRepository dengan package http atau dio:
-/// ```dart
-/// class RestApiLahanRepository implements LahanRepository {
-///   final String baseUrl = 'http://api.agroplan.local/api';
-///   @override
-///   Future<List<Lahan>> getDaftarLahan() async {
-///     final response = await http.get(Uri.parse('$baseUrl/lahan'));
-///     ...
-///   }
-/// }
-/// ```
+/// Implementasi LahanRepository berbasis in-memory untuk pengujian & fallback.
 class MockLahanRepository implements LahanRepository {
   // Data awal sesuai tampilan Figma
   final List<Lahan> _mockLahan = [
